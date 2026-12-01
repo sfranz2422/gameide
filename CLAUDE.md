@@ -434,6 +434,10 @@ also serves the built editor (`frontend/dist`). Deployed by `render.yaml`
   changes as they play, so the browser downloaded a game's pictures again on every
   return: the school went over its Render bandwidth. Responses marked `public` or
   `immutable` lose it; give a new cacheable route one of those or it won't be reused.
+- **A game's files are copied inside the database** (`publishing._copy_files`, INSERT … SELECT:
+  publishing and remixing), never read out and written back: Gloomwick's publish (2026-12-01, 170
+  files, 14 MB in one statement) lost its connection to Render's Postgres every time ("SSL SYSCALL
+  error: EOF detected", a 500).
 - **A class opening a game at once** (2026-11-18: the site went down with 502s while classes
   played and a teacher uploaded a game): a published game's files are kept in memory once and
   shared by every player (`publishing.SHARED_FILES`, 64 MB, least recently used out first,

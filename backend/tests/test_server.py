@@ -437,7 +437,9 @@ _hdb.close()
 alice.put("/api/projects/halfup/assets/hu2", data=PNG)
 r = alice.post("/api/projects/halfup/publish", json={"title": "Half up", "visibility": "unlisted"})
 _hid = (r.get_json().get("published") or {}).get("id")
-check("…and once it's there, it's published with both", r.status_code == 200 and client().get(f"/api/play/{_hid}/assets/hu2").status_code == 200)
+_hu = client().get(f"/api/play/{_hid}/assets/hu2")
+check("…and once it's there, it's published with both, byte for byte", r.status_code == 200 and _hu.status_code == 200
+      and _hu.data == PNG and _hu.content_type.startswith("image/png"), (_hu.status_code, _hu.content_type))
 
 # ---------------------------------------------------------------- classes (classes.py)
 import classes  # noqa: E402

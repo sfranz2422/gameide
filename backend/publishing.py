@@ -32,7 +32,7 @@ import threading
 from collections import OrderedDict
 
 from flask import Blueprint, Response, abort, jsonify, make_response, request, session
-from sqlalchemy import func, or_
+from sqlalchemy import func, insert, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 
 import accounts
@@ -344,12 +344,23 @@ def publish(slug):
 
         # Copies of the files, as they are now (all of them: checked above).
         db.query(PublishedAsset).filter_by(published_id=pub.id).delete()
-        for a in db.query(GameAsset).filter(GameAsset.project_id == p.id, GameAsset.asset_id.in_(wanted or [""])).all():
-            db.add(PublishedAsset(published_id=pub.id, asset_id=a.asset_id, content_type=a.content_type, data=a.data, size=a.size))
+        _copy_files(db, PublishedAsset, PublishedAsset.published_id, pub.id,
+                    select(GameAsset).where(GameAsset.project_id == p.id, GameAsset.asset_id.in_(wanted or [""])).subquery())
         db.commit()
         return jsonify(published=_settings(pub))
     finally:
         db.close()
+
+
+def _copy_files(db, table, owner_column, owner_id, source):
+    """Copy a game's files (pictures, sounds, fonts) to a new owner inside the database, by
+    INSERT ... SELECT, so the bytes never pass through this process. Gloomwick's publish
+    (2026-12-01: 170 files, 14 MB) read them all out and sent them back as one statement,
+    and Render's Postgres dropped the connection mid-way ("SSL SYSCALL error: EOF
+    detected"): a 500 every time."""
+    db.execute(insert(table).from_select(
+        [owner_column.key, "asset_id", "content_type", "data", "size"],
+        select(literal(owner_id), source.c.asset_id, source.c.content_type, source.c.data, source.c.size)))
 
 
 @bp.delete("/api/projects/<slug>/publish")
@@ -779,8 +790,8 @@ def remix(slug):
                         version=1, schema_version=int(data.get("schemaVersion") or 1))
         db.add(p)
         db.flush()
-        for a in db.query(PublishedAsset).filter_by(published_id=pub.id).all():
-            db.add(GameAsset(project_id=p.id, asset_id=a.asset_id, content_type=a.content_type, data=a.data, size=a.size))
+        _copy_files(db, GameAsset, GameAsset.project_id, p.id,
+                    select(PublishedAsset).where(PublishedAsset.published_id == pub.id).subquery())
         db.commit()
         return jsonify(slug=new_slug)
     finally:
