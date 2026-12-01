@@ -460,6 +460,46 @@ export const GEMINI_PACKS: LibraryPack[] = [
     ]
   },
   {
+    "id": "gemini-gloom",
+    "name": "Gloomwick",
+    "author": "Google Gemini",
+    "licence": "Free for your games: please credit Gemini",
+    "credit": "Art made with Google Gemini",
+    "url": "https://gemini.google.com/",
+    "preview": "library/gemini/gloom/preview.png",
+    "about": "A dark gothic card game: four suit emblems (candle, bone, key, crow), a card back and a blank card, twelve painted Knaves, Queens and Kings, seven grim Wardens, dungeon doors, a candlestick and three candle-lit crypt scenes.",
+    "sheets": [
+      {
+        "name": "Big characters",
+        "file": "library/gemini/gloom/big-characters.png",
+        "tileWidth": 88,
+        "tileHeight": 128,
+        "use": "sprites"
+      },
+      {
+        "name": "Things",
+        "file": "library/gemini/gloom/things.png",
+        "tileWidth": 200,
+        "tileHeight": 194,
+        "use": "sprites"
+      },
+      {
+        "name": "Big things",
+        "file": "library/gemini/gloom/big-things.png",
+        "tileWidth": 199,
+        "tileHeight": 200,
+        "use": "sprites"
+      },
+      {
+        "name": "Backgrounds",
+        "file": "library/gemini/gloom/backgrounds.png",
+        "tileWidth": 480,
+        "tileHeight": 369,
+        "use": "sprites"
+      }
+    ]
+  },
+  {
     "id": "gemini-undertow",
     "name": "Undertow",
     "author": "Google Gemini",

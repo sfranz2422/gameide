@@ -373,7 +373,7 @@ code (the harness turns bytecode caching off for that reason), or a
 mistyped case name ran nothing and still reported success (the harness now
 refuses unknown names).
 
-**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING` — not `CL`, which is classes.py) rebuild
+**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM` — not `CL`, which is classes.py) rebuild
 that game from the sabotaged source before its playtest and again after. A
 build that **refuses** (Greenside's course checks, Ridgeline Rally's stage
 checks) leaves the old `out/project.json`, and the test passes on it: a
@@ -1124,3 +1124,59 @@ on the real clock's Monday, chosen among those the kingdom can do then (`can_cou
 week. Leagues are by trophies (`LEAGUES`): a raid won pays the league's bonus, a share a star. The
 school's best raiders come with the raid news (`raids.school_top`, first names).
 
+
+## Gloomwick
+
+`showcase/gloom/`: a poker-hand deck-builder in the dark (the teacher's ask, 2026-12-01: in
+the genre of Balatro, an ORIGINAL one; "the level of graphics of Highmoor with a darker feel",
+so a gothic look described in PROMPTS.md's own words, never another game's). Phases, each
+stopped for review: 1 the table (built 2026-12-01), 2 the Peddler (gold, relics, tomes,
+rites) and a camp between floors, 3 Dread in full and deeper Wardens, 4 pilgrims (starting
+decks), more relics, achievements. Four suits of its own (Candles, Bones, Keys, Crows), 2 to
+Ace, poker hands; a hand scores (its Light + each scoring card's) × its Flame. Each floor is
+three chambers, the third a Warden's with a curse (`WARDENS`, met in an order of the
+descent's own). **Dread** (the teacher's choice) rises as chambers are entered, faced and
+nearly lost, eases with hands to spare and a Warden beaten; Fearful turns a card of each draw
+face down, Haunted two and one fewer held, 100 ends the descent. Every number is
+`_1rules.py`; `_2cards.py` is the whole of the rules (a descent is one dict, `run`, saved
+whole after every move). **Every shuffle and face-down card comes from the seed and where you
+are**, never the clock, so a reload can't deal a better hand. The rules apply a hand at once;
+the Table only shows it being scored (`show`), and questions wait for that (`question_ok`).
+The cards are composed by the build (blank card + emblems as pips + Cinzel rank + a portrait
+for faces), so Gemini draws the parts, not 52 cards. Board: deepest floor (`reached`). Phase 1
+targets were tuned with a bot (gloom.test.ts: floors 3-4 typical); relics will need them raised.
+Type: Cinzel and Alegreya Sans (OFL, `fonts/`).
+The teacher's 10 Gemini sheets (`raw/`) are cut by `cut_sheets.py`: sheet 5 came back as six
+Wardens of mixed sizes (two kept aside as `warden_extra_*`, tall ones cut square about the face,
+`FACE_AT`), sheet 2's cards had candle flames touching them (`card_only`), and the candle emblem
+sat on painted smoke no colour rule could part from it, so it's cut along a traced outline
+(`CANDLE`). An art library pack (`gloom`).
+**Phase 2** (built 2026-12-01): after every chamber won, the Peddler (`_2relics.py`: two
+relics and two goods, from the seed and how many fresh stocks were bought, so a reload shows the
+same wares); after each Warden, the camp (rest, read, search). **Relics** are data (`RELICS`:
+a kind and a number); `card_steps` and `relic_steps` are their whole rule. A hand's `steps` are
+["card"|"relic", which, Light, Flame, Flame times], applied in order (add, then multiply), and
+the Table shows each as it comes; a new relic needs only a row and, for a new kind, a branch
+there. Tomes level a hand (`LEVEL_UP`); rites are used at the table on picked cards (marks
+Gilded/Waxed/Blooded, burning sets `gone`, mirroring makes duplicates: Five of a Kind is
+possible). Gold pays 1 for each 5 held, at most 5. Targets were raised for relics with the bot
+(floors 5-7 typical).
+**Phase 3** (built 2026-12-01): **omens** on a Hall or Crypt while Uneasy or worse
+(`omen_ahead`, decided as the path reaches it, from the seed: never on a Warden's chamber);
+**breaking** at full Dread (`break_nerve`: a Scar, or sometimes Resolve, from the seed; Dread falls
+back; full again while Scarred ends the descent), told at the table by a notice that blocks play
+until read; **Rotten** cards (a mark); the **Lightless One** on floor `LAST_FLOOR` (8): beating it
+wins (`won_game`; home a winner, `stage` "done", or on into the Deep, where `GREATER` Wardens
+wait). Silenced relics go through `awake(run)` (the Silence omen, the Mirror Saint): a new relic
+effect must read relics from there, never `run["relics"]`. A hand that scores nothing says why
+(`silenced_by`). Old saves get the new fields in `bring_up_to_date` (load_run). Gemini sheets
+17-19 are cut in (sheet 18's icons came bunched to the left, so its rows are split by gaps, `BY_GAPS`).
+**Phase 4** (built 2026-12-01): **pilgrims** (`PILGRIMS`, chosen on the Pilgrims screen;
+`set_out` applies what each brings; the Lamplighter is always open, the others are opened by an
+award), **12 more relics** (35), **awards** (`AWARDS`): earned in the rules where they happen
+(`earn`, into `run["earned"]`; what you hold, `check_held`) and kept across descents by
+`acts.keep_awards` (save "awards"), told once by a toast on any screen (`draw_toasts`, called
+at the end of every screen's draw_gui). Omens go through `omen_now` (the Censer of Myrrh wards
+them). Gemini's sheets 20-22 are cut in: sheet 20 came back as eight portraits (an extra
+traveller and a second Heretic, kept aside as `pilgrim_extra_*`), and sheet 21's censer smoke
+reaches into the quill's cell (`TIDY`) and took on the magenta (`GREY_SMOKE`).

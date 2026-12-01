@@ -60,6 +60,7 @@ SANDW = "sandwich" # …or Stack Shack's, rebuilt the same way
 MIX = "alchemy"    # …or Mix Lab's, rebuilt the same way
 FARM = "farm"      # …or Cloverbrook's, rebuilt the same way
 KING = "kingdom"   # …or Highmoor's, rebuilt the same way
+GLOOM = "gloom"    # …or Gloomwick's, rebuilt the same way
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
 def _fl(n): return f"../showcase/flags/game/{n}.py"
@@ -69,6 +70,7 @@ def _sw(n): return f"../showcase/sandwich/game/{n}.py"
 def _mx(n): return f"../showcase/alchemy/game/{n}.py"
 def _fm(n): return f"../showcase/farm/game/{n}.py"
 def _kg(n): return f"../showcase/kingdom/game/{n}.py"
+def _gw(n): return f"../showcase/gloom/game/{n}.py"
 SMR, SML, SMB = "../showcase/smash/game/_2rules.py", "../showcase/smash/game/_1levels.py", "../showcase/smash/build.py"
 def _sm(n): return f"../showcase/smash/game/{n}.py"
 def _rp(n): return f"../showcase/rpg/game/{n}.py"
@@ -2179,6 +2181,108 @@ CASES = [
  ('mix: keys never reach the bench', _mx("_4keys"), '        tap(o)\n', '        pass\n', "from the keyboard alone", MIX),
  ('mixlab: a new award never earned', '../showcase/alchemy/game/_2mix.py', '        "spooky": {"ghost", "vampire", "witch", "mummy", "zombie"} <= f,', '        "spooky": False,', 'a bot finds all 216', MIX),
  ('mixlab: a new pair makes two things', '../showcase/alchemy/game/_1rules.py', '("human", "fog", "ghost")', '("human", "night", "ghost")', 'no pair makes two things', MIX),
+ ('gloom: no low straight', _gw("_2cards"), ' or ranks == {14, 2, 3, 4, 5})', ')', "knows every hand", GLOOM),
+ ('gloom: a flush of four', _gw("_2cards"), '    flush = len(cards) == 5 and', '    flush = len(cards) >= 4 and', "knows every hand", GLOOM),
+ ('gloom: every card scores', _gw("_2cards"), '        if c["id"] in scoring_ids:', '        if True:', "scores a hand as its Light", GLOOM),
+ ('gloom: faces at face value', _gw("_1rules"), '    return 11 if rank == 14 else (10 if rank >= 11 else rank)', '    return rank', "scores a hand as its Light", GLOOM),
+ ('gloom: the hand never refills', _gw("_2cards"), '        else:\n            draw(run)\n    return result', '        else:\n            pass\n    return result', "plays a hand picked by clicking", GLOOM),
+ ('gloom: a click picks nothing', _gw("Card"), '        pick(self.card)', '        pass', "plays a hand picked by clicking", GLOOM),
+ ('gloom: a sixth card picked', _gw("_5acts"), '    elif len(p) < PLAY_MOST:', '    elif True:', "throws picked cards", GLOOM),
+ ('gloom: throws never run out', _gw("_2cards"), 'run["discards"] > 0 and 1 <= len(ids)', '1 <= len(ids)', "throws picked cards", GLOOM),
+ ('gloom: won past the target', _gw("_2cards"), '    elif run["score"] >= target(run):', '    elif run["score"] > target(run) * 2:', "wins a chamber at its target", GLOOM),
+ ('gloom: hands to spare ease nothing', _gw("_2cards"), '    dread = (DREAD_SPARE - relic_sum(run, "spare")) * spare +', '    dread = 0 * spare +', "wins a chamber at its target", GLOOM),
+ ('gloom: a Warden beaten eases nothing', _gw("_2cards"), '        (DREAD_WARDEN_BEATEN if chamber(run) == "warden" else 0)', '        0', "goes down a floor after the Warden", GLOOM),
+ ('gloom: never down a floor', _gw("_2cards"), '        run["floor"] += 1\n', '', "goes down a floor after the Warden", GLOOM),
+ ('gloom: the board never told', _gw("_2cards"), '    high_score(run["floor"])', '    pass', "goes down a floor after the Warden", GLOOM),
+ ('gloom: the board ranks points', '../showcase/gloom/build.py', '{"unit": "floor"}', '{"unit": "points"}', "goes down a floor after the Warden", GLOOM),
+ ('gloom: the last hand never loses', _gw("_2cards"), '        elif run["plays"] == 0:\n            lose(run, "target")', '        elif False:\n            lose(run, "target")', "ends the descent when the last hand misses", GLOOM),
+ ('gloom: a lost descent kept', _gw("_5acts"), '    if run is None or run["stage"] in ("lost", "done"):', '    if run is None or run["stage"] in ("done",):', "ends the descent when the last hand misses", GLOOM),
+ ('gloom: Fearful hides nothing', _gw("_2cards"), '    return ({2: 1, 3: 2}.get(', '    return ({3: 2}.get(', "Dread: Fearful", GLOOM),
+ ('gloom: Haunted holds them all', _gw("_2cards"), '    if dread_level(run) >= 3:\n        n -= 1', '    if False:\n        n -= 1', "Dread: Fearful", GLOOM),
+ ('gloom: face down by the clock', _gw("_2cards"), """        rng = random.Random(f"{run['seed']}:{run['floor']}:{run['room']}:draw{run['draws']}")""", '        rng = random.Random()', "Dread: Fearful", GLOOM),
+ ('gloom: shuffled by the clock', _gw("_2cards"), """    rng = random.Random(f"{run['seed']}:{run['floor']}:{run['room']}")""", '    rng = random.Random()', "Dread: Fearful", GLOOM),
+ ('gloom: a face-down card previewed', _gw("_5acts"), '    if not p or any(i in run["hidden"] for i in p):', '    if not p:', "Dread: Fearful", GLOOM),
+ ('gloom: the candle never goes out', _gw("_2cards"), '    if run["dread"] >= DREAD_MOST and run["stage"]', '    if False and run["stage"]', "Dread: Fearful", GLOOM),
+ ('gloom: the Abbess forgives Candles', _gw("_2cards"), '    if cur == "abbess" and c["suit"] == "candles":', '    if False:', "every Warden's curse", GLOOM),
+ ('gloom: the Mire King forgives low cards', _gw("_2cards"), '    if cur == "mire" and c["rank"] <= 5:', '    if False:', "every Warden's curse", GLOOM),
+ ('gloom: the Hound takes nothing', _gw("_2cards"), '    if curse(run) == "hound":', '    if False:', "every Warden's curse", GLOOM),
+ ('gloom: the Bellwarden takes nothing', _gw("_2cards"), ' - (1 if curse(run) == "bell" else 0)', '', "every Warden's curse", GLOOM),
+ ('gloom: the Hollow King hides nothing', _gw("_2cards"), '    if curse(run) == "king" and not trait(run, "clear"):', '    if False:', "every Warden's curse", GLOOM),
+ ('gloom: the Lantern adds nothing', _gw("_2cards"), '        add_dread(run, LANTERN_DREAD)', '        pass', "every Warden's curse", GLOOM),
+ ('gloom: the Choir sings twice', _gw("_2cards"), '    if cur == "choir" and hand in run["used"]:', '    if False:', "every Warden's curse", GLOOM),
+ ('gloom: a Warden adds no more', _gw("_2cards"), ' + (DREAD_WARDEN if chamber(run) == "warden" else 0))', ')', "every Warden's curse", GLOOM),
+ ('gloom: Wardens in one order', _gw("_2cards"), '    random.Random(f"{seed}:wardens").shuffle(order)', '    pass', "each descent meets every Warden", GLOOM),
+ ('gloom: Continue starts the floor again', _gw("_5acts"), '"table": "Table", "won": "Table", ', '', "carries on a saved descent", GLOOM),
+ ('gloom: questions mid-hand', _gw("Table"), 'question_ok(show is None)', 'question_ok(True)', "asks questions only between hands", GLOOM),
+ ('gloom: Enter plays nothing', _gw("Table"), '        if act("play"):\n            play_picked()', '        if act("play"):\n            pass', "plays from the keyboard alone", GLOOM),
+ ('gloom: a suit relic counts every suit', _gw("_2relics"), '        if kind.startswith("suit:") and c["suit"] == kind[5:]:', '        if kind.startswith("suit:"):', "relics: each kind adds what it says", GLOOM),
+ ('gloom: a Full House holds no Pair', _gw("_1rules"), '    "pair": {"pair", "two_pair", "three", "full_house", "four", "five"},', '    "pair": {"pair", "two_pair", "three", "four", "five"},', "relics: each kind adds what it says", GLOOM),
+ ('gloom: times before adding', _gw("_2cards"), '        flame = (flame + f) * x\n    if curse(run) == "lightless":', '        flame = flame * x + f\n    if curse(run) == "lightless":', "relics: each kind adds what it says", GLOOM),
+ ('gloom: Last Rites on every hand', _gw("_2relics"), '        elif kind == "last" and run["plays"] == 1:', '        elif kind == "last":', "relics: each kind adds what it says", GLOOM),
+ ('gloom: the Hungry Jar never grows', _gw("_2relics"), '            r["n"] = r.get("n", 0) + RELIC_INFO[r["key"]][4]', '            r["n"] = r.get("n", 0)', "relics: the Hungry Jar grows", GLOOM),
+ ('gloom: the Severed Hand gives none', _gw("_2cards"), 'plays=PLAYS + relic_sum(run, "hands")', 'plays=PLAYS', "relics: the Hungry Jar grows", GLOOM),
+ ('gloom: interest without end', _gw("_2relics"), '    return min(INTEREST_MOST, run["gold"] // INTEREST_EVERY)', '    return run["gold"] // INTEREST_EVERY', "relics: the Hungry Jar grows", GLOOM),
+ ('gloom: wares by the clock', _gw("_2relics"), """    rng = random.Random(f"{run['seed']}:shop:{run['floor']}:{run['room']}:{sh['rerolls']}")""", '    rng = random.Random()', "the Peddler: wares from the seed", GLOOM),
+ ('gloom: bought without the gold', _gw("_2relics"), '    if run["gold"] < price:\n        return "Not enough gold"', '    if False:\n        return "Not enough gold"', "the Peddler: wares from the seed", GLOOM),
+ ('gloom: a sixth relic carried', _gw("_2relics"), '    if kind == "relic" and len(run["relics"]) >= RELIC_SLOTS:', '    if False:', "the Peddler: wares from the seed", GLOOM),
+ ('gloom: a fresh stock never dearer', _gw("_2relics"), '    return REROLL_PRICE + run["shop"]["rerolls"]', '    return REROLL_PRICE', "the Peddler: wares from the seed", GLOOM),
+ ('gloom: a tome teaches nothing', _gw("_2relics"), '    else:\n        level_up(run, key)', '    else:\n        pass', "the Peddler: wares from the seed", GLOOM),
+ ('gloom: no camp after a Warden', _gw("_2relics"), '    if chamber(run) == "warden":\n        run["stage"] = "camp"', '    if False:\n        run["stage"] = "camp"', "buys at the Peddler by clicking", GLOOM),
+ ('gloom: reading the least played hand', _gw("_2relics"), '    return max(counts, key=lambda h:', '    return min(counts, key=lambda h:', "buys at the Peddler by clicking", GLOOM),
+ ('gloom: a short rest', _gw("_2relics"), '        add_dread(run, -CAMP_REST)', '        add_dread(run, -CAMP_REST // 2)', "buys at the Peddler by clicking", GLOOM),
+ ('gloom: Gilding adds nothing', _gw("_1rules"), 'MARKS = {"gilded": (20, 0, 1),', 'MARKS = {"gilded": (0, 0, 1),', "rites: marks, burning", GLOOM),
+ ('gloom: burnt cards come back', _gw("_2cards"), '    pile = [c["id"] for c in run["deck"] if not c.get("gone")]', '    pile = [c["id"] for c in run["deck"]]', "rites: marks, burning", GLOOM),
+ ('gloom: raised past an Ace', _gw("_2relics"), '            c["rank"] = min(14, c["rank"] + 1)', '            c["rank"] = c["rank"] + 1', "rites: marks, burning", GLOOM),
+ ('gloom: a mirror copies the rank only', _gw("_2relics"), '        a["rank"], a["suit"], a["mark"] = b["rank"], b["suit"], b.get("mark")', '        a["rank"] = b["rank"]', "rites: marks, burning", GLOOM),
+ ('gloom: a rite with nothing picked', _gw("_2relics"), '    return run["stage"] == "table" and lo <= len(ids) <= hi', '    return run["stage"] == "table" and len(ids) <= hi', "rites: marks, burning", GLOOM),
+ ('gloom: a relic shown adding nothing', _gw("_5acts"), '            flame = (flame + f) * x\n    return light, round(flame, 2)', '            pass\n    return light, round(flame, 2)', "shows a relic's part", GLOOM),
+ ('gloom: Continue forgets the stall', _gw("_5acts"), '"shop": "Peddler", ', '', "carries on a saved descent at the Peddler", GLOOM),
+ ('gloom: omens while Steady', _gw("_1rules"), 'OMEN_CHANCE = [0, 0.35, 0.6, 0.85]', 'OMEN_CHANCE = [0.5, 0.35, 0.6, 0.85]', "omens: none while Steady", GLOOM),
+ ('gloom: an omen on a Warden', _gw("_2cards"), '    if chamber(run) == "warden":\n        return None\n    rng = random.Random(f"{run[\'seed\']}:omen', '    if False:\n        return None\n    rng = random.Random(f"{run[\'seed\']}:omen', "omens: none while Steady", GLOOM),
+ ('gloom: omens by the clock', _gw("_2cards"), """    rng = random.Random(f"{run['seed']}:omen:{run['floor']}:{run['room']}")""", '    rng = random.Random()', "omens: none while Steady", GLOOM),
+ ('gloom: the path decides no omen', _gw("_2cards"), '    run["omen"] = omen_ahead(run)', '    run["omen"] = None', "omens: none while Steady", GLOOM),
+ ('gloom: a Cold Draught takes nothing', _gw("_2cards"), ' - (1 if omen == "draught" else 0)', '', "omens: each does what it says", GLOOM),
+ ('gloom: the Rats eat nothing', _gw("_2cards"), '        pile = pile[:-RATS_EAT]', '        pass', "omens: each does what it says", GLOOM),
+ ('gloom: rot keeps its Light', _gw("_2relics"), '(0 if c.get("mark") == "rotten" else light_of(run, c))', 'light_of(run, c)', "omens: each does what it says", GLOOM),
+ ('gloom: Silence takes every relic', _gw("_2relics"), '            return rs[1:]', '            return []', "omens: each does what it says", GLOOM),
+ ('gloom: an omen in the Warden\'s chamber', _gw("_2relics"), '    if chamber(run) == "warden":\n        return None\n    if any(RELIC_INFO', '    if False:\n        return None\n    if any(RELIC_INFO', "omens: each does what it says", GLOOM),
+ ('gloom: never Resolve', _gw("_2cards"), '    resolve = rng.random() < RESOLVE_CHANCE', '    resolve = False', "breaking: full Dread leaves", GLOOM),
+ ('gloom: breaking by the clock', _gw("_2cards"), """    rng = random.Random(f"{run['seed']}:break:{run['breaks']}")""", '    rng = random.Random()', "breaking: full Dread leaves", GLOOM),
+ ('gloom: a Scar leaves Dread full', _gw("_2cards"), '        run["dread"] = AFTER_SCAR', '        pass', "breaking: full Dread leaves", GLOOM),
+ ('gloom: Paranoid holds them all', _gw("_2cards"), ' - (1 if trait(run, "paranoid") else 0)', '', "breaking: full Dread leaves", GLOOM),
+ ('gloom: Clear-eyed sees nothing', _gw("_2cards"), '    if trait(run, "clear"):\n        return 0', '    if False:\n        return 0', "breaking: full Dread leaves", GLOOM),
+ ('gloom: Fervent adds nothing', _gw("_2cards"), '    flame += FERVENT if trait(run, "fervent") else 0', '    flame += 0', "breaking: full Dread leaves", GLOOM),
+ ('gloom: a Scar never ends it', _gw("_2cards"), '        if scarred(run):\n            lose(run, "dread")', '        if False:\n            lose(run, "dread")', "Dread: Fearful", GLOOM),
+ ('gloom: cards picked under a notice', _gw("Card"), '        and not run_now().get("notice"):', '        and True:', "a broken nerve is told", GLOOM),
+ ('gloom: the Lightless halves nothing', _gw("_2cards"), '        flame = flame / 2', '        flame = flame', "the Greater Wardens", GLOOM),
+ ('gloom: the Bride takes every hand', _gw("_2cards"), '    if cur == "bride" and run.get("here", 0) == 0:', '    if cur == "bride":', "the Greater Wardens", GLOOM),
+ ('gloom: the Tithe is free', _gw("_2cards"), '        run["gold"] = max(0, run["gold"] - TITHE)', '        pass', "the Greater Wardens", GLOOM),
+ ('gloom: the Twins silence nothing', _gw("_2cards"), '    if cur == "twins" and hand in ("pair", "two_pair"):', '    if False:', "the Greater Wardens", GLOOM),
+ ('gloom: the Saint silences nothing', _gw("_2relics"), '        if curse(run) == "saint":\n            return []', '        if False:\n            return []', "the Greater Wardens", GLOOM),
+ ('gloom: no Lightless One', _gw("_2cards"), '    if f == LAST_FLOOR:\n        return LIGHTLESS[0]', '    if False:\n        return LIGHTLESS[0]', "each descent meets every Warden", GLOOM),
+ ('gloom: the bottom never reached', _gw("_2cards"), '    if run["floor"] == LAST_FLOOR and chamber(run) == "warden" and not run.get("won_game"):', '    if False:', "beating the Lightless One", GLOOM),
+ ('gloom: a won descent kept', _gw("_5acts"), '    if run is None or run["stage"] in ("lost", "done"):', '    if run is None or run["stage"] in ("lost",):', "beating the Lightless One", GLOOM),
+ ('gloom: an old save left old', _gw("_5acts"), '    if run is not None:\n        bring_up_to_date(run)', '    if False:\n        bring_up_to_date(run)', "brings a descent saved before phase 3", GLOOM),
+ ('gloom: a Wax Seal on any hand', _gw("_2relics"), '        elif kind == "many" and played == 5:', '        elif kind == "many":', "the twelve new relics", GLOOM),
+ ('gloom: the Lantern counts nothing', _gw("_2relics"), '            step = (0, n * len(run["relics"]), 1)', '            step = (0, n, 1)', "the twelve new relics", GLOOM),
+ ('gloom: the Die on any hand', _gw("_2relics"), '        elif kind == "high" and hand == "high":', '        elif kind == "high":', "the twelve new relics", GLOOM),
+ ('gloom: the Ledger counts no gold', _gw("_2relics"), '            step = (0, n * (run["gold"] // 5), 1)', '            step = (0, n, 1)', "the twelve new relics", GLOOM),
+ ('gloom: the Hood everywhere', _gw("_2relics"), '        elif kind == "warden" and chamber(run) == "warden":', '        elif kind == "warden":', "the twelve new relics", GLOOM),
+ ('gloom: the Quill on any card', _gw("_2relics"), '        elif kind == "aces" and c["rank"] == 14:', '        elif kind == "aces":', "the twelve new relics", GLOOM),
+ ('gloom: the Censer wards nothing', _gw("_2relics"), '    if any(RELIC_INFO[r["key"]][3] == "ward" for r in run["relics"]):\n        return None', '    if False:\n        return None', "the twelve new relics", GLOOM),
+ ('gloom: the Lucky Coin pays nothing', _gw("_2cards"), '    run["gold"] += relic_sum(run, "gold_hand")', '    pass', "the twelve new relics", GLOOM),
+ ('gloom: the Gravedigger keeps faces', _gw("_2relics"), '            if c["rank"] in FACES:\n                c["gone"] = True', '            if False:\n                c["gone"] = True', "pilgrims: each brings", GLOOM),
+ ('gloom: the Thief brings no Crows', _gw("_2relics"), '        for r in (2, 3, 4, 5):', '        for r in ():', "pilgrims: each brings", GLOOM),
+ ('gloom: the Penitent finds no calm', _gw("_2cards"), ' + (PENITENT_CALM if run.get("pilgrim") == "penitent" else 0)', '', "pilgrims: each brings", GLOOM),
+ ('gloom: every pilgrim open', _gw("_2relics"), '    return need is None or need in awards', '    return True', "pilgrims: each brings", GLOOM),
+ ('gloom: a locked pilgrim chosen', _gw("_5acts"), '        if not pilgrim_open(arg, save_get("awards", [])):', '        if False:', "chooses a pilgrim on its screen", GLOOM),
+ ('gloom: awards forgotten', _gw("_5acts"), '        save_set("awards", kept + new)', '        pass', "awards: earned where they happen", GLOOM),
+ ('gloom: awards told twice', _gw("_5acts"), '    new = [k for k in run.get("earned", []) if k not in kept]', '    new = list(run.get("earned", []))', "awards: earned where they happen", GLOOM),
+ ('gloom: hands earn nothing', _gw("_2cards"), '    if result["hand"] in AWARD_INFO and result["total"] > 0:', '    if False:', "awards: earned where they happen", GLOOM),
+ ('gloom: breaking earns nothing', _gw("_2cards"), '    earn(run, "broken")', '    pass', "awards: earned where they happen", GLOOM),
+ ('gloom: floors earn nothing', _gw("_2cards"), '    for at, key in ((3, "floor3"), (5, "floor5"), (10, "deep")):', '    for at, key in ():', "awards: earned where they happen", GLOOM),
+ ('gloom: a Miser needs more', _gw("_2relics"), '    if run["gold"] >= MISER:', '    if run["gold"] > MISER:', "awards: earned where they happen", GLOOM),
+ ('gloom: a toast that never goes', _gw("_3screen"), '    toasts[0][1] -= 1', '    toasts[0][1] -= 0', "shows the awards", GLOOM),
 
  ('assign tutorial: changed text accepted', "../backend/classes.py", '    if without_points(text) != without_points(original):', '    if False:', "changed in more than its points", PY),
  ('assign tutorial: a new row every time', "../backend/classes.py", '    for row in rows.all():\n        if row.body == text:\n            return row, None', '    for row in rows.all():\n        pass', "same points again use the same row", PY),
@@ -2450,7 +2554,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -2461,6 +2565,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")

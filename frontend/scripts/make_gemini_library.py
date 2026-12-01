@@ -71,6 +71,8 @@ GAMES = {
              0.5, [r"^(crop_[a-z]+)_"]),
     "kingdom": ("kingdom", "Highmoor", "A realistic isometric medieval kingdom: a keep, mines, farms, treasuries, granaries, towers, ballistas, trebuchets, barracks and camps in three ages each, walls, trees, rocks and icons.",
                 0.5, [r"^([a-z_]+?)_\d$"]),
+    "gloom": ("gloom", "Gloomwick", "A dark gothic card game: four suit emblems (candle, bone, key, crow), a card back and a blank card, twelve painted Knaves, Queens and Kings, seven grim Wardens, dungeon doors, a candlestick and three candle-lit crypt scenes.",
+              0.5, [r"^(face_[a-z]+)_\d+$"]),
     "undertow": ("undertow", "Undertow", "Divers in eight colours (walking, working, frozen, ghosts), sea creatures, a submarine base's floors, walls, doors and machines.",
                  1.0, [r"^(crew_[a-z]+)_"]),
 }
