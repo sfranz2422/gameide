@@ -21,7 +21,7 @@ R = {}
 exec((HERE / "game" / "_1rules.py").read_text(), R)
 TILE = R["TILE"]
 HUMAN = 0.96
-SOLID = set("#IX[]{}?MLBCPR<>h")
+SOLID = set("#IX[]{}?MLBCPR<>hu")
 HALF_W, HEIGHT = R["SMALL_W"] / 2, R["SMALL_H"]
 
 
@@ -40,10 +40,15 @@ def read_level(path):
 
 
 class Map:
-    def __init__(self, rows, pools=()):
+    def __init__(self, rows, pools=(), winds=()):
         self.rows, self.H, self.W = rows, len(rows), len(rows[0])
         self.solid = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch in SOLID}
-        self.ledge = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch in "=_c"}          # a cart's track: the cart comes by
+        self.ledge = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch in "=_c-K^12"}     # tracks and lines (what rides them comes by), strings, beat blocks in their turn
+        for c, r in [(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "D"]:
+            for dc, dr in ((-3, 0), (3, 0), (0, -3), (0, 3), (-2, -2), (2, -2), (-2, 2), (2, 2)):      # a drum's pins go round
+                self.ledge |= {(c + dc + k, r + dr) for k in (-1, 0, 1)}
+        self.chime = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "u"}
+        self.lift = {(c, r) for a, b, fx, fy in winds if fy for c in range(a, b + 1) for r in range(self.H)}
         self.lava = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "~"}
 
         self.honey = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "h"}
@@ -51,7 +56,8 @@ class Map:
                       if (c, r) not in self.solid}
 
     def wet(self, x, y):
-        return (int(x // TILE), int((y - 14) // TILE)) in self.water
+        at = (int(x // TILE), int((y - 14) // TILE))
+        return at in self.water or (at in self.lift and at not in self.solid and y > 40)
 
     def sticky(self, x, y):
         return (int(x // TILE), int((y + 4) // TILE)) in self.honey
@@ -97,7 +103,7 @@ def move_x(m, x, y, dx):
     return x + moved, True
 
 
-def jump(m, x, y, vx, steer, hold, steer_from=0):
+def jump(m, x, y, vx, steer, hold, steer_from=0, launch=None):
     """One attempt from standing at (x, y) moving at vx: jump (unless hold is None: walk
     off), keep Jump held `hold` steps, steer `steer` from step `steer_from`. Returns where
     it lands, or None (a fall, lava, or nowhere in time)."""
@@ -105,6 +111,8 @@ def jump(m, x, y, vx, steer, hold, steer_from=0):
     vy = 0.0
     if hold is not None:
         vy = -(R["JUMP_SPEED"] + R["JUMP_RUN_BONUS"] * abs(vx)) * HUMAN * (R["HONEY_JUMP"] if m.sticky(x, y) else 1)
+    if launch:
+        vy = -launch
     if m.sticky(x, y):
         vx *= R["HONEY_WALK"]
     for t in range(300):
@@ -168,8 +176,18 @@ def pools_of(meta):
     return out
 
 
-def reachable(rows, start, pools=()):
-    m = Map(rows, pools)
+def winds_of(meta):
+    """`winds: 30-34:0:1 ...`: columns 30 to 34, blowing across (-1, 0, 1) or up (1)."""
+    out = []
+    for p in meta.get("winds", "").split():
+        cols, fx, fy = p.split(":")
+        a, b = cols.split("-")
+        out.append((int(a), int(b), int(fx), int(fy)))
+    return out
+
+
+def reachable(rows, start, pools=(), winds=()):
+    m = Map(rows, pools, winds)
     seen, cells = set(), set()
     queue = [start]
     tries = []
@@ -189,12 +207,18 @@ def reachable(rows, start, pools=()):
             for dx, dy in ((8, 0), (-8, 0), (0, 8), (0, -8)):
                 if not m.blocked(x + dx, y + dy) and (m.wet(x + dx, y + dy) or m.standing(x + dx, y + dy)):
                     queue.append((x + dx, y + dy))
-            if not m.wet(x, y - 32):
-                for steer in (-1, 1):
+            in_lift = (int(x // TILE), int((y - 14) // TILE)) in m.lift
+            for steer in (-1, 1):
+                # out of the top of the water with a jump; out of the side of an updraught, drifting
+                land = None
+                if in_lift and not m.wet(x + steer * 16, y):
+                    land = jump(m, x + steer * 16, y, steer * R["WALK_MAX"], steer, None)
+                elif not m.wet(x, y - 32):
                     land = jump(m, x, y, 0.0, steer, 60)
-                    if land:
-                        queue.append(land)
-            continue
+                if land:
+                    queue.append(land)
+            if not in_lift:
+                continue
         for d in (-1, 1):
             nx, hit = move_x(m, x, y, d * 8)
             if not hit and m.standing(nx, y) and not m.deadly(nx, y):
@@ -204,6 +228,11 @@ def reachable(rows, start, pools=()):
                 if land:
                     queue.append(land)
         options = list(tries)
+        if (int(x // TILE), int((y + 4) // TILE)) in m.chime:      # a chime throws him higher than a jump
+            for steer in (-1, 0, 1):
+                land = jump(m, x, y, 0.0, steer, 60, 0, R["CHIME_LEAST"] * 1.1)
+                if land:
+                    queue.append(land)
         for d in (-1, 1):
             if runway(m, x, y, -d, 1):
                 for hold in (0, 14, 60):
@@ -230,7 +259,7 @@ def check(path):
     meta, rows = read_level(path)
     s = find(rows, "S")
     start = (s[0] * TILE + TILE / 2, (s[1] + 1) * TILE)
-    cells = reachable(rows, start, pools_of(meta))
+    cells = reachable(rows, start, pools_of(meta), winds_of(meta))
     if meta.get("boss"):
         w = find(rows, "W")
         ok = any(abs(c - w[0]) <= 6 and r >= w[1] - 4 for c, r in cells)

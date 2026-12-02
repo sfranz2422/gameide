@@ -18,6 +18,10 @@ boss: drone
 # R  crate: a propeller (a gear if small)
 # < >  a belt, running left or right        h  honey
 # _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+# 1 2  beat blocks (solid in turn)    D  a drum (its pins go round it)    u  a chime
+# - K  a kite's line, and the kite     ^  a string to bounce on
+# n  dancer  t  metronome  p  paper plane  l  balloon machine
+# (wind is the `winds:` line: columns a to b, across, up; `scroll:` a level that moves by itself)
 # (water is the `pools:` line: columns a to b, from a row down)
 
 map:

@@ -429,6 +429,86 @@ def shop_marker(done):
     return p.im
 
 
+def beat_frames():
+    """Frames: colour 1 solid, 1 see-through, 2 solid, 2 see-through."""
+    out = []
+    for fill in ((C("ff9ac8"), C("e0508e"), C("98285a")), (C("9ad0ff"), C("4a90e0"), C("245a9a"))):
+        p = Pix(16, 16)
+        p.box(0, 0, 15, 15, fill)
+        p.ellipse(4, 9, 7, 12, C("ffffff"), outline=None), p.rect(7, 4, 7, 11, C("ffffff")), p.rect(7, 4, 10, 5, C("ffffff"))
+        out.append(p.im)
+        p = Pix(16, 16)
+        for k in range(0, 16, 4):
+            p.rect(k, 0, k + 1, 0, fill[1]), p.rect(k, 15, k + 1, 15, fill[1]), p.rect(0, k, 0, k + 1, fill[1]), p.rect(15, k, 15, k + 1, fill[1])
+        out.append(p.im)
+    return out
+
+
+def drum_picture():
+    p = Pix(64, 64)
+    p.ellipse(4, 4, 59, 59, BRASS[1])
+    p.ellipse(10, 10, 53, 53, BRASS[2])
+    for a in range(0, 360, 30):
+        x, y = 32 + 25 * math.cos(math.radians(a)), 32 + 25 * math.sin(math.radians(a))
+        p.rect(round(x) - 1, round(y) - 1, round(x) + 1, round(y) + 1, BRASS[0])
+    p.ellipse(26, 26, 37, 37, METAL[1])
+    return p.im
+
+
+def slab(w, h, fill, knots=True):
+    p = Pix(w, h)
+    p.box(0, 0, w - 1, h - 1, fill)
+    if knots:
+        for x in range(4, w - 2, 8):
+            p.px(x, h // 2, fill[2])
+    return p.im
+
+
+def dancer(step):
+    p = Pix(16, 22)
+    p.rect(6, 0, 9, 1, OUT), p.ellipse(5, 1, 10, 6, C("f4d8c0"))
+    p.box(6, 7, 9, 11, (C("ffd0e8"), C("ff8ac0"), C("c04a88")))
+    p.d.polygon([(0 + step, 16), (6, 10), (9, 10), (15 - step, 16)], fill=C("ff8ac0"), outline=OUT)
+    p.rect(7, 17, 8, 21, OUT)
+    p.rect(1 + step * 2, 6, 5, 7, C("f4d8c0")), p.rect(10, 6, 14 - step * 2, 7, C("f4d8c0"))
+    return p.im
+
+
+def metronome_picture():
+    p = Pix(24, 26)
+    p.d.polygon([(8, 0), (15, 0), (23, 25), (0, 25)], fill=RUST[1], outline=OUT)
+    p.d.polygon([(10, 4), (13, 4), (16, 17), (7, 17)], fill=BRASS[0], outline=OUT)
+    p.rect(8, 20, 9, 21, RED), p.rect(14, 20, 15, 21, RED)
+    return p.im
+
+
+def plane_picture(step):
+    p = Pix(20, 12)
+    p.d.polygon([(0, 7), (19, 1 + step), (13, 10)], fill=C("ffffff"), outline=OUT)
+    p.d.line((0, 7, 15, 5), fill=C("a8b8c8"))
+    p.rect(4, 6, 5, 6, RED)
+    return p.im
+
+
+def balloon_picture(step):
+    p = Pix(20, 26)
+    p.ellipse(2, 0, 17, 15, (C("e4585c")))
+    p.rect(5, 3, 7, 5, C("ffb0a8"))
+    p.d.line((6, 15, 7, 19), fill=OUT), p.d.line((13, 15, 12, 19), fill=OUT)
+    p.box(5, 19, 14, 25, METAL)
+    p.rect(7, 21 + step, 8, 22 + step, RED), p.rect(11, 21 + step, 12, 22 + step, RED)
+    return p.im
+
+
+def kite_picture():
+    p = Pix(40, 14)
+    p.d.polygon([(0, 4), (20, 0), (39, 4), (20, 13)], fill=C("ff9a4a"), outline=OUT)
+    p.d.polygon([(20, 1), (38, 4), (20, 6)], fill=C("ffd24a"))
+    p.d.polygon([(2, 4), (20, 6), (20, 12)], fill=C("4ab0c8"))
+    p.rect(6, 2, 33, 2, OUT)
+    return p.im
+
+
 # ---- blocks and things
 
 def gear_icon(p, cx, cy, r, colour, hole=OUT):
@@ -621,7 +701,7 @@ def _tile_index():
         ["g_bl", "g_b", "g_br", "i_bl", "i_b", "i_br", "pipe_tl", "pipe_tr"],
         ["pipe_l", "pipe_r", "bush_l", "bush_m", "bush_r", "flowers", "lava_top", "lava"],
         ["g_ct", "g_cm", "g_cb", "i_ct", "i_cm", "i_cb", "g_one", "i_one"],
-        ["belt_l", "belt_r", "honey", "water_top", "water", "track", "spare1", "spare2"],
+        ["belt_l", "belt_r", "honey", "water_top", "water", "track", "string", "line"],
     ]
     for r, row in enumerate(names):
         for c, n in enumerate(row):
@@ -644,6 +724,10 @@ THEMES = {
               "ice": False, "bg": ["bg_train"]},
     "hive": {"sky": "#3a2410", "grass": ("#ffe08a", "#e0a030", "#a06a14"), "dirt": ("#b07828", "#8a5818", "#5a360c"),
              "ice": False, "bg": ["bg_hive"]},
+    "city": {"sky": "#4a2440", "grass": ("#f4cf7a", "#cf9a3e", "#8a5a22"), "dirt": ("#8a3450", "#6e263e", "#4a162a"),
+             "ice": False, "bg": ["bg_city"]},
+    "sky": {"sky": "#a8d8ff", "grass": ("#fff4e0", "#f0c890", "#c08a50"), "dirt": ("#d8a878", "#b8845a", "#86583a"),
+            "ice": False, "bg": ["bg_sky"]},
     "tower": {"sky": "#241c2a", "grass": ("#9a96a8", "#706c80", "#4a465a"), "dirt": ("#6a6478", "#555064", "#3a3648"),
               "ice": False, "bg": ["bg_tower"]},
 }
@@ -792,6 +876,13 @@ def tileset_image(theme):
     for x in (2, 10):
         p.rect(x, 3, x + 2, 5, C("6a4426"))
     put("track", p.im)
+    p = Pix(16, 16)
+    p.rect(0, 0, 15, 1, C("f4ecd8")), p.rect(0, 2, 15, 2, C("8a6a4a"))
+    put("string", p.im)
+    p = Pix(16, 16)
+    for x in range(0, 16, 4):
+        p.rect(x, 7, x + 1, 7, (255, 255, 255, 150))
+    put("line", p.im)
     return im
 
 
@@ -889,6 +980,32 @@ def backdrop(name):
                 pts = [(cx + 13 * math.sin(math.radians(a)), cy + 13 * math.cos(math.radians(a))) for a in range(0, 360, 60)]
                 d.polygon(pts, fill=C("5a3c1a") if (r_ * 3 + c_) % 4 else C("6e4a1c"), outline=C("3a2410"))
         return im
+    if name == "bg_city":
+        im = Image.new("RGBA", (w, h), C("4a2440"))
+        d = ImageDraw.Draw(im)
+        r = random.Random(5)
+        for x in range(0, w, 32):
+            d.polygon([(x, 0), (x + 16, 0), (x + 10, h), (x + 4, h)], fill=C("542a48"))
+        for x in range(0, w, 48):
+            top = 60 + r.randint(0, 60)
+            d.rectangle((x + 4, top, x + 38, h), fill=C("6a3a4a"), outline=C("3a1a30"))
+            for y in range(top + 8, h - 8, 16):
+                d.rectangle((x + 10, y, x + 16, y + 6), fill=C("c89a4a")), d.rectangle((x + 26, y, x + 32, y + 6), fill=C("8a5a3a"))
+        return im
+    if name == "bg_sky":
+        im = Image.new("RGBA", (w, h), C("a8d8ff"))
+        d = ImageDraw.Draw(im)
+        r = random.Random(8)
+        for _ in range(9):
+            x, y = r.randint(0, w - 60), r.randint(16, 120)
+            for dx, rr in ((0, 8), (14, 11), (28, 8)):
+                d.ellipse((x + dx, y - rr, x + dx + rr * 2, y + rr), fill=C("d8eeff"))
+        for x, y, c in ((60, 60, "f0b0a0"), (200, 40, "a0d0b0"), (310, 84, "e8d890")):
+            d.polygon([(x, y), (x + 12, y + 10), (x, y + 24), (x - 12, y + 10)], fill=C(c))
+            d.line((x, y + 24, x - 14, y + 60), fill=C("c8dcec"))
+        for x in range(-20, w, 40):
+            d.ellipse((x, 176, x + 70, 250), fill=C("eef8ff"))
+        return im
     if name == "bg_cave":
         im = Image.new("RGBA", (w, h), C("2a2030"))
         d = ImageDraw.Draw(im)
@@ -921,7 +1038,7 @@ def map_picture(w_index):
     MW, MH = VIEW_W // 2, VIEW_H // 2
     things = []
     world = GAME["WORLDS"][w_index]
-    land, speck, river = (("7cc860", "6ab450", "5ab0e8"), ("ecd8a0", "dcc488", "4a9ad8"), ("b8a088", "a08870", "e8f0f4"), ("d89a30", "c08420", "7a4a10"))[w_index]
+    land, speck, river = (("7cc860", "6ab450", "5ab0e8"), ("ecd8a0", "dcc488", "4a9ad8"), ("b8a088", "a08870", "e8f0f4"), ("d89a30", "c08420", "7a4a10"), ("a05a78", "8a4a66", "f0d090"), ("c8e8ff", "b0d8f4", "ffffff"))[w_index]
     im = Image.new("RGBA", (MW, MH), C(land))
     d = ImageDraw.Draw(im)
     r = random.Random(20 + w_index)
@@ -1009,6 +1126,8 @@ def make_sounds(P):
     P.sound("hurry", join(*[tone(0.08, f, f, "square", 0.17) for f in (880, 0.1, 880, 0.1, 1175)]))
     P.sound("enter", join(*[tone(0.05, f, f, "square", 0.15) for f in (392, 523, 659)]))
     P.sound("swim", lowpass(tone(0.12, 500, 250, "sine", 0.3), 0.5, 0.2))
+    P.sound("chime", mix(tone(0.4, 1047, 1047, "sine", 0.25), tone(0.4, 2093, 2093, "sine", 0.1)))
+    P.sound("beat", tone(0.06, 660, 660, "tri", 0.3))
     P.sound("boing", tone(0.2, 200, 600, "tri", 0.3))
     P.sound("bossdown", join(lowpass(tone(0.5, 0, 0, "noise", 0.6, seed=12), 0.5, 0.02), tone(0.4, 300, 60, "square", 0.2)))
 
@@ -1027,6 +1146,10 @@ def make_sounds(P):
     P.sound("music_train", loop(trainy * 2, [40, 47, 40, 47, 38, 45, 38, 45], 150), volume=0.5)
     hivey = [65, 66, 65, 0, 68, 69, 68, 0, 70, 68, 65, 63, 65, 0, 0, 0, 72, 70, 68, 0, 70, 68, 65, 0, 63, 65, 68, 63, 65, 0, 0, 0]
     P.sound("music_hive", loop(hivey * 2, [41, 41, 48, 41, 44, 44, 39, 46], 136), volume=0.5)
+    cityy = [84, 79, 76, 79, 84, 79, 76, 79, 83, 79, 74, 79, 83, 79, 74, 79, 81, 76, 72, 76, 81, 76, 72, 76, 79, 0, 83, 0, 84, 0, 0, 0]
+    P.sound("music_city", loop(cityy * 2, [60, 0, 67, 0, 59, 0, 67, 0, 57, 0, 64, 0, 55, 0, 60, 0], 126), volume=0.5)
+    skyy = [74, 0, 78, 81, 0, 81, 79, 78, 76, 0, 79, 83, 0, 83, 81, 79, 78, 81, 86, 0, 85, 81, 78, 0, 76, 78, 79, 76, 74, 0, 0, 0]
+    P.sound("music_sky", loop(skyy * 2, [50, 57, 54, 57, 52, 59, 55, 59, 47, 54, 50, 54, 45, 52, 50, 57], 138), volume=0.5)
     tower = [57, 60, 63, 60, 57, 60, 63, 66, 57, 60, 63, 60, 56, 59, 62, 65]
     P.sound("music_tower", loop(tower * 4, [33, 33, 33, 33, 32, 32, 32, 32], 140), volume=0.5)
     boss = [69, 69, 72, 69, 74, 69, 72, 69, 68, 68, 71, 68, 74, 68, 71, 68]
@@ -1048,6 +1171,8 @@ OBJECTS = {
     "P": ("Brick", 'self.holds = "power"'), "o": ("Bolt", ""), "F": ("Checkpoint", ""), "G": ("Goal", ""),
     "S": ("Player", ""), "r": ("Rustbug", ""), "k": ("Shellbot", ""), "q": ("Shellbot", "self.careful = True"),
     "R": ("Crate", 'self.holds = "prop"'), "a": ("Crab", ""), "f": ("Fish", ""), "s": ("Soldier", ""), "d": ("Drone", ""),
+    "1": ("BeatBlock", "self.colour = 1"), "2": ("BeatBlock", "self.colour = 2"), "D": ("Drum", ""), "u": ("Chime", ""),
+    "n": ("Dancer", ""), "t": ("Metronome", ""), "p": ("Plane", ""), "l": ("Balloon", ""),
     "j": ("Hopper", ""), "x": ("Spikeball", ""), "W": ("Gremlin", ""),
 }
 
@@ -1057,7 +1182,7 @@ def level_room(P, path, tilesets):
     H, W = len(rows), len(rows[0])
     at = lambda c, r: rows[r][c] if 0 <= r < H and 0 <= c < W else ("#" if r >= H else " ")
     theme = THEMES[meta["theme"]]
-    ground, ice, ledges, lava, back, water, belt, honey = {}, {}, {}, {}, {}, {}, {}, {}
+    ground, ice, ledges, lava, back, water, belt, honey, strings = {}, {}, {}, {}, {}, {}, {}, {}, {}
     for c0, c1, r0 in _routes.pools_of(meta):
         for r in range(r0, H):
             for c in range(c0, c1 + 1):
@@ -1092,6 +1217,10 @@ def level_room(P, path, tilesets):
                 honey[key] = T["honey"]
             elif ch in "_c":
                 back[key] = T["track"]
+            elif ch in "-K":
+                back[key] = T["line"]
+            elif ch == "^":
+                strings[key] = T["string"]
             elif ch == "X":
                 ground[key] = T["metal"]
             elif ch == "[":
@@ -1113,14 +1242,15 @@ def level_room(P, path, tilesets):
             elif ch == "*":
                 back[key] = T["flowers"]
             x, y = c * TILE + TILE // 2, (r + 1) * TILE
-            if ch == "c":                  # a cart, on its track from end to end
+            if ch in "cK":                 # a cart or a kite, on its track from end to end
                 a = b = c
-                while at(a - 1, r) in "_c":
+                run = "_c" if ch == "c" else "-K"
+                while at(a - 1, r) in run:
                     a -= 1
-                while at(b + 1, r) in "_c":
+                while at(b + 1, r) in run:
                     b += 1
-                half = GAME["CART_W"] // 2
-                place("Cart", x, y, f"self.left = {a * TILE + half}\nself.right = {(b + 1) * TILE - half}")
+                half = (GAME["CART_W"] if ch == "c" else GAME["KITE_W"]) // 2
+                place("Cart" if ch == "c" else "Kite", x, y, f"self.left = {a * TILE + half}\nself.right = {(b + 1) * TILE - half}")
             if ch in OBJECTS:
                 name, code = OBJECTS[ch]
                 if ch == "W":
@@ -1139,6 +1269,7 @@ def level_room(P, path, tilesets):
         tiles("Lava", -30, lava),
         tiles("Ground", 100, ground),
         tiles("Ice", 100, ice),
+        tiles("Strings", 105, strings),
         tiles("Belt", 100, belt),
         tiles("Honey", 100, honey),
         tiles("Water", -20, water),
@@ -1151,6 +1282,10 @@ def level_room(P, path, tilesets):
                        "parallax": 0.3, "parallaxY": 1, "offsetY": 0})
     # Hud: the level's controller, with what this level is
     hud_code = f'self.title = {meta["title"]!r}\nself.time = {int(meta.get("time", 300))}\nself.music = {meta.get("music", "music_meadow")!r}'
+    if meta.get("scroll"):
+        hud_code += f'\nglobal_vars.scroll = {float(meta["scroll"])}'
+    for c0, c1, fx, fy in _routes.winds_of(meta):
+        place("Wind", c0 * TILE, 0, f"self.left, self.right = {c0 * TILE}, {(c1 + 1) * TILE}\nself.fx, self.fy = {fx}, {fy}")
     place("Hud", 0, 0, hud_code)
     for i in instances:
         i["layer"] = layers[0]["id"]
@@ -1236,6 +1371,15 @@ def build(out, check=True):
     anim("fish", 2, lambda: [fish(i) for i in range(2)], fps=5, box=foe("Fish"))
     anim("soldier", 2, lambda: [soldier(i) for i in range(2)], fps=6, box=foe("Soldier"))
     anim("drone", 2, lambda: [drone(i) for i in range(2)], fps=10, box=foe("Drone"))
+    anim("beat_block", 4, beat_frames, mask="full")
+    anim("drum", 1, lambda: [drum_picture()], middle=True)
+    anim("pin", 1, lambda: [slab(32, 8, BRASS)], mask="full")
+    anim("chime", 1, lambda: [slab(16, 16, (C("f0f4ff"), C("a8b8e0"), C("6878a8")))], mask="full")
+    anim("dancer", 2, lambda: [dancer(i) for i in range(2)], fps=8, box=foe("Dancer"))
+    anim("metronome", 1, lambda: [metronome_picture()], box=foe("Metronome"))
+    anim("plane", 2, lambda: [plane_picture(i) for i in range(2)], fps=6, box=foe("Plane"))
+    anim("balloon", 2, lambda: [balloon_picture(i) for i in range(2)], fps=3, box=foe("Balloon"))
+    anim("kite", 1, lambda: [kite_picture()], box=(GAME["KITE_W"], 16))
     anim("cart", 1, lambda: [cart_picture()], box=(GAME["CART_W"], 32))
     anim("item_prop", 1, lambda: [prop_item()], box=(24, 28))
     anim("map_shop", 2, lambda: [shop_marker(i) for i in range(2)], middle=True)
@@ -1254,7 +1398,7 @@ def build(out, check=True):
         name = f"tiles_{theme}"
         t = P.tileset(name, tileset_picture(theme), solid_tiles())
         t["tileWidth"] = t["tileHeight"] = TILE
-        t["oneWay"] = [T["l_l"], T["l_m"], T["l_r"]]
+        t["oneWay"] = [T["l_l"], T["l_m"], T["l_r"], T["string"]]
         tilesets[theme] = t
     make_sounds(P)
 

@@ -55,6 +55,19 @@ BELT_SPEED = 1.4
 BELT_RIGHT = 41          # the tile of a belt running right (build.py checks it)
 HONEY_WALK = 0.45        # of walking and running pace
 HONEY_JUMP = 0.8         # of a jump
+# ---- the music-box city: blocks that swap with the beat, drums, chimes
+BEAT = 130               # steps each colour of block is solid
+BEAT_WARN = (45, 30, 15) # a tick this long before they swap
+DRUM_R, DRUM_TURN, PIN_W = 96, 0.015, 64
+CHIME_LEAST, CHIME_MOST = 9.0, 14.0
+CHIME_GIVES = 1.2        # times the speed he lands at
+# ---- the kite sky: wind, kites, strings
+WIND_PUSH = 0.05         # in the air, each step (a gust)
+WIND_TOP = 2.2
+LIFT_PUSH, LIFT_TOP = 0.9, 4.2      # an updraught (the propeller goes half as fast again)
+KITE_SPEED, KITE_DIP, KITE_SAG, KITE_W = 1.6, 40, 12, 80
+STRING_GIVES = 11.0      # a string's bounce, with Jump held
+SCROLL_SPEED = 1.3       # the level that scrolls by itself
 # ---- carts: how fast they run along their track, to and fro
 CART_SPEED = 1.5
 CART_W = 96
@@ -75,12 +88,17 @@ WAKE_DISTANCE = 80       # enemies start moving this far past the edge of the sc
 SQUASH_TIME = 30
 # the height of each enemy's box (their sprites stand on the origin)
 ENEMY_H = {"Rustbug": 28, "Shellbot": 30, "Hopper": 40, "Spikeball": 28, "Gremlin": 56,
-           "Crab": 26, "Fish": 24, "Soldier": 40, "Drone": 28}
-ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32}   # and 24 for the rest
+           "Crab": 26, "Fish": 24, "Soldier": 40, "Drone": 28,
+           "Dancer": 40, "Metronome": 48, "Plane": 20, "Balloon": 44}
+ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32, "Plane": 32, "Balloon": 32}   # and 24 for the rest
 CRAB_DASH = 2.6
 FISH_SPEED, FISH_RANGE = 1.2, 128
 SOLDIER_CHARGE, SOLDIER_SEES = 3.2, 240
 DRONE_SPEED, DRONE_RANGE, DRONE_BOB = 1.5, 144, 40
+DANCER_SPEED, DANCER_SPINS, DANCER_RESTS = 2.4, 130, 70
+ARM_LENGTH, ARM_SWING = 72, 1.1       # a metronome's arm: how long, how far (radians)
+PLANE_SPEED, PLANE_SEES = 2.2, 200
+BALLOON_DROPS = 130
 SHELL_H = 24             # a shellbot pulled into its shell
 
 # ---- items
@@ -112,6 +130,10 @@ BOSSES = {
     "driver": {"name": "The Runaway Driver", "hp": 6, "speed": 2.6, "jump": 10.0, "throws": 1, "dash": 6.0, "colour": "#e0a0ff"},
     "drone": {"name": "Foreman Buzz", "hp": 5, "speed": 2.4, "jump": 11.5, "throws": 2, "dash": 0, "colour": "#ffe070"},
     "queen": {"name": "The Brass Queen", "hp": 7, "speed": 2.6, "jump": 11.0, "throws": 3, "dash": 5.5, "colour": "#ffb84a"},
+    "conductor": {"name": "The Conductor", "hp": 5, "speed": 2.2, "jump": 11.0, "throws": 3, "dash": 0, "colour": "#c8a0ff"},
+    "granddancer": {"name": "The Grand Dancer", "hp": 7, "speed": 2.8, "jump": 11.5, "throws": 0, "dash": 7.0, "colour": "#ffa0c8"},
+    "vulture": {"name": "The Wind-Up Vulture", "hp": 6, "speed": 2.6, "jump": 13.0, "throws": 2, "dash": 0, "colour": "#a0c8ff"},
+    "gale": {"name": "Captain Gale", "hp": 8, "speed": 2.8, "jump": 12.0, "throws": 2, "dash": 6.5, "colour": "#a0ffd8"},
 }
 BOSS_HURT = 70
 
@@ -168,6 +190,26 @@ WORLDS = [
         "links": [("start", "4-1"), ("4-1", "4-2"), ("4-2", "4-3"), ("4-3", "tower"), ("tower", "4-4"), ("4-4", "shop"),
                   ("4-4", "4-5"), ("4-5", "4-6"), ("4-6", "clock")],
     },
+    {
+        "name": "Music-Box City",
+        "nodes": [
+            ("start", 2, 8, "start", None), ("5-1", 5, 8, "level", "W5_1"), ("5-2", 5, 4, "level", "W5_2"), ("shop", 2, 4, "shop", "Workshop"),
+            ("5-3", 9, 4, "level", "W5_3"), ("tower", 9, 8, "tower", "W5_T"), ("5-4", 13, 8, "level", "W5_4"),
+            ("5-5", 13, 4, "level", "W5_5"), ("5-6", 17, 4, "level", "W5_6"), ("clock", 21, 4, "clock", "W5_C"),
+        ],
+        "links": [("start", "5-1"), ("5-1", "5-2"), ("5-2", "shop"), ("5-2", "5-3"), ("5-3", "tower"), ("tower", "5-4"),
+                  ("5-4", "5-5"), ("5-5", "5-6"), ("5-6", "clock")],
+    },
+    {
+        "name": "Kite Sky",
+        "nodes": [
+            ("start", 2, 10, "start", None), ("6-1", 2, 6, "level", "W6_1"), ("6-2", 6, 6, "level", "W6_2"), ("6-3", 6, 3, "level", "W6_3"),
+            ("tower", 10, 3, "tower", "W6_T"), ("6-4", 10, 9, "level", "W6_4"), ("shop", 6, 9, "shop", "Workshop"),
+            ("6-5", 15, 9, "level", "W6_5"), ("6-6", 15, 5, "level", "W6_6"), ("clock", 20, 5, "clock", "W6_C"),
+        ],
+        "links": [("start", "6-1"), ("6-1", "6-2"), ("6-2", "6-3"), ("6-3", "tower"), ("tower", "6-4"), ("6-4", "shop"),
+                  ("6-4", "6-5"), ("6-5", "6-6"), ("6-6", "clock")],
+    },
 ]
 # What each node is called on the map, by world and node.
 NODE_TITLES = {
@@ -179,10 +221,15 @@ NODE_TITLES = {
     "3:3-4": "Trestle Heights", "3:3-5": "Snowplough Pass", "3:3-6": "The Long Drop", "3:clock": "The Runaway Express",
     "4:4-1": "Comb Street", "4:4-2": "The Belt Hall", "4:4-3": "Honey Works", "4:tower": "The Smoke Room",
     "4:4-4": "Night Shift", "4:4-5": "Wax Galleries", "4:4-6": "The Great Hopper", "4:clock": "The Brass Queen's Hall",
+    "5:5-1": "Overture Street", "5:5-2": "Drum Row", "5:5-3": "The Chime Stairs", "5:tower": "The Rehearsal Hall",
+    "5:5-4": "Velvet Alley", "5:5-5": "Counterpoint", "5:5-6": "The Comb Bridge", "5:clock": "The Lid",
+    "6:6-1": "First Breeze", "6:6-2": "The String Walk", "6:6-3": "Updraught Towers", "6:tower": "The Spool Tower",
+    "6:6-4": "Kite Crossing", "6:6-5": "The Long Flight", "6:6-6": "Gale Warning", "6:clock": "The Captain's Kite",
 }
 # A workshop holds three covered parts; you keep the one you pick (once each workshop).
-WORKSHOPS = {2: ["spark", "battery", "prop"], 3: ["prop", "gear", "spark"], 4: ["battery", "prop", "spark"]}
+WORKSHOPS = {2: ["spark", "battery", "prop"], 3: ["prop", "gear", "spark"], 4: ["battery", "prop", "spark"],
+             5: ["spark", "battery", "prop"], 6: ["battery", "spark", "prop"]}
 ITEM_NAMES = {"gear": "Gear", "spark": "Spark plug", "prop": "Propeller", "battery": "Battery (a life)"}
 ITEMS_MOST = 6
 TOUR_WORD = "tour"       # typed on the map: every level open to look round (see touring)
-LAST_WORLD_BUILT = 4     # phase 2: worlds 5 on come later
+LAST_WORLD_BUILT = 6     # phase 3: worlds 7 and 8 come later

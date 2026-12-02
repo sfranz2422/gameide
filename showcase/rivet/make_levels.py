@@ -20,6 +20,10 @@ The key (also at the top of each file):
   R  crate: a propeller (a gear if small)
   < >  a belt, running left or right        h  honey
   _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+  1 2  beat blocks (solid in turn)    D  a drum (its pins go round it)    u  a chime
+  - K  a kite's line, and the kite     ^  a string to bounce on
+  n  dancer  t  metronome  p  paper plane  l  balloon machine
+  (wind is the `winds:` line: columns a to b, across, up; `scroll:` a level that moves by itself)
   (water is the `pools:` line: columns a to b, from a row down)
 """
 from pathlib import Path
@@ -35,6 +39,8 @@ class Level:
         self.g = [[" "] * width for _ in range(height)]
         self.floor = height - 2          # the ground's top row
         self.pools = []
+        self.winds = []
+        self.scroll = None
         self.boss = None                 # "tower" or "clock" (BOSSES), for a level with a W
 
     def put(self, c, r, s):
@@ -84,7 +90,7 @@ class Level:
 
     def text(self):
         head = [f"room: {self.room}", f"title: {self.title}", f"theme: {self.theme}",
-                f"time: {self.time}", f"music: {self.music}"] + ([f"boss: {self.boss}"] if self.boss else []) + (["pools: " + " ".join(self.pools)] if self.pools else []) + ["",
+                f"time: {self.time}", f"music: {self.music}"] + ([f"boss: {self.boss}"] if self.boss else []) + (["pools: " + " ".join(self.pools)] if self.pools else []) + (["winds: " + " ".join(self.winds)] if self.winds else []) + ([f"scroll: {self.scroll}"] if self.scroll else []) + ["",
                 "# key:"] + [f"# {line.strip()}" for line in KEY.splitlines()] + ["", "map:"]
         return "\n".join(head + ["".join(row).rstrip() for row in self.g]) + "\n"
 
@@ -556,6 +562,31 @@ class Strip(Level):
         self.c += n
         return self
 
+    def kite(self, n, high=2, things=""):
+        """A drop with a kite swooping along a line over it."""
+        self.fill(self.c, self.c + n - 1, self.floor - high, self.floor - high, "-")
+        self.g[self.floor - high][self.c + 2] = "K"
+        self.things(things, self.floor)
+        self.c += n
+        return self
+
+    def drum(self, n=13, high=3, things=""):
+        """A drop with a drum turning in it, its middle `high` up."""
+        self.g[self.floor - high][self.c + n // 2] = "D"
+        self.things(things, self.floor)
+        self.c += n
+        return self
+
+    def lift(self, n, things=""):
+        """A drop with an updraught all the way up it."""
+        self.winds.append(f"{self.c}-{self.c + n - 1}:0:1")
+        return self.pit(n, things)
+
+    def gust(self, way, *back):
+        """Wind over everything drawn since column back[0] (or the whole level so far)."""
+        self.winds.append(f"{back[0] if back else 0}-{self.c - 1}:{way}:0")
+        return self
+
     def roof(self, n, things="", gap=5):
         """Ground with a ceiling `gap` tiles over it."""
         self.fill(self.c, self.c + n - 1, 0, self.floor - gap - 1, "#")
@@ -687,13 +718,81 @@ def world4():
            .go(14, "d@4^4 d@10^4 X@7^1", top="<").go(8, "F@3 ?R?@4^4").go(10, "x@5", top="h").pit(4, "==@1^1", lava=True).go(8, "x@5").hall("queen"))
 
 
+def city(n, title, **k):
+    return Strip(f"W5_{n}", title, "city", "music_city", **k)
+
+
+def sky(n, title, **k):
+    return Strip(f"W6_{n}", title, "sky", "music_sky", **k)
+
+
+def world5():
+    yield (city("1", "Overture Street")
+           .go(16, "S@3 b@7 ooo@10^3").pit(8, "11@1^1 22@5^1").go(12, "n@8 M@4^4").pit(11, "11@1^1 22@4^2 11@8^1 oo@5^5").go(10, "r@6 ?C?@4^4")
+           .go(5, "", high=2).pit(9, "22@1^3 11@6^3 ooo@3^6").go(12, "F@4 t@9").pit(12, "11@1^1 22@4^2 11@7^3 22@10^2").go(12, "n@5 n@9").pit(6, "==@2^1").go(8, "r@4").end())
+    yield (city("2", "Drum Row")
+           .go(14, "S@3").drum(13, 3, "oo@5^8").go(12, "M@3^4 r@8").drum(13, 4, "oo@5^9").go(6, "", high=2).drum(13, 4).go(10, "F@4 n@8")
+           .drum(13, 3, "d@6^9").go(5, "", high=3).pit(9, "11@1^4 22@5^4").go(8, "t@5").drum(13, 3, "L@6^8").go(8, "k@5").end())
+    yield (city("3", "The Chime Stairs")
+           .go(14, "S@3 ooo@9^4").go(8, "uu@3 ooo@2^6").go(6, "", high=4).go(8, "uu@5", high=4).go(8, "M@3^4 n@6", high=8).pit(6, "oo@2^9").go(10, "r@6", high=4)
+           .pit(12, "uu@2^1 uu@8^1 ooo@4^6").go(10, "F@4").go(8, "uu@6").go(7, "t@4", high=4).pit(10, "==@1^4 uu@6^1").go(8, "n@5", high=3).go(10, "uu@8 ?P?@3^4").go(6, "", high=4).end())
+    t = city("T", "The Rehearsal Hall")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(12, "S@3 M@8^4").pit(9, "11@1^1 22@5^1", lava=True).go(10, "n@6").drum(13, 3).go(8, "t@5").pit(10, "22@1^1 11@4^2 22@7^1", lava=True)
+           .go(8, "F@3 ?L?@4^4").roof(14, "n@6 x@11").pit(5, "==@1^1", lava=True).go(6, "x@3").hall("conductor"))
+    yield (city("4", "Velvet Alley")
+           .go(14, "S@3 n@10").roof(14, "t@7 ooo@10^3").pit(8, "11@1^1 22@5^1").roof(16, "n@6 n@12 M@3^4").go(8, "uu@4 oo@3^6").go(6, "", high=4).pit(9, "22@1^5 11@5^4")
+           .go(10, "F@4 s@8").roof(18, "t@6 t@13 BPB@8^4").drum(13, 3).go(12, "n@5 k@9").pit(7, "==@2^1").end())
+    yield (city("5", "Counterpoint")
+           .go(12, "S@3").pit(22, "11@1^1 22@4^2 11@7^3 22@10^4 11@13^3 22@16^2 11@19^1 ooo@9^7").go(8, "M@3^4 n@6").pit(14, "22@1^2 11@4^4 22@7^6 oo@7^8 11@10^4")
+           .go(6, "", high=3).drum(13, 4, "d@6^10").go(8, "F@4", high=2).pit(20, "11@1^3 uu@5^1 22@8^4 11@11^5 22@14^4 11@17^2 ooo@11^8").go(10, "t@6").pit(8, "22@1^1 11@5^1").go(10, "n@6").end())
+    yield (city("6", "The Comb Bridge")
+           .go(12, "S@3").pit(10, "==@1^2 ==@4^3 ==@7^2").go(6, "n@3", high=2).pit(14, "uu@2^1 uu@7^1 uu@12^1 ooo@4^6").go(8, "M@3^4 t@6").drum(13, 3)
+           .go(6, "", high=3).pit(16, "11@1^4 22@4^5 11@7^6 22@10^5 11@13^4 oo@7^9").go(10, "F@4 n@8").pit(12, "==@1^2 d@5^6 ==@5^4 ==@9^2").go(12, "t@4 t@9").drum(13, 4, "L@6^9").go(8, "r@4").end())
+    t = city("C", "The Lid")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(10, "S@3 M@7^4").pit(12, "11@1^1 22@4^2 11@8^1", lava=True).go(10, "n@6").go(8, "uu@3").go(6, "x@3", high=4).pit(9, "22@1^4 11@5^3", lava=True)
+           .go(10, "t@6").drum(13, 3).go(8, "F@3 ?R?@4^4").pit(14, "11@1^1 22@5^3 11@9^1", lava=True).go(10, "n@4 x@8").hall("granddancer"))
+
+
+def world6():
+    yield (sky("1", "First Breeze")
+           .go(16, "S@3 b@7 ooo@10^3").kite(14, 2, "ooo@5^5").go(12, "M@4^4 p@9^6").lift(5, "ooo@1^7").go(8, "", high=5).pit(5).go(12, "F@5 r@9").gust(1, 60)
+           .kite(16, 3, "oo@8^6").go(10, "l@6^8 r@5").pit(8, "^^^^^^@1^1 oo@3^5").go(10, "p@5^6").end())
+    yield (sky("2", "The String Walk")
+           .go(12, "S@3").pit(14, "^^^^^@1^1 ^^^^^@8^2 ooo@9^5").go(5, "r@3").pit(16, "^^^^@1^2 ^^^^@7^4 oo@8^7 ^^^@12^2 p@8^9").go(8, "M@3^4 F@6")
+           .pit(18, "^^^^^^@1^1 ^^^^@8^3 ^^^^@13^5 ooo@14^8 l@8^10").go(6, "", high=4).pit(14, "^^^^@1^4 ^^^^^@7^2 p@6^8").go(10, "k@6 ?P?@4^4").kite(14, 2).go(8, "r@4").end())
+    yield (sky("3", "Updraught Towers")
+           .go(12, "S@3").lift(5, "oo@1^6").go(8, "p@5^5", high=6).pit(5).lift(5, "oo@1^8").go(8, "M@3^4 r@6", high=7).pit(8, "==@3^4").go(8, "F@4").lift(5)
+           .go(5, "", high=8).lift(5, "ooo@1^9").go(8, "l@4^6", high=6).pit(9, "==@1^5 ==@5^3").go(8, "x@5").lift(6, "L@2^10").go(8, "r@4", high=5).pit(4).go(10, "s@6").end())
+    t = sky("T", "The Spool Tower")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(12, "S@3 M@8^4").lift(5).go(8, "x@5", high=5).pit(6, "^^^@1^4", lava=True).go(8, "p@4^6").kite(14, 2, "l@7^8").go(8, "F@3 ?L?@4^4")
+           .pit(8, "^^^^^@1^1", lava=True).go(10, "x@4 x@7").hall("vulture"))
+    yield (sky("4", "Kite Crossing")
+           .go(12, "S@3").kite(18, 2, "ooo@8^5").go(4, "").kite(18, 4, "p@9^9").go(6, "M@2^4", high=2).kite(20, 3, "l@10^9 ooo@6^6").go(8, "F@3 r@6").kite(16, 2).go(4, "", high=2)
+           .kite(16, 5, "p@8^10").go(6, "", high=4).lift(5, "ooo@1^8").kite(16, 4).go(8, "s@5").end())
+    t = sky("5", "The Long Flight")
+    t.scroll = 1.3
+    yield (t.go(16, "S@3 ooo@9^3").pit(6, "==@2^2").go(8, "p@5^6 M@3^4").kite(16, 2, "ooo@7^5").go(6, "", high=2).pit(8, "^^^^@2^2").go(10, "l@5^8 r@7").pit(10, "==@1^2 ==@4^4 ==@7^2 oo@4^6")
+           .go(8, "?P?@3^4").lift(5, "oo@1^6").go(8, "", high=4).pit(8, "==@1^4 ==@5^3").go(8, "F@3").kite(14, 2, "p@7^8").go(8, "x@5").pit(10, "^^^^@1^1 ^^^@6^2").go(8, "r@3 r@6", high=2)
+           .pit(10, "==@1^2 ==@4^1 ==@7^2 l@5^9").go(10, "").end())
+    yield (sky("6", "Gale Warning")
+           .go(14, "S@3 r@10").pit(4).go(10, "p@6^6").pit(4).go(10, "M@3^4 s@7").gust(-1, 0).lift(5).go(8, "l@4^7", high=6).kite(14, 5, "ooo@6^9").go(6, "", high=4).pit(5, "oo@1^7")
+           .go(10, "F@4", high=2).pit(5).go(8, "k@5").pit(5).go(8, "p@4^6").gust(1, 90).kite(16, 3).go(8, "x@5").pit(10, "^^^^^^^^@1^1").go(10, "r@4 l@6^8").end())
+    t = sky("C", "The Captain's Kite")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(10, "S@3 M@7^4").kite(16, 2, "p@8^8").go(6, "x@3").lift(5).go(8, "", high=6).pit(8, "^^^^@2^4", lava=True).go(8, "l@4^8 F@6").kite(18, 4, "p@6^9 p@13^9")
+           .go(8, "?R?@3^4 x@6").pit(6, "==@2^1", lava=True).go(8, "s@5").hall("gale"))
+
+
 LEVELS = [w1_1, w1_2, w1_3, w1_4, w1_tower, w1_5, w1_6, w1_clock]
 
 
 def main():
     out = HERE / "levels"
     out.mkdir(exist_ok=True)
-    for L in [make() for make in LEVELS] + [*world2(), *world3(), *world4()]:
+    for L in [make() for make in LEVELS] + [*world2(), *world3(), *world4(), *world5(), *world6()]:
         (out / f"{L.room}.txt").write_text(L.text())
         print(f"  {L.room}  {L.W} × {L.H}  {L.title}")
 

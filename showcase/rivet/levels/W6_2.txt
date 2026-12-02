@@ -1,0 +1,41 @@
+room: W6_2
+title: The String Walk
+theme: sky
+time: 300
+music: music_sky
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+# R  crate: a propeller (a gear if small)
+# < >  a belt, running left or right        h  honey
+# _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+# 1 2  beat blocks (solid in turn)    D  a drum (its pins go round it)    u  a chime
+# - K  a kite's line, and the kite     ^  a string to bounce on
+# n  dancer  t  metronome  p  paper plane  l  balloon machine
+# (wind is the `winds:` line: columns a to b, across, up; `scroll:` a level that moves by itself)
+# (water is the `pools:` line: columns a to b, from a row down)
+
+map:
+
+
+
+                                                               l
+                                       p
+                                                                     ooo             p
+                                       oo
+
+                     ooo                                            ^^^^
+                                      ^^^^        M                      ###### ^^^^             ?P?
+                                                               ^^^^      ######
+                    ^^^^^       ^^^^       ^^^                           ######       ^^^^^            --K-----------
+   S         ^^^^^           r                       F  ^^^^^^           ######                    k                     r      b    G
+############              #####                ########                  ######              ##########              ########################
+############              #####                ########                  ######              ##########              ########################

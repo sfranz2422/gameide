@@ -132,3 +132,30 @@ see-through tile of clear blue water with a bright surface; the same without the
 > middle, pale mist below it (no water in the lower half). 2) Toy mountains at sunset with wooden trestle bridges
 > and a tiny far-off toy train. 3) Inside a vast brass beehive: honeycomb walls, gears and
 > pipes, dim amber light.
+
+---
+
+# Worlds 5 and 6
+
+**19. Machines of the city and the sky.** MAGENTA.
+> [the style] Four rows: a clockwork music-box ballerina in a pink skirt, two frames of her
+> spinning; a big wooden metronome with a friendly carved face and no arm; a white paper
+> plane with a red dot, gliding, two frames; a little grey machine with red eyes hanging under a
+> red balloon, two frames.
+
+**20. Things of the city and the sky.** MAGENTA.
+> [the style] Row 1: a square pink block with a musical note on it; the same block as a faint dotted outline; the same
+> two in blue. Row 2: a round brass music-box drum seen end-on, studded with pins round its
+> edge; a short brass platform bar; a square silver chime block. Row 3: a wide colourful kite
+> seen from the side, three times as wide as it is tall, flat on top; a length of taut string,
+> seen from the side.
+
+**21. Music-Box City ground.** MAGENTA. The same layout as sheet 7: deep red velvet blocks with a
+brass top edge.
+
+**22. Kite Sky ground.** MAGENTA. The same layout: pale wooden planks and canvas with a thin cream top edge.
+
+**23. Backdrops.** No magenta: two wide strips, one under the other, each repeating seamlessly.
+> [the style] 1) A city inside a giant music box at night: brass towers with lit windows, steel
+> combs, velvet curtains, all in dim plum and gold. 2) A bright sky full of small far-off kites and paper
+> lanterns over a floor of pale cloud; nothing solid-looking in the lower third.

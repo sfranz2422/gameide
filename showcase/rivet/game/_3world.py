@@ -153,7 +153,7 @@ def knock_out(e, from_x):
 def stomp(e, p):
     """Rivet lands on an enemy. True if it was stomped (Rivet bounces)."""
     name = e.object_name
-    if name in ("Spikeball", "Fish"):
+    if name in ("Spikeball", "Fish", "Metronome") or (name == "Dancer" and e.vx):
         return False
     if name == "Shellbot":
         if e.state == "walk":
@@ -403,3 +403,50 @@ def draw_part(kind, x, y):
         draw_sprite("item_prop", 0, x, y)
     else:
         draw_sprite("items", ["gear", "spark", "battery"].index(kind), x, y)
+
+
+# ---------------------------------------------------------------- phase 3
+
+def beat_now():
+    """Which colour of beat block is solid now (1 or 2), by the level's own clock."""
+    return 1 + (getattr(global_vars, "beat", 0) // BEAT) % 2
+
+
+def carry(o, dx, dy, wide, high):
+    """Moves a solid platform, taking Rivet with it if he's standing on it."""
+    p = player()
+    riding = p and not p.dead and abs(p.x - o.x) < wide / 2 + 8 and abs(p.y - (o.y - high)) < 4 and p.vy >= 0
+    if riding and dy < 0:
+        p.move_and_collide(0, dy)      # up: he goes first, or it would run into him
+    o.x += dx
+    o.y += dy
+    if riding:
+        p.move_and_collide(dx, dy if dy > 0 else 0)
+    return bool(riding)
+
+
+def blow(p):
+    """Wind on Rivet: a gust pushes him in the air, an updraught lifts him."""
+    for w in instances("Wind"):
+        if not w.left <= p.x <= w.right:
+            continue
+        if w.fy:
+            most = LIFT_TOP * (1.5 if p.power == PROP else 1)
+            p.vy = max(p.vy - LIFT_PUSH - GRAVITY, -most) if p.vy > -most else p.vy
+        elif not p.on_ground and abs(p.vx + w.fx * WIND_PUSH) < max(WIND_TOP, abs(p.vx)):
+            p.vx += w.fx * WIND_PUSH
+
+
+def land_on(p, fell):
+    """Rivet coming down on a chime or a string bounces. True if he did."""
+    b = p.instance_place(p.x, p.y + 2, "Chime")
+    if b:
+        p.vy = -min(CHIME_MOST, max(CHIME_LEAST, fell * CHIME_GIVES))
+        b.ring = 14
+        sound_play("chime", volume=0.6)
+        return True
+    if tile_at(p.x, p.y + 4, "Strings") is not None and fell > 3 and jump_held():
+        p.vy = -STRING_GIVES
+        sound_play("boing", volume=0.4)
+        return True
+    return False

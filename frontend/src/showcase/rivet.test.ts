@@ -503,8 +503,8 @@ global_vars.hud.banner = 0`);
     expect(room(g)).toBe("Map");
     expect(py<number>(g, "game()['world']")).toBe(2);
     expect(py<string>(g, "game()['node']")).toBe("start");
-    py(g, "game()['world'] = 4");
-    enter(g, "W4_C");
+    py(g, "game()['world'] = 6");
+    enter(g, "W6_C");
     py(g, "global_vars.goal_reached = True\nplayer().goal = True\nglobal_vars.hud.time = 0" .replace("global_vars.hud", "instances('Hud')[0]"));
     for (let i = 0; i < 400 && room(g) !== "Ending"; i++) step(g);
     expect(room(g)).toBe("Ending");
@@ -553,7 +553,7 @@ global_vars.hud.banner = 0`);
   it("every level opens and runs a while without an error, with Rivet standing in it", async () => {
     const g = await start();
     const rooms = py<string[]>(g, "[n[4] for w in WORLDS for n in w['nodes'] if n[4] and n[3] != 'shop']");
-    expect(rooms.length).toBe(32);
+    expect(rooms.length).toBe(48);
     for (const rm of rooms) {
       py(g, `game()['world'] = ${rm[1]}`);
       enter(g, rm);
@@ -818,5 +818,159 @@ global_vars.hud.banner = 0`);
     step(g, 30);
     expect(py<boolean>(g, "touring()")).toBe(false);
     expect(py<number>(g, "game()['world']")).toBe(1);
+  });
+
+  // ------------------------------------------------------------ phase 3
+  it("beat blocks swap with the beat, after warning ticks, and never close on Rivet", async () => {
+    const g = await clean("W5_1", 300);
+    py(g, "for b in instances('BeatBlock'): b.destroy()");
+    spawn(g, "BeatBlock", 600, 300, "_o.colour = 1\n_a = _o");
+    spawn(g, "BeatBlock", 700, 300, "_o.colour = 2\n_b = _o");
+    py(g, "global_vars.beat = 0");
+    step(g, 3);
+    expect(py<boolean[]>(g, "[_a.solid, _b.solid]")).toEqual([true, false]);
+    step(g, 130);
+    expect(py<boolean[]>(g, "[_a.solid, _b.solid]")).toEqual([false, true]);
+    py(g, "global_vars.beat = 250\np = player()\np.x, p.y, p.vx, p.vy = 300, 416, 0, 0\n_a.x, _a.y = 300, 416");
+    step(g, 20);
+    expect(py<number>(g, "beat_now()")).toBe(1);
+    expect(py<boolean>(g, "_a.solid")).toBe(false);          // Rivet is in it
+    py(g, "player().x = 200");
+    step(g, 3);
+    expect(py<boolean>(g, "_a.solid")).toBe(true);
+  });
+
+  it("a drum's pins carry Rivet round and up, and a kite carries him and sags", async () => {
+    const g = await clean("W5_2", 300);
+    py(g, "_d = min(instances('Drum'), key=lambda d: d.x)");
+    step(g, 3);
+    py(g, "_n = max(_d.pins, key=lambda n: n.y)\np = player()\np.x, p.y, p.vx, p.vy = _n.x, _n.y - 16, 0, 0");
+    const y0 = py<number>(g, "_n.y");
+    let on = 0, high = 1e9;
+    for (let i = 0; i < 150; i++) {
+      step(g);
+      if (Math.abs(P(g, "y") - (py<number>(g, "_n.y") - 16)) < 4) on++;
+      high = Math.min(high, P(g, "y"));
+    }
+    expect(on).toBeGreaterThan(140);
+    expect(high).toBeLessThan(y0 - 100);
+    const k = await clean("W6_1", 300);
+    py(k, "_k = min(instances('Kite'), key=lambda d: d.x)\np = player()\np.x, p.y, p.vx, p.vy = _k.x, _k.y - 16, 0, 0");
+    const x0 = py<number>(k, "_k.x");
+    step(k, 60);
+    expect(py<number>(k, "_k.x") - x0).toBeGreaterThan(60);
+    expect(Math.abs(P(k, "x") - py<number>(k, "_k.x"))).toBeLessThan(6);
+    expect(py<number>(k, "_k.sag")).toBe(12);
+    py(k, "player().x = 100\nplayer().y = 416");
+    step(k, 40);
+    expect(py<number>(k, "_k.sag")).toBe(0);
+  });
+
+  it("a chime throws Rivet higher the faster he lands; a string bounces him with Jump held", async () => {
+    const g = await clean();
+    spawn(g, "Chime", 400, 416, "_u = _o");
+    const bounce = (from: number) => {
+      py(g, `p = player()\np.x, p.y, p.vx, p.vy, p.coyote, p.on_ground = 400, ${from}, 0, 0, 0, False`);
+      for (let i = 0; i < 60 && P(g, "vy") >= 0; i++) step(g);
+      return -P(g, "vy");
+    };
+    const low = bounce(375);
+    const high = bounce(200);
+    expect(low).toBeCloseTo(9, 0);
+    expect(high).toBeGreaterThan(low + 1);
+    const s = await clean("W6_2", 300);
+    const on = (hold: boolean) => {
+      py(s, "p = player()\np.x, p.y, p.vx, p.vy, p.coyote, p.on_ground = 14 * 32 + 16, 300, 0, 0, 0, False");
+      if (hold) down(s, "z");
+      let up_ = 0;
+      for (let i = 0; i < 60; i++) { step(s); up_ = Math.max(up_, -P(s, "vy")); }
+      up(s, "z");
+      step(s, 60);
+      return up_;
+    };
+    expect(on(true)).toBeGreaterThan(9.5);
+    expect(on(false)).toBeLessThan(1);
+  });
+
+  it("an updraught lifts Rivet, the propeller faster, and a gust pushes him only in the air", async () => {
+    const rise = async (power: number) => {
+      const g = await clean("W6_3", 300);
+      py(g, `p = player()\np.power = ${power}\np.x, p.y, p.vx, p.vy = 14 * 32 + 16, 400, 0, 0`);
+      step(g, 40);
+      return 400 - P(g, "y");
+    };
+    const plain = await rise(0), prop = await rise(3);
+    expect(plain).toBeGreaterThan(100);
+    expect(prop).toBeGreaterThan(plain * 1.2);
+    const g = await clean("W6_1", 300);
+    py(g, "_w = instance_create(0, 0, 'Wind')\n_w.left, _w.right, _w.fx = 0, 2000, 1");
+    step(g, 30);
+    expect(P(g, "x")).toBeCloseTo(300, 0);
+    const walked = (fx: number) => {
+      py(g, `_w.fx = ${fx}\np = player()\np.x, p.vx = 100, 0`);
+      down(g, "right");
+      step(g, 20);
+      up(g, "right");
+      const x = P(g, "x");
+      step(g, 40);
+      return x;
+    };
+    expect(walked(-1)).toBeCloseTo(walked(0), 1);             // walking into it on the ground is no slower
+    py(g, "_w.fx = 1\np = player()\np.x, p.vx = 300, 0");
+    step(g, 5);
+    jumpHeight(g, 80);
+    expect(P(g, "x")).toBeGreaterThan(320);
+  });
+
+  it("a dancer can be stomped only while she rests; a metronome never, and its weight hurts", async () => {
+    const g = await clean();
+    const drop = () => { py(g, "p = player()\np.hurt = 0\np.power = 1\np.x, p.y, p.vy = _n.x, _n.y - 70, 4"); step(g, 12); };
+    spawn(g, "Dancer", 500, 416, "_n = _o\n_o.awake = True\n_o.beat = 100");
+    drop();
+    expect(py<string>(g, "_n.state")).toBe("walk");
+    expect(P(g, "power")).toBe(0);
+    py(g, "_n.beat = -5");
+    step(g, 1);
+    drop();
+    expect(py<string>(g, "_n.state")).toBe("squashed");
+    const h = await clean();
+    spawn(h, "Metronome", 600, 416, "_t = _o\n_o.awake = True");
+    step(h, 3);
+    py(h, "player().power = 1");
+    for (let i = 0; i < 4; i++) { py(h, "p = player()\np.x, p.y, p.vy = _t.wx, _t.wy + 20, 0"); step(h); }
+    expect(P(h, "power")).toBe(0);
+  });
+
+  it("a paper plane dives at Rivet and climbs back, and a balloon drops nuts", async () => {
+    const g = await clean();
+    spawn(g, "Plane", 420, 220, "_p = _o\n_o.awake = True");
+    py(g, "player().hurt = 9999");
+    let low = 0;
+    for (let i = 0; i < 60; i++) { step(g); low = Math.max(low, py<number>(g, "_p.y")); }
+    expect(low).toBeGreaterThan(300);
+    py(g, "player().x = 60");
+    step(g, 120);
+    expect(py<number>(g, "_p.y")).toBeCloseTo(220, 0);
+    spawn(g, "Balloon", 600, 200, "_o.awake = True");
+    let nuts = 0;
+    for (let i = 0; i < 200; i++) { step(g); nuts = Math.max(nuts, py<number>(g, "instance_number('Nut')")); }
+    expect(nuts).toBeGreaterThan(0);
+  });
+
+  it("the long flight scrolls by itself, pushes Rivet along, and stops at its end", async () => {
+    const g = await start();
+    py(g, "game()['world'] = 6");
+    enter(g, "W6_5");
+    py(g, "for e in instances('Enemy'): e.destroy()\ninstances('Hud')[0].banner = 0\nplayer().hurt = 99999");
+    step(g, 5);
+    const v0 = py<number>(g, "view_x");
+    step(g, 100);
+    expect(py<number>(g, "view_x") - v0).toBeCloseTo(130, -1);
+    for (let i = 0; i < 120; i++) { step(g); if (P(g, "dead")) break; }
+    expect(P(g, "x")).toBeGreaterThanOrEqual(py<number>(g, "view_x") + 16);
+    const other = await clean("W1_1", 300);
+    const v = py<number>(other, "view_x");
+    step(other, 60);
+    expect(py<number>(other, "view_x")).toBe(v);             // and no other level does
   });
 });

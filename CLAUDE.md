@@ -1222,3 +1222,12 @@ lower half: a pit in front of it looked like somewhere to swim.
 **The tour** (the teacher's ask, 2026-12-02): typing `TOUR_WORD` on the map opens every level to look
 round (number keys change world, M leaves a level). `touring()` works on a copy of the game:
 `keep()` does nothing, so nothing is saved and no score reaches the board.
+**Phase 3** (built 2026-12-02): worlds 5-6, the teacher's choice (Music-Box City, Kite Sky), 16
+levels. Beat blocks follow `global_vars.beat` (counted by the Hud only in a level that has some);
+one Rivet is inside waits for him. Drums' pins and kites move through `carry()`, which takes him
+first when going up. Bounces are decided by *landing* (`land_on`, on the ground after falling),
+never by what was bumped: a step can end a fraction above a chime with nothing bumped. Wind is
+`Wind` objects from the level's `winds:` line (`blow`). `scroll:` moves a level by itself (the Hud
+sets the camera). The checker lets him ride updraughts freely and counts drums, lines, strings
+and beat blocks as ledges; it ignores gusts, so keep pits in a headwind short. **The teacher wants
+the tour cheat taken out before the game is published** (2026-12-02).

@@ -176,7 +176,9 @@ if self.vy < 0:
             if self.place_free(self.x - d, self.y + self.vy) and self.place_free(self.x - d, self.y):
                 self.x -= d
                 break
+blow(self)
 was_rising = self.vy < 0
+fell = self.vy
 hit = self.move_and_collide(0, self.vy)
 if hit:
     if was_rising:
@@ -190,6 +192,11 @@ if hit:
     else:
         self.vy = 0
 self.on_ground = self.vy >= 0 and not self.place_free(self.x, self.y + 1)
+# Landing is standing after falling, not bumping: a step can end a fraction of a pixel above
+# a chime, with nothing bumped.
+if self.on_ground and fell > 0 and land_on(self, fell):
+    self.on_ground = False
+    self.coyote = 0
 if self.on_ground:
     self.coyote = COYOTE
     self.chain = 0
@@ -209,6 +216,12 @@ for e in instances("Enemy"):
         enemy_touch(e, self)
         if self.dead:
             return
+
+# ---- a level that scrolls by itself pushes him along, and squeezes him against a wall
+if getattr(global_vars, "scroll", 0) and not self.goal and self.x < view_x + 20:
+    self.x = view_x + 20
+    if not self.place_free(self.x, self.y):
+        kill_player(self)
 
 # ---- hazards: lava, and falling off the bottom
 if tile_at(self.x, self.y - 8, "Lava") is not None:

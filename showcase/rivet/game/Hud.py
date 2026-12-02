@@ -15,6 +15,9 @@ self.tallied = False
 global_vars.goal_reached = False
 global_vars.boss = None
 global_vars.boss_beaten = False
+global_vars.beat = 0
+global_vars.scroll = 0      # set by the room: how fast the level scrolls by itself
+self.cam = None
 
 # === room_start
 music_play(self.music, volume=0.6)
@@ -24,6 +27,19 @@ tick()
 if self.banner > 0:
     self.banner -= 1
 p = player()
+if instance_exists("BeatBlock"):
+    global_vars.beat += 1
+    left = BEAT - global_vars.beat % BEAT
+    if left in BEAT_WARN:
+        sound_play("tick", volume=0.5)
+    elif left == BEAT:
+        sound_play("beat", volume=0.5)
+if global_vars.scroll and p and not p.dead:
+    if self.cam is None:
+        self.cam = max(0, p.x - 260)
+    if not p.goal and self.banner < 60:
+        self.cam = min(room_width - VIEW_W, self.cam + global_vars.scroll)
+    camera_set(self.cam, room_height - VIEW_H)
 if touring() and keyboard_check_pressed("m"):
     room_goto("Map")
     return
