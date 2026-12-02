@@ -7,7 +7,7 @@ if touring():
     set_tour(False)          # back on the title, the real game is back
 self.has_save = save_get("game") is not None
 self.choice = 0
-self.options = (["Continue", "New game"] if self.has_save else ["Start"])
+self.options = (["Continue", "New game"] if self.has_save else ["Start"]) + ["Awards"]
 music_play("music_title", volume=0.5)
 
 # === step
@@ -19,6 +19,10 @@ if dy:
     sound_play("tick", volume=0.4)
 if confirm_pressed():
     pick = self.options[self.choice]
+    if pick == "Awards":
+        sound_play("enter")
+        room_goto("Awards")
+        return
     if pick != "Continue":
         best = game()["best"] if self.has_save else 0
         global_vars.game = new_game()

@@ -503,8 +503,8 @@ global_vars.hud.banner = 0`);
     expect(room(g)).toBe("Map");
     expect(py<number>(g, "game()['world']")).toBe(2);
     expect(py<string>(g, "game()['node']")).toBe("start");
-    py(g, "game()['world'] = 6");
-    enter(g, "W6_C");
+    py(g, "game()['world'] = 8");
+    enter(g, "W8_C");
     py(g, "global_vars.goal_reached = True\nplayer().goal = True\nglobal_vars.hud.time = 0" .replace("global_vars.hud", "instances('Hud')[0]"));
     for (let i = 0; i < 400 && room(g) !== "Ending"; i++) step(g);
     expect(room(g)).toBe("Ending");
@@ -529,7 +529,7 @@ global_vars.hud.banner = 0`);
     const saved = g.saved();
     const h = await start(saved);
     expect(room(h)).toBe("Title");
-    expect(py<string[]>(h, "instances('Title')[0].options")).toEqual(["Continue", "New game"]);
+    expect(py<string[]>(h, "instances('Title')[0].options")).toEqual(["Continue", "New game", "Awards"]);
     press(h, "enter");
     step(h, 3);
     expect(room(h)).toBe("Map");
@@ -553,7 +553,7 @@ global_vars.hud.banner = 0`);
   it("every level opens and runs a while without an error, with Rivet standing in it", async () => {
     const g = await start();
     const rooms = py<string[]>(g, "[n[4] for w in WORLDS for n in w['nodes'] if n[4] and n[3] != 'shop']");
-    expect(rooms.length).toBe(48);
+    expect(rooms.length).toBe(64);
     for (const rm of rooms) {
       py(g, `game()['world'] = ${rm[1]}`);
       enter(g, rm);
@@ -972,5 +972,208 @@ global_vars.hud.banner = 0`);
     const v = py<number>(other, "view_x");
     step(other, 60);
     expect(py<number>(other, "view_x")).toBe(v);             // and no other level does
+  });
+
+  // ------------------------------------------------------------ phase 4
+  it("lava rises and sinks, and takes whoever is under it", async () => {
+    const g = await clean("W7_1", 300);
+    py(g, "_t = instances('Tide')[0]\nplayer().hurt = 99999");
+    let top = 1e9, low = 0;
+    for (let i = 0; i < 560; i++) { step(g); const y = py<number>(g, "_t.surface"); top = Math.min(top, y); low = Math.max(low, y); }
+    expect(top).toBeCloseTo(py<number>(g, "_t.high"), 0);
+    expect(low).toBe(py<number>(g, "_t.low"));
+    py(g, "_t.t = TIDE_STEPS // 2 - 2\np = player()\np.x, p.y, p.vy = (_t.left + _t.right) / 2, _t.high + 20, 0");
+    step(g, 2);
+    expect(P(g, "dead")).toBeGreaterThan(0);
+    const h = await clean("W7_1", 300);
+    py(h, "_t = instances('Tide')[0]\n_t.t = TIDE_STEPS // 2 - 2\np = player()\np.x, p.y, p.vy = (_t.left + _t.right) / 2, _t.high - 4, -2");
+    step(h, 2);
+    expect(P(h, "dead")).toBe(0);                             // a ledge above it is safe
+  });
+
+  it("a lantern stays lit once touched and holds a ghost; a ghost comes through walls and can't be stomped", async () => {
+    const g = await clean();
+    spawn(g, "Lamp", 700, 416, "_l = _o");
+    spawn(g, "Ghost", 640, 400, "_g = _o\n_o.awake = True");
+    spawn(g, "Crate", 560, 416);
+    step(g, 60);
+    expect(py<number>(g, "_g.x")).toBeLessThan(590);          // at Rivet, through the crate
+    py(g, "_g.x = 650\n_l.lit = True");
+    step(g, 60);
+    expect(py<number>(g, "_g.x")).toBe(650);
+    py(g, "_l.lit = False\nplayer().x = 700");
+    step(g, 3);
+    py(g, "player().x = 100");
+    step(g, 10);
+    expect(py<boolean>(g, "_l.lit")).toBe(true);
+    py(g, "p = player()\np.power = 1\np.hurt = 0\np.x, p.y, p.vy = _g.x, _g.y - 60, 5");
+    step(g, 12);
+    expect(py<boolean>(g, "_g.alive")).toBe(true);
+    expect(P(g, "power")).toBe(0);
+  });
+
+  it("a crumbling floor gives way under Rivet and grows back, and a coffin lifts him", async () => {
+    const g = await clean();
+    spawn(g, "Crumble", 400, 300, "_c = _o");
+    py(g, "p = player()\np.x, p.y, p.vy = 400, 266, 1");
+    step(g, 12);
+    expect(P(g, "y")).toBe(268);
+    step(g, 30);
+    expect(py<boolean>(g, "_c.solid")).toBe(false);
+    expect(P(g, "y")).toBeGreaterThan(290);
+    py(g, "player().x = 100");
+    step(g, 160);
+    expect(py<boolean>(g, "_c.solid")).toBe(true);
+    const h = await clean();
+    spawn(h, "Coffin", 400, 416, "_v = _o");
+    py(h, "p = player()\np.x, p.y, p.vy = 400, 416 - 24, 0");
+    step(h, 90);
+    expect(P(h, "y")).toBeLessThan(260);
+    step(h, 110);                                             // the lid opens at the top
+    expect(P(h, "y")).toBeGreaterThan(300);
+  });
+
+  it("a trick crate lets out a bat; bats, pumpkins and loaders each behave", async () => {
+    const g = await clean();
+    spawn(g, "Crate", 400, 320, "_o.holds = 'trick'");
+    step(g);
+    jumpHeight(g, 80);
+    expect(py<number>(g, "instance_number('Bat')")).toBe(1);
+    expect(py<number>(g, "instance_number('Item')")).toBe(0);
+    const h = await clean();
+    const onto = (what: string) => { py(h, `p = player()\np.hurt = 0\np.x, p.y, p.vy = ${what}.x, ${what}.y - 60, 5`); step(h, 10); };
+    spawn(h, "Pumpkin", 600, 416, "_m = _o\n_o.awake = True\n_o.vx = 0");
+    onto("_m");
+    expect(py<number[]>(h, "[e.small for e in instances('Pumpkin')]")).toEqual([true, true]);
+    py(h, "for e in instances('Pumpkin'): e.destroy()");
+    spawn(h, "Loader", 600, 416, "_a = _o\n_o.awake = True\n_o.vx = -0.2");
+    step(h, 2);
+    onto("_a");
+    expect(py<boolean>(h, "_a.dented and _a.alive")).toBe(true);
+    py(h, "_a.vx = 0");
+    onto("_a");
+    expect(py<string>(h, "_a.state")).toBe("squashed");
+    spawn(h, "Bat", 500, 150, "_b = _o\n_o.awake = True");
+    py(h, "p = player()\np.hurt = 9999\np.x, p.y = 200, 416");
+    step(h, 20);
+    expect(py<boolean>(h, "_b.hang")).toBe(true);
+    py(h, "player().x = 500");
+    step(h, 40);
+    expect(py<number>(h, "_b.y")).toBeGreaterThan(190);
+  });
+
+  it("a broom sweeps Rivet along without hurting him", async () => {
+    const g = await clean();
+    spawn(g, "Broom", 390, 416, "_o.way = 1");
+    step(g, 40);
+    expect(P(g, "x")).toBeGreaterThan(440);
+    expect(P(g, "dead")).toBe(0);
+  });
+
+  it("a magnet pulls Rivet up and holds him, then lets go; a press hurts only as it falls; a wire only when on", async () => {
+    const g = await clean();
+    spawn(g, "Magnet", 400, 250, "_m = _o");
+    py(g, "global_vars.t = 0");
+    step(g, 60);
+    expect(py<boolean>(g, "_m.on")).toBe(true);
+    expect(P(g, "y")).toBeLessThan(300);
+    py(g, "global_vars.t = 152");
+    step(g, 60);
+    expect(P(g, "y")).toBe(416);
+    const h = await clean();
+    spawn(h, "Press", 400, 290, "_p = _o\n_o.state = 'rise'\n_o.y = 410");
+    py(h, "player().power = 1");
+    step(h, 3);
+    expect(P(h, "power")).toBe(1);
+    py(h, "_p.state, _p.y = 'fall', _p.top");
+    step(h, 14);
+    expect(P(h, "power")).toBe(0);
+    const w = await clean();
+    spawn(w, "Wire", 400, 416, "_w = _o");
+    py(w, "player().power = 1\nglobal_vars.t = 2 * 180 - 400 % 180 + WIRE_ON + 5");
+    step(w, 20);
+    expect(P(w, "power")).toBe(1);
+    py(w, "global_vars.t = 2 * 180 - 400 % 180 + 5");
+    step(w, 3);
+    expect(P(w, "power")).toBe(0);
+  });
+
+  it("the Baron overwinds at half, vanishing and coming back in his hall", async () => {
+    const g = await start();
+    enter(g, "W8_C");
+    py(g, "for e in instances('Enemy'):\n    if e.object_name != 'Gremlin': e.destroy()\n_b = instances('Gremlin')[0]\np = player()\np.x, p.y, p.hurt = _b.x - 200, 416, 99999");
+    step(g, 20);
+    expect(py<string>(g, "_b.sprite")).toBe("baron");
+    expect(py<number>(g, "_b.hp")).toBe(10);
+    for (let i = 0; i < 5; i++) { py(g, "_b.hurt = 0\nboss_hit(_b)"); step(g, 2); }
+    expect(py<string>(g, "_b.kind")).toBe("overwound");
+    expect(py<number>(g, "_b.hp")).toBe(5);
+    let leap = 0, x = py<number>(g, "_b.x");
+    for (let i = 0; i < 300; i++) {
+      step(g);
+      py(g, "player().hurt = 99999");
+      const n = py<number>(g, "_b.x");
+      leap = Math.max(leap, Math.abs(n - x));
+      x = n;
+      expect(py<boolean>(g, "_b.place_free(_b.x, _b.y)")).toBe(true);
+    }
+    expect(leap).toBeGreaterThan(60);
+  });
+
+  it("awards are earned, told, kept across games and shown; not while looking round", async () => {
+    const g = await clean();
+    py(g, "game()['bolts'] = 99\nadd_bolt()\nearn('first')");
+    step(g, 2);
+    expect(g.saved().awards).toEqual(["bolts", "first"]);
+    expect(py<string[]>(g, "global_vars.toasts")).toEqual(["Pocketful", "First Winding"]);
+    step(g, 420);
+    expect(py<string[]>(g, "global_vars.toasts")).toEqual([]);
+    py(g, "set_tour(True)\nearn('won')");
+    step(g, 2);
+    expect(g.saved().awards).toEqual(["bolts", "first"]);
+    const h = await start(g.saved());
+    py(h, "instances('Title')[0].choice = instances('Title')[0].options.index('Start')");
+    press(h, "enter");
+    step(h, 5);
+    expect(py<string[]>(h, "save_get('awards')")).toEqual(["bolts", "first"]);
+    enter(h, "Awards");
+    step(h, 20);
+    press(h, "z");
+    step(h, 3);
+    expect(room(h)).toBe("Title");
+  });
+
+  it("the rest of the awards come from what they say", async () => {
+    const g = await clean();
+    const kept = () => (g.saved().awards ?? []) as string[];
+    py(g, "p = player()\np.chain = 4");
+    spawn(g, "Rustbug", 600, 416, "_o.awake = True\n_o.vx = 0\n_r = _o");
+    py(g, "p = player()\np.x, p.y, p.vy, p.chain, p.on_ground = 600, 350, 5, 4, False");
+    step(g, 10);
+    expect(kept()).toContain("chain");
+    py(g, "g = game()\ng['cleared'] = [f'{w}:clock' for w in (1, 2, 3)] + [f'{w}:shop' for w in (2, 3, 4, 5, 6, 7)]\ng['world'] = 8\ntake_part(0)\ng['score'] = 100000\nkeep()");
+    step(g, 2);
+    expect(kept()).toEqual(expect.arrayContaining(["shops", "points"]));
+    py(g, "game()['world'] = 4");
+    enter(g, "W4_C");
+    py(g, "_b = instances('Gremlin')[0]\n_b.started = True\n_b.hp = 1\nglobal_vars.unhurt = True\nboss_hit(_b)\nlevel_won()");
+    step(g, 2);
+    expect(kept()).toEqual(expect.arrayContaining(["unhurt", "first", "world", "half"]));
+    expect(kept()).not.toContain("won");
+    py(g, "game()['world'] = 8");
+    enter(g, "W8_C");
+    py(g, "global_vars.unhurt = True\np = player()\np.power, p.hurt = 1, 0\nhurt_player(p)");
+    expect(py<boolean>(g, "global_vars.unhurt")).toBe(false);
+    py(g, "level_won()");
+    step(g, 2);
+    expect(kept()).toContain("won");
+  });
+
+  it("the ending turns its pages and goes home to the title", async () => {
+    const g = await start();
+    enter(g, "Ending");
+    for (let i = 0; i < 6; i++) { step(g, 45); press(g, "z"); }
+    step(g, 5);
+    expect(room(g)).toBe("Title");
   });
 });

@@ -21,7 +21,7 @@ R = {}
 exec((HERE / "game" / "_1rules.py").read_text(), R)
 TILE = R["TILE"]
 HUMAN = 0.96
-SOLID = set("#IX[]{}?MLBCPR<>hu")
+SOLID = set("#IX[]{}?MLBCPR<>huzT")
 HALF_W, HEIGHT = R["SMALL_W"] / 2, R["SMALL_H"]
 
 
@@ -47,8 +47,14 @@ class Map:
         for c, r in [(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "D"]:
             for dc, dr in ((-3, 0), (3, 0), (0, -3), (0, 3), (-2, -2), (2, -2), (-2, 2), (2, 2)):      # a drum's pins go round
                 self.ledge |= {(c + dc + k, r + dr) for k in (-1, 0, 1)}
+        for r, row in enumerate(rows):
+            for c, ch in enumerate(row):
+                if ch == "v":            # a coffin lift, anywhere it goes
+                    self.ledge |= {(c + k, r - up) for k in (-1, 0, 1) for up in range(0, 6)}
         self.chime = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "u"}
         self.lift = {(c, r) for a, b, fx, fy in winds if fy for c in range(a, b + 1) for r in range(self.H)}
+        self.lift |= {(c + k, r + d) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "@"
+                      for k in (-1, 0, 1) for d in range(1, 8)}      # a magnet pulls him up
         self.lava = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "~"}
 
         self.honey = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "h"}

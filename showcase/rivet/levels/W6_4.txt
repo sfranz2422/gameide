@@ -21,6 +21,9 @@ winds: 128-132:0:1
 # 1 2  beat blocks (solid in turn)    D  a drum (its pins go round it)    u  a chime
 # - K  a kite's line, and the kite     ^  a string to bounce on
 # n  dancer  t  metronome  p  paper plane  l  balloon machine
+# z  crumbling floor   v  a coffin lift   T  a trick crate   i  a lantern to light
+# g  ghost  y  bat  m  pumpkin  e  broom   @  magnet  O  press  !  live wire  A  loader
+# (lava that rises is the `tides:` line: columns a to b, how high; `dark:` a level in the dark)
 # (wind is the `winds:` line: columns a to b, across, up; `scroll:` a level that moves by itself)
 # (water is the `pools:` line: columns a to b, from a row down)
 

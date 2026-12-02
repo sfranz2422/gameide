@@ -161,6 +161,7 @@ if self.vy < 0:
     for h in instances("Hidden"):
         if not h.used and abs(h.x - self.x) < 16 + (BIG_W if self.power else SMALL_W) / 2 - 4 \
                 and h.y <= self.y - height + 0.5 and self.y - height + self.vy < h.y:
+            earn("hidden")
             spend(h)
             give_from(h, self)
             h.bump = 8

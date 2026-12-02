@@ -90,6 +90,80 @@ def tile(name, im, box, solid=False):
     part.save(ART / f"{name}.png", optimize=True)
 
 
+def ground(theme, n, rows=((127, 375), (522, 364), (906, 375)), foot=(1896, 906, 324, 374), one=(1872, 1340, 385, 358)):
+    """A theme's ground, laid out as sheet 7's."""
+    g = keyed(n)
+    for (y, h), pieces in zip(rows, ("tl t tr", "l m r", "bl b br")):
+        for x, piece in zip((156, 586, 1414), pieces.split()):
+            tile(f"t_{theme}_g_{piece}", g, (x + 3, y, 381, h - 14 if h > 300 else h))
+    for piece, box in (("ct", (1848, 127, 420, 375)), ("cm", (1906, 522, 302, 364)), ("cb", foot), ("one", one)):
+        tile(f"t_{theme}_g_{piece}", g, box)
+    return g
+
+
+def backdrops(n, names):
+    """Strips one under the other: the left half of each, with its mirror image, hazed."""
+    scenes = load(n)
+    high = scenes.height // len(names)
+    for i, (name, haze) in enumerate(names):
+        wide = round(1376 * 432 / (high - 12))
+        band = scenes.crop((0, i * high + 6, 1376, (i + 1) * high - 6)).resize((wide, 432), Image.LANCZOS)
+        band = Image.blend(band, Image.new("RGB", band.size, haze), 0.38)
+        out = Image.new("RGB", (wide * 2, 432))
+        out.paste(band, (0, 0))
+        out.paste(band.transpose(Image.FLIP_LEFT_RIGHT), (wide, 0))
+        out.quantize(128).convert("RGB").save(ART / f"{name}.png", optimize=True)
+
+
+def fitted(name, im, box, size):
+    x, y, w, h = box
+    shrink(im.crop((x, y, x + w, y + h)), size).save(ART / f"{name}.png", optimize=True)
+
+
+def worlds_2_to_6():
+    m = keyed(13)
+    strip("crab", m, [(114, 51, 345, 253), (596, 120, 390, 184)], 46 / 345, (56, 40))
+    strip("fish", m, [(126, 361, 333, 218), (596, 361, 344, 218)], 42 / 333, (48, 32), flip=True)
+    strip("soldier", m, [(125, 613, 220, 299), (607, 613, 225, 299)], 46 / 299, (40, 48), flip=True)
+    strip("drone", m, [(126, 946, 276, 230), (608, 934, 264, 253)], 38 / 276, (44, 40), flip=True)
+    fitted("cart", m, (126, 1244, 655, 246), (96, 34))
+    m = keyed(14)
+    fitted("item_prop", m, (126, 636, 287, 241), (32, 27))
+    strip("map_shop", m, [(481, 464, 459, 482), (1020, 453, 448, 493)], 56 / 482, (60, 60), middle=True)
+    strip("dome", m, [(1559, 647, 299, 230), (1938, 636, 298, 241), (2327, 647, 299, 230)], 64 / 299, (68, 56))
+    ground("coast", 15)
+    ground("train", 16)
+    # the hive sheet has an extra row of things, so its last pieces sit higher
+    g = ground("hive", 17, ((127, 375), (522, 364), (906, 182)), (1883, 820, 349, 172), (1871, 1016, 385, 346))
+    for piece, x, y, h in (("belt_r", 144, 1400, 301), ("belt_l", 503, 1400, 301), ("honey", 863, 1399, 302), ("track", 1223, 1436, 228),
+                           ("water_top", 1583, 1399, 302), ("water", 1943, 1520, 160)):      # below its bright top edge
+        tile(f"t_{piece}", g, (x, y, 314, h), solid=piece.startswith("belt"))
+        if piece.startswith("water"):            # seen through
+            im = Image.open(ART / f"t_{piece}.png").convert("RGBA")
+            im.putalpha(im.getchannel("A").point(lambda v: v * 150 // 255))
+            im.save(ART / f"t_{piece}.png", optimize=True)
+    backdrops(18, (("bg_coast", (206, 236, 240)), ("bg_train", (250, 214, 190)), ("bg_hive", (52, 30, 14))))
+
+    m = keyed(19)
+    strip("dancer", m, [(172, 51, 230, 356), (596, 51, 242, 356)], 46 / 356, (40, 48), flip=True)
+    strip("metronome", m, [(149, 441, 276, 368)], 54 / 368, (48, 56))
+    strip("plane", m, [(115, 865, 321, 173), (539, 877, 333, 160)], 42 / 321, (48, 28), flip=True)
+    strip("balloon", m, [(172, 1095, 185, 390), (595, 1106, 185, 379)], 54 / 390, (36, 56))
+    m = keyed(20)
+    out = Image.new("RGBA", (128, 32), (0, 0, 0, 0))
+    for i, x in enumerate((171, 608, 1089, 1537)):
+        out.alpha_composite(shrink(m.crop((x, 120, x + 300, 407)), (32, 32)), (i * 32, 0))
+    out.save(ART / "beat_block.png", optimize=True)
+    strip("drum", m, [(137, 567, 402, 402)], 128 / 402, (136, 136), middle=True)
+    fitted("pin", m, (699, 728, 631, 81), (64, 16))
+    fitted("chime", m, (1490, 601, 333, 334), (32, 32))
+    fitted("kite", m, (103, 1150, 1066, 278), (92, 24))          # from its flat top down: where Rivet stands
+    # (its string came out too thin to see: the build's is kept)
+    ground("city", 21)
+    ground("sky", 22)
+    backdrops(23, (("bg_city", (40, 20, 48)), ("bg_sky", (214, 236, 252))))
+
+
 def main():
     ART.mkdir(exist_ok=True)
     rivet(1, "small", [(158, 424, 219, 556), (535, 414, 327, 566), (1019, 404, 219, 576), (1375, 414, 339, 566),
@@ -187,6 +261,7 @@ def main():
     strip("map_rock", m, [(1967, 811, 278, 265)], 0.1, (48, 48))
     strip("rivet_map", m, [(239, 1255, 134, 337), (636, 1255, 192, 325)], 40 / 337, (40, 44))
     load(12).resize((768, 432), Image.LANCZOS).save(ART / "title_art.png", optimize=True)
+    worlds_2_to_6()
     print(f"{len(list(ART.glob('*.png')))} pictures in {ART}")
 
 

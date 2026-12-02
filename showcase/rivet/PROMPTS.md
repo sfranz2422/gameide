@@ -159,3 +159,36 @@ brass top edge.
 > [the style] 1) A city inside a giant music box at night: brass towers with lit windows, steel
 > combs, velvet curtains, all in dim plum and gold. 2) A bright sky full of small far-off kites and paper
 > lanterns over a floor of pale cloud; nothing solid-looking in the lower third.
+
+---
+
+# Worlds 7 and 8
+
+**24. Machines of the keep.** MAGENTA.
+> [the style] Four rows: a little wind-up ghost in a white sheet with a brass key in its side, two
+> frames; a clockwork bat, wings up then wings down; a round grinning pumpkin, four frames of
+> it rolling over a quarter turn at a time; a straw broom standing up, sweeping.
+
+**25. Machines of the scrapyard.** MAGENTA.
+> [the style] Row 1: a chunky yellow scrapyard loader robot on two wheels with a fork, two frames.
+> Row 2: a hanging horseshoe magnet, dull; the same, glowing red with sparks; a heavy scrap press head with black and
+> yellow stripes. Row 3: two metal posts with nothing between them; the same with bright blue
+> electricity between them; the same with faint electricity.
+
+**26. Baron Rustbolt.** MAGENTA.
+> [the style] The villain, one row of two walking frames: a big, round, rusty copper robot baron with a
+> tall battered top hat with a red band, a monocle on a chain, a curling iron moustache and a
+> long coat, stubby legs; proud and cross. Entirely original, not like any known character.
+
+**27. Things of the keep.** MAGENTA.
+> [the style] A carved pumpkin lantern, unlit; the same, lit; a cracked stone floor block; a wooden
+> coffin lying flat with brass fittings, seen from the side, nearly three times as wide as it is tall.
+
+**28. Keep ground.** MAGENTA. The same layout as sheet 7: black-purple castle stone with a grey top edge.
+
+**29. Scrapyard ground.** MAGENTA. The same layout: packed scrap and rust with a riveted orange-brown top edge.
+
+**30. Backdrops.** No magenta: two wide strips, one under the other, each repeating seamlessly.
+> [the style] 1) A haunted castle at night: black towers with glowing carved-pumpkin windows, a pale moon, purple
+> sky, orange light from below. 2) A vast scrapyard at dusk: heaps of broken clocks and gears, cranes
+> with magnets, brown haze.

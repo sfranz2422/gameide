@@ -165,3 +165,4 @@ if self.over > 0:
     draw_text(VIEW_W / 2, 220, "Your cleared levels are kept.")
     draw_text(VIEW_W / 2, 248, "The score starts again.")
     draw_set_halign("left")
+draw_toast()

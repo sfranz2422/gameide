@@ -68,6 +68,17 @@ LIFT_PUSH, LIFT_TOP = 0.9, 4.2      # an updraught (the propeller goes half as f
 KITE_SPEED, KITE_DIP, KITE_SAG, KITE_W = 1.6, 40, 12, 80
 STRING_GIVES = 11.0      # a string's bounce, with Jump held
 SCROLL_SPEED = 1.3       # the level that scrolls by itself
+# ---- Jack-o'-Lantern Keep: rising lava, the dark, crumbling floors, coffin lifts
+TIDE_STEPS, TIDE_WARN = 540, 70      # once up and down; the rumble before it rises
+DARKNESS = 0.9
+GLOW, LANTERN_GLOW = 130, 190        # how far Rivet and a lit lantern light the dark
+CRUMBLE_AFTER, CRUMBLE_BACK = 26, 150
+COFFIN_RISE, COFFIN_SPEED, COFFIN_W = 160, 1.6, 64
+COFFIN_WAIT, COFFIN_OPEN = 80, 36    # at the top it waits, and its lid is open for the last of it
+# ---- Rustbolt's Scrapyard: magnets, presses, live wires
+MAGNET_ON, MAGNET_OFF, MAGNET_REACH, MAGNET_PULL = 150, 110, 240, 4.0
+PRESS_DROP, PRESS_RISE, PRESS_WAIT, PRESS_FALL = 128, 1.2, 60, 11.0
+WIRE_ON, WIRE_OFF = 80, 100
 # ---- carts: how fast they run along their track, to and fro
 CART_SPEED = 1.5
 CART_W = 96
@@ -89,8 +100,9 @@ SQUASH_TIME = 30
 # the height of each enemy's box (their sprites stand on the origin)
 ENEMY_H = {"Rustbug": 28, "Shellbot": 30, "Hopper": 40, "Spikeball": 28, "Gremlin": 56,
            "Crab": 26, "Fish": 24, "Soldier": 40, "Drone": 28,
-           "Dancer": 40, "Metronome": 48, "Plane": 20, "Balloon": 44}
-ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32, "Plane": 32, "Balloon": 32}   # and 24 for the rest
+           "Dancer": 40, "Metronome": 48, "Plane": 20, "Balloon": 44,
+           "Ghost": 36, "Bat": 24, "Pumpkin": 32, "Loader": 44}
+ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32, "Plane": 32, "Balloon": 32, "Pumpkin": 30, "Loader": 34}   # and 24 for the rest
 CRAB_DASH = 2.6
 FISH_SPEED, FISH_RANGE = 1.2, 128
 SOLDIER_CHARGE, SOLDIER_SEES = 3.2, 240
@@ -99,6 +111,10 @@ DANCER_SPEED, DANCER_SPINS, DANCER_RESTS = 2.4, 130, 70
 ARM_LENGTH, ARM_SWING = 72, 1.1       # a metronome's arm: how long, how far (radians)
 PLANE_SPEED, PLANE_SEES = 2.2, 200
 BALLOON_DROPS = 130
+GHOST_SPEED = 1.1
+BAT_SEES, BAT_SPEED = 110, 2.4
+PUMPKIN_SPEED = 1.8
+BROOM_SPEED, BROOM_RANGE = 2.0, 150
 SHELL_H = 24             # a shellbot pulled into its shell
 
 # ---- items
@@ -134,6 +150,12 @@ BOSSES = {
     "granddancer": {"name": "The Grand Dancer", "hp": 7, "speed": 2.8, "jump": 11.5, "throws": 0, "dash": 7.0, "colour": "#ffa0c8"},
     "vulture": {"name": "The Wind-Up Vulture", "hp": 6, "speed": 2.6, "jump": 13.0, "throws": 2, "dash": 0, "colour": "#a0c8ff"},
     "gale": {"name": "Captain Gale", "hp": 8, "speed": 2.8, "jump": 12.0, "throws": 2, "dash": 6.5, "colour": "#a0ffd8"},
+    "hollow": {"name": "The Hollow Pumpkin", "hp": 6, "speed": 3.0, "jump": 12.0, "throws": 2, "dash": 0, "colour": "#ff9a3a"},
+    "count": {"name": "The Clockwork Count", "hp": 8, "speed": 2.6, "jump": 12.0, "throws": 2, "dash": 6.5, "colour": "#b070ff", "vanish": 230},
+    "junker": {"name": "Big Junker", "hp": 7, "speed": 2.4, "jump": 11.0, "throws": 3, "dash": 6.0, "colour": "#c0c0a0"},
+    # The Baron: at half his hits he overwinds: faster, throwing more, and vanishing in smoke.
+    "baron": {"name": "BARON RUSTBOLT", "hp": 10, "speed": 2.6, "jump": 12.0, "throws": 2, "dash": 6.0, "colour": "white", "then": "overwound"},
+    "overwound": {"name": "BARON RUSTBOLT, OVERWOUND", "hp": 10, "speed": 3.6, "jump": 13.0, "throws": 3, "dash": 7.5, "colour": "#ff7a5a", "vanish": 260},
 }
 BOSS_HURT = 70
 
@@ -210,6 +232,26 @@ WORLDS = [
         "links": [("start", "6-1"), ("6-1", "6-2"), ("6-2", "6-3"), ("6-3", "tower"), ("tower", "6-4"), ("6-4", "shop"),
                   ("6-4", "6-5"), ("6-5", "6-6"), ("6-6", "clock")],
     },
+    {
+        "name": "Jack-o'-Lantern Keep",
+        "nodes": [
+            ("start", 2, 9, "start", None), ("7-1", 5, 9, "level", "W7_1"), ("7-2", 5, 5, "level", "W7_2"), ("7-3", 9, 5, "level", "W7_3"),
+            ("shop", 9, 2, "shop", "Workshop"), ("tower", 13, 5, "tower", "W7_T"), ("7-4", 13, 9, "level", "W7_4"),
+            ("7-5", 17, 9, "level", "W7_5"), ("7-6", 17, 5, "level", "W7_6"), ("clock", 21, 5, "clock", "W7_C"),
+        ],
+        "links": [("start", "7-1"), ("7-1", "7-2"), ("7-2", "7-3"), ("7-3", "shop"), ("7-3", "tower"), ("tower", "7-4"),
+                  ("7-4", "7-5"), ("7-5", "7-6"), ("7-6", "clock")],
+    },
+    {
+        "name": "Rustbolt's Scrapyard",
+        "nodes": [
+            ("start", 2, 4, "start", None), ("8-1", 6, 4, "level", "W8_1"), ("8-2", 6, 8, "level", "W8_2"), ("shop", 2, 8, "shop", "Workshop"),
+            ("8-3", 10, 8, "level", "W8_3"), ("tower", 10, 4, "tower", "W8_T"), ("8-4", 14, 4, "level", "W8_4"),
+            ("8-5", 14, 8, "level", "W8_5"), ("8-6", 18, 8, "level", "W8_6"), ("clock", 18, 4, "clock", "W8_C"),
+        ],
+        "links": [("start", "8-1"), ("8-1", "8-2"), ("8-2", "shop"), ("8-2", "8-3"), ("8-3", "tower"), ("tower", "8-4"),
+                  ("8-4", "8-5"), ("8-5", "8-6"), ("8-6", "clock")],
+    },
 ]
 # What each node is called on the map, by world and node.
 NODE_TITLES = {
@@ -225,11 +267,26 @@ NODE_TITLES = {
     "5:5-4": "Velvet Alley", "5:5-5": "Counterpoint", "5:5-6": "The Comb Bridge", "5:clock": "The Lid",
     "6:6-1": "First Breeze", "6:6-2": "The String Walk", "6:6-3": "Updraught Towers", "6:tower": "The Spool Tower",
     "6:6-4": "Kite Crossing", "6:6-5": "The Long Flight", "6:6-6": "Gale Warning", "6:clock": "The Captain's Kite",
+    "7:7-1": "Trick or Treat Road", "7:7-2": "The Dark Larder", "7:7-3": "Lava Cellars", "7:tower": "The Pumpkin Tower",
+    "7:7-4": "Coffin Row", "7:7-5": "The Broom Cupboard", "7:7-6": "Candle Out", "7:clock": "The Count's Clock",
+    "8:8-1": "The Gate of Rust", "8:8-2": "Magnet Yard", "8:8-3": "The Press Line", "8:tower": "Junker's Heap",
+    "8:8-4": "Live Wires", "8:8-5": "The Sorting Floor", "8:8-6": "Everything He Broke", "8:clock": "The Baron's Mainspring",
 }
 # A workshop holds three covered parts; you keep the one you pick (once each workshop).
 WORKSHOPS = {2: ["spark", "battery", "prop"], 3: ["prop", "gear", "spark"], 4: ["battery", "prop", "spark"],
-             5: ["spark", "battery", "prop"], 6: ["battery", "spark", "prop"]}
+             5: ["spark", "battery", "prop"], 6: ["battery", "spark", "prop"],
+             7: ["spark", "prop", "battery"], 8: ["prop", "battery", "spark"]}
 ITEM_NAMES = {"gear": "Gear", "spark": "Spark plug", "prop": "Propeller", "battery": "Battery (a life)"}
 ITEMS_MOST = 6
 TOUR_WORD = "tour"       # typed on the map: every level open to look round (see touring)
-LAST_WORLD_BUILT = 6     # phase 3: worlds 7 and 8 come later
+LAST_WORLD_BUILT = 8
+# ---- awards, kept across games: (key, name, how)
+AWARDS = [
+    ("first", "First Winding", "Clear a level"), ("world", "Tick Tock", "Clear a world's clock tower"),
+    ("half", "Half Wound", "Clear four clock towers"), ("won", "Fully Wound", "Beat Baron Rustbolt"),
+    ("chain", "Chain Reaction", "Stomp 5 without landing"), ("shell", "Shell Game", "Knock out 3 with one shell"),
+    ("key", "Top of the Post", "Grab a key at its highest"), ("bolts", "Pocketful", "Collect 100 bolts"),
+    ("hidden", "Sharp Head", "Find a hidden crate"), ("shops", "Toolbox", "Visit all 7 workshops"),
+    ("unhurt", "Not a Scratch", "Beat a boss unhurt"), ("points", "Six Figures", "Score 100,000 points"),
+]
+CHAIN_AWARD, SHELL_AWARD, POINTS_AWARD = 5, 3, 100000

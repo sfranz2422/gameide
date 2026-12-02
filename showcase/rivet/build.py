@@ -509,6 +509,122 @@ def kite_picture():
     return p.im
 
 
+def lamp(on):
+    p = Pix(16, 18)
+    p.ellipse(1, 4, 14, 16, C("ff9a2a") if on else C("8a5a2a"))
+    p.rect(7, 1, 8, 4, C("3a7a34"))
+    c = C("fff0a0") if on else OUT
+    p.d.polygon([(4, 10), (6, 7), (7, 10)], fill=c), p.d.polygon([(8, 10), (10, 7), (11, 10)], fill=c)
+    p.rect(4, 12, 11, 13, c), p.px(6, 12, OUT), p.px(9, 12, OUT)
+    return p.im
+
+
+def crumble_picture():
+    p = Pix(16, 16)
+    p.box(0, 0, 15, 15, (C("a89ab8"), C("7c6e8e"), C("4e4260")))
+    for x, y in ((4, 1), (5, 3), (4, 5), (6, 7), (10, 2), (9, 4), (11, 6), (10, 9)):
+        p.px(x, y, OUT)
+    return p.im
+
+
+def coffin_picture():
+    p = Pix(32, 12)
+    p.d.polygon([(0, 3), (8, 0), (31, 2), (31, 9), (8, 11), (0, 8)], fill=RUST[1], outline=OUT)
+    p.d.line((8, 2, 29, 3), fill=RUST[0]), p.rect(14, 5, 22, 6, BRASS[1]), p.rect(17, 3, 18, 8, BRASS[1])
+    return p.im
+
+
+def ghost_picture(step):
+    p = Pix(16, 20)
+    p.ellipse(1, 0, 14, 14, C("e8f0ff"), outline=C("8a9ac0"))
+    p.rect(1, 8, 14, 16, C("e8f0ff"))
+    for x in (1, 6, 11):
+        p.ellipse(x, 13 + step, x + 3, 18 + step, C("e8f0ff"), outline=None)
+    p.ellipse(4, 5, 6, 9, OUT), p.ellipse(9, 5, 11, 9, OUT), p.rect(14, 9, 15, 10, BRASS[1])
+    return p.im
+
+
+def bat_picture(step):
+    p = Pix(24, 14)
+    y = 2 if step else 8
+    p.d.polygon([(8, 6), (0, y), (3, 9)], fill=C("6a4a8a"), outline=OUT), p.d.polygon([(15, 6), (23, y), (20, 9)], fill=C("6a4a8a"), outline=OUT)
+    p.ellipse(7, 3, 16, 12, C("4a3466"))
+    p.px(10, 7, C("ffd24a")), p.px(13, 7, C("ffd24a")), p.px(8, 2, OUT), p.px(15, 2, OUT)
+    return p.im
+
+
+def pumpkin_picture(step):
+    p = Pix(18, 18)
+    p.ellipse(0, 1, 17, 17, C("ff8a2a"))
+    p.d.arc((4, 1, 13, 17), 0, 360, fill=C("c8601a"))
+    im = p.im
+    f = Pix(18, 18)
+    f.d.polygon([(4, 9), (6, 5), (8, 9)], fill=OUT), f.d.polygon([(10, 9), (12, 5), (14, 9)], fill=OUT), f.rect(5, 12, 13, 13, OUT)
+    im.alpha_composite(f.im)
+    return im.rotate(-90 * step)
+
+
+def broom_picture():
+    p = Pix(20, 32)
+    p.d.line((16, 0, 8, 20), fill=RUST[2], width=2)
+    p.d.polygon([(6, 18), (12, 20), (12, 31), (0, 31)], fill=C("e8c060"), outline=OUT)
+    for x in (3, 6, 9):
+        p.d.line((x + 2, 23, x, 30), fill=C("a8802a"))
+    return p.im
+
+
+def magnet_picture(on):
+    p = Pix(24, 18)
+    p.rect(11, 0, 12, 4, OUT)
+    p.box(2, 4, 21, 10, CRIMSON if on else METAL)
+    p.box(2, 11, 7, 17, METAL), p.box(16, 11, 21, 17, METAL)
+    return p.im
+
+
+def press_picture():
+    p = Pix(38, 24)
+    p.box(2, 0, 35, 16, METAL)
+    p.box(0, 16, 37, 23, (C("f4d24a"), C("d8a82a"), C("8a6814")))
+    for x in range(2, 36, 8):
+        p.d.polygon([(x, 22), (x + 4, 17), (x + 6, 17), (x + 2, 22)], fill=OUT)
+    return p.im
+
+
+def wire_picture(state):
+    """0 off, 1 on, 2 flickering."""
+    p = Pix(16, 48)
+    p.rect(1, 0, 3, 47, METAL[2]), p.rect(12, 0, 14, 47, METAL[2])
+    if state:
+        r = random.Random(state)
+        c = C("7ff3ff") if state == 1 else C("3a7a8a")
+        for y in range(3, 46, 9):
+            x, q = 3, y
+            while x < 12:
+                nx, ny = x + 3, q + r.randint(-3, 3)
+                p.d.line((x, q, nx, ny), fill=c)
+                x, q = nx, ny
+    return p.im
+
+
+def loader_picture(step):
+    p = Pix(22, 24)
+    p.box(4, 2, 17, 14, (C("f4d24a"), C("d8a82a"), C("8a6814")))
+    p.rect(6, 5, 12, 8, VISOR), p.px(7, 6, RED), p.px(8, 6, RED)
+    p.rect(0, 12, 4, 13, METAL[1]), p.rect(0, 13, 1, 18, METAL[1])
+    p.ellipse(3 + step, 14, 10 + step, 23, METAL[2]), p.ellipse(11 - step, 14, 18 - step, 23, METAL[2])
+    return p.im
+
+
+def baron_picture(step):
+    im = gremlin(step, (C("ffb08a"), C("c85a34"), C("7a2a14")))
+    p = Pix(32, 40)
+    p.im.alpha_composite(im, (0, 8))
+    p.rect(8, 0, 23, 8, OUT), p.rect(9, 1, 22, 7, C("3a2a4a")), p.rect(5, 8, 26, 10, OUT), p.rect(9, 6, 22, 7, CRIMSON[1])
+    p.ellipse(18, 19, 25, 26, (0, 0, 0, 0), outline=BRASS[0]), p.d.line((25, 24, 28, 32), fill=BRASS[0])
+    p.d.polygon([(9, 27), (15, 25), (16, 29)], fill=OUT), p.d.polygon([(22, 27), (16, 25), (15, 29)], fill=OUT)
+    return p.im
+
+
 # ---- blocks and things
 
 def gear_icon(p, cx, cy, r, colour, hole=OUT):
@@ -728,6 +844,10 @@ THEMES = {
              "ice": False, "bg": ["bg_city"]},
     "sky": {"sky": "#a8d8ff", "grass": ("#fff4e0", "#f0c890", "#c08a50"), "dirt": ("#d8a878", "#b8845a", "#86583a"),
             "ice": False, "bg": ["bg_sky"]},
+    "keep": {"sky": "#1a1028", "grass": ("#8a7a9a", "#5c4e70", "#382e4a"), "dirt": ("#4a3e58", "#382e46", "#241c30"),
+             "ice": False, "bg": ["bg_keep"]},
+    "scrap": {"sky": "#6a5a50", "grass": ("#d88a4a", "#a4552a", "#6a3214"), "dirt": ("#8a7468", "#6c584e", "#463832"),
+              "ice": False, "bg": ["bg_scrap"]},
     "tower": {"sky": "#241c2a", "grass": ("#9a96a8", "#706c80", "#4a465a"), "dirt": ("#6a6478", "#555064", "#3a3648"),
               "ice": False, "bg": ["bg_tower"]},
 }
@@ -1006,6 +1126,28 @@ def backdrop(name):
         for x in range(-20, w, 40):
             d.ellipse((x, 176, x + 70, 250), fill=C("eef8ff"))
         return im
+    if name == "bg_keep":
+        im = Image.new("RGBA", (w, h), C("1a1028"))
+        d = ImageDraw.Draw(im)
+        d.ellipse((270, 20, 330, 80), fill=C("d8c8a0")), d.ellipse((284, 30, 296, 42), fill=C("c0b088"))
+        for x, top, wide in ((10, 90, 50), (80, 60, 34), (130, 110, 70), (220, 76, 40), (290, 104, 70)):
+            d.rectangle((x, top, x + wide, h), fill=C("261a38"))
+            d.polygon([(x - 4, top), (x + wide // 2, top - 34), (x + wide + 4, top)], fill=C("2e2044"))
+            for y in range(top + 14, h - 30, 26):
+                d.rectangle((x + wide // 2 - 3, y, x + wide // 2 + 3, y + 9), fill=C("a8622a"))
+        d.rectangle((0, 198, w, h), fill=C("3a1a20"))
+        return im
+    if name == "bg_scrap":
+        im = Image.new("RGBA", (w, h), C("6a5a50"))
+        d = ImageDraw.Draw(im)
+        r = random.Random(12)
+        for x in range(-20, w, 26):
+            top = 110 + r.randint(0, 60)
+            d.polygon([(x, h), (x + 10, top), (x + 30, top + 8), (x + 52, h)], fill=C("5a4a42"))
+            d.rectangle((x + 8, top + 14, x + 22, top + 20), fill=C("745a48"))
+        d.line((250, 20, 250, 190), fill=C("4a3e3a"), width=5), d.line((170, 34, 330, 34), fill=C("4a3e3a"), width=4), d.line((186, 34, 186, 84), fill=C("4a3e3a"))
+        d.rectangle((176, 84, 196, 92), fill=C("8a4a3a"))
+        return im
     if name == "bg_cave":
         im = Image.new("RGBA", (w, h), C("2a2030"))
         d = ImageDraw.Draw(im)
@@ -1038,7 +1180,7 @@ def map_picture(w_index):
     MW, MH = VIEW_W // 2, VIEW_H // 2
     things = []
     world = GAME["WORLDS"][w_index]
-    land, speck, river = (("7cc860", "6ab450", "5ab0e8"), ("ecd8a0", "dcc488", "4a9ad8"), ("b8a088", "a08870", "e8f0f4"), ("d89a30", "c08420", "7a4a10"), ("a05a78", "8a4a66", "f0d090"), ("c8e8ff", "b0d8f4", "ffffff"))[w_index]
+    land, speck, river = (("7cc860", "6ab450", "5ab0e8"), ("ecd8a0", "dcc488", "4a9ad8"), ("b8a088", "a08870", "e8f0f4"), ("d89a30", "c08420", "7a4a10"), ("a05a78", "8a4a66", "f0d090"), ("c8e8ff", "b0d8f4", "ffffff"), ("3a2c4a", "30243e", "d8622a"), ("8a7668", "786458", "a4552a"))[w_index]
     im = Image.new("RGBA", (MW, MH), C(land))
     d = ImageDraw.Draw(im)
     r = random.Random(20 + w_index)
@@ -1128,6 +1270,8 @@ def make_sounds(P):
     P.sound("swim", lowpass(tone(0.12, 500, 250, "sine", 0.3), 0.5, 0.2))
     P.sound("chime", mix(tone(0.4, 1047, 1047, "sine", 0.25), tone(0.4, 2093, 2093, "sine", 0.1)))
     P.sound("beat", tone(0.06, 660, 660, "tri", 0.3))
+    P.sound("trick", join(tone(0.12, 400, 180, "square", 0.2), tone(0.2, 160, 320, "square", 0.2)))
+    P.sound("rumble", lowpass(tone(0.9, 0, 0, "noise", 0.7, seed=21), 0.12, 0.04))
     P.sound("boing", tone(0.2, 200, 600, "tri", 0.3))
     P.sound("bossdown", join(lowpass(tone(0.5, 0, 0, "noise", 0.6, seed=12), 0.5, 0.02), tone(0.4, 300, 60, "square", 0.2)))
 
@@ -1150,6 +1294,10 @@ def make_sounds(P):
     P.sound("music_city", loop(cityy * 2, [60, 0, 67, 0, 59, 0, 67, 0, 57, 0, 64, 0, 55, 0, 60, 0], 126), volume=0.5)
     skyy = [74, 0, 78, 81, 0, 81, 79, 78, 76, 0, 79, 83, 0, 83, 81, 79, 78, 81, 86, 0, 85, 81, 78, 0, 76, 78, 79, 76, 74, 0, 0, 0]
     P.sound("music_sky", loop(skyy * 2, [50, 57, 54, 57, 52, 59, 55, 59, 47, 54, 50, 54, 45, 52, 50, 57], 138), volume=0.5)
+    keepy = [57, 0, 60, 0, 63, 62, 60, 0, 57, 0, 56, 0, 57, 0, 0, 0, 57, 0, 60, 63, 66, 0, 65, 0, 63, 62, 60, 59, 57, 0, 0, 0]
+    P.sound("music_keep", loop(keepy * 2, [33, 0, 40, 0, 33, 0, 39, 0, 33, 0, 40, 0, 32, 0, 39, 0], 118), volume=0.5)
+    scrapy = [52, 52, 0, 55, 52, 0, 57, 58, 57, 55, 52, 0, 50, 52, 0, 0, 52, 52, 0, 55, 59, 0, 58, 57, 55, 0, 52, 0, 51, 52, 0, 0]
+    P.sound("music_scrap", loop(scrapy * 2, [28, 40, 28, 40, 31, 43, 33, 34], 144), volume=0.5)
     tower = [57, 60, 63, 60, 57, 60, 63, 66, 57, 60, 63, 60, 56, 59, 62, 65]
     P.sound("music_tower", loop(tower * 4, [33, 33, 33, 33, 32, 32, 32, 32], 140), volume=0.5)
     boss = [69, 69, 72, 69, 74, 69, 72, 69, 68, 68, 71, 68, 74, 68, 71, 68]
@@ -1173,6 +1321,8 @@ OBJECTS = {
     "R": ("Crate", 'self.holds = "prop"'), "a": ("Crab", ""), "f": ("Fish", ""), "s": ("Soldier", ""), "d": ("Drone", ""),
     "1": ("BeatBlock", "self.colour = 1"), "2": ("BeatBlock", "self.colour = 2"), "D": ("Drum", ""), "u": ("Chime", ""),
     "n": ("Dancer", ""), "t": ("Metronome", ""), "p": ("Plane", ""), "l": ("Balloon", ""),
+    "z": ("Crumble", ""), "v": ("Coffin", ""), "T": ("Crate", 'self.holds = "trick"'), "i": ("Lamp", ""), "g": ("Ghost", ""), "y": ("Bat", ""),
+    "m": ("Pumpkin", ""), "e": ("Broom", ""), "@": ("Magnet", ""), "O": ("Press", ""), "!": ("Wire", ""), "A": ("Loader", ""),
     "j": ("Hopper", ""), "x": ("Spikeball", ""), "W": ("Gremlin", ""),
 }
 
@@ -1286,6 +1436,13 @@ def level_room(P, path, tilesets):
         hud_code += f'\nglobal_vars.scroll = {float(meta["scroll"])}'
     for c0, c1, fx, fy in _routes.winds_of(meta):
         place("Wind", c0 * TILE, 0, f"self.left, self.right = {c0 * TILE}, {(c1 + 1) * TILE}\nself.fx, self.fy = {fx}, {fy}")
+    if meta.get("dark"):
+        hud_code += "\nself.dark = True"
+    for t in meta.get("tides", "").split():
+        cols, high = t.split("@")
+        c0, c1 = map(int, cols.split("-"))
+        floor = 13                           # every Strip's floor (make_levels.py)
+        place("Tide", 0, 0, f"self.left, self.right = {c0 * TILE}, {(c1 + 1) * TILE}\nself.low, self.high = {(floor + 1) * TILE}, {(floor - int(high)) * TILE}\nself.surface = self.low")
     place("Hud", 0, 0, hud_code)
     for i in instances:
         i["layer"] = layers[0]["id"]
@@ -1379,7 +1536,22 @@ def build(out, check=True):
     anim("metronome", 1, lambda: [metronome_picture()], box=foe("Metronome"))
     anim("plane", 2, lambda: [plane_picture(i) for i in range(2)], fps=6, box=foe("Plane"))
     anim("balloon", 2, lambda: [balloon_picture(i) for i in range(2)], fps=3, box=foe("Balloon"))
-    anim("kite", 1, lambda: [kite_picture()], box=(GAME["KITE_W"], 16))
+    kite = frames_of("kite", 1, None, lambda: [kite_picture()])[0]        # its flat top is what he stands on
+    half = GAME["KITE_W"] // 2
+    P.sprite("kite", [kite], (kite.width // 2, 16), mask=(kite.width // 2 - half, 0, kite.width // 2 + half, 16))
+    anim("dome", 3, lambda: [slab(28, 20, METAL, False) for _ in range(3)])
+    anim("lamp", 2, lambda: [lamp(i) for i in range(2)])
+    anim("crumble", 1, lambda: [crumble_picture()], mask="full")
+    anim("coffin", 1, lambda: [coffin_picture()], mask="full")
+    anim("ghost", 2, lambda: [ghost_picture(i) for i in range(2)], fps=4, box=foe("Ghost"))
+    anim("bat", 2, lambda: [bat_picture(i) for i in range(2)], fps=8, box=foe("Bat"))
+    anim("pumpkin", 4, lambda: [pumpkin_picture(i) for i in range(4)], box=foe("Pumpkin"))
+    anim("broom", 1, lambda: [broom_picture()])
+    anim("magnet", 2, lambda: [magnet_picture(i) for i in range(2)])
+    anim("press", 1, lambda: [press_picture()])
+    anim("wire", 3, lambda: [wire_picture(i) for i in range(3)])
+    anim("loader", 2, lambda: [loader_picture(i) for i in range(2)], fps=6, box=foe("Loader"))
+    anim("baron", 2, lambda: [baron_picture(i) for i in range(2)], fps=6, box=foe("Gremlin"))
     anim("cart", 1, lambda: [cart_picture()], box=(GAME["CART_W"], 32))
     anim("item_prop", 1, lambda: [prop_item()], box=(24, 28))
     anim("map_shop", 2, lambda: [shop_marker(i) for i in range(2)], middle=True)
@@ -1433,6 +1605,7 @@ def build(out, check=True):
     screen("Map", "Map")
     screen("Ending", "Ending")
     screen("Workshop", "Workshop")
+    screen("Awards", "Awards")
     order = [n[4] for w in GAME["WORLDS"] for n in w["nodes"] if n[4]]
     for p in sorted(levels, key=lambda p: order.index(_routes.read_level(p)[0]["room"])
                     if _routes.read_level(p)[0]["room"] in order else 999):

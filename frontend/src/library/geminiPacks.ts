@@ -513,14 +513,14 @@ export const GEMINI_PACKS: LibraryPack[] = [
         "name": "Things",
         "file": "library/gemini/rivet/things.png",
         "tileWidth": 192,
-        "tileHeight": 80,
+        "tileHeight": 136,
         "use": "sprites"
       },
       {
         "name": "Small things",
         "file": "library/gemini/rivet/small-things.png",
-        "tileWidth": 48,
-        "tileHeight": 48,
+        "tileWidth": 64,
+        "tileHeight": 56,
         "use": "sprites"
       },
       {

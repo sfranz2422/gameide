@@ -26,6 +26,7 @@ if not self.done and p and not p.dead and p.x >= self.x - 8:
         i = min(len(GOAL_POINTS), int(share * (len(GOAL_POINTS) + 1)))
         if i >= len(GOAL_POINTS):
             add_life(self.x, self.key_y)
+            earn("key")
         else:
             add_points(GOAL_POINTS[i], self.x, self.key_y)
         self.flying = -8

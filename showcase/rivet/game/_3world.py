@@ -19,6 +19,7 @@ def hurt_player(p):
     """Touched by something that hurts: a power is lost (to small), or Rivet is out."""
     if p is None or p.dead or p.hurt > 0 or p.goal:
         return
+    global_vars.unhurt = False
     if p.power > SMALL:
         p.power = SMALL
         p.crouch = False
@@ -89,6 +90,12 @@ def bump_block(b, p):
 
 def give_from(b, p):
     what = b.holds
+    if what == "trick":
+        e = instance_create(b.x, b.y - 40, "Bat")
+        e.awake, e.hang = True, False
+        sound_play("trick")
+        spend(b)
+        return
     if what == "bolts":
         b.left -= 1
         pop_bolt(b.x, b.y - 32)
@@ -153,7 +160,7 @@ def knock_out(e, from_x):
 def stomp(e, p):
     """Rivet lands on an enemy. True if it was stomped (Rivet bounces)."""
     name = e.object_name
-    if name in ("Spikeball", "Fish", "Metronome") or (name == "Dancer" and e.vx):
+    if name in ("Spikeball", "Fish", "Metronome") or (name == "Dancer" and e.vx) or name == "Ghost":
         return False
     if name == "Shellbot":
         if e.state == "walk":
@@ -170,6 +177,19 @@ def stomp(e, p):
         return True
     if name == "Gremlin":
         boss_hit(e)
+        sound_play("stomp")
+        return True
+    if name == "Pumpkin" and not e.small:
+        for way in (-1, 1):                 # it splits in two
+            s = instance_create(e.x + way * 14, e.y, "Pumpkin")
+            s.small, s.awake, s.vx, s.vy = True, True, way * PUMPKIN_SPEED, -5
+            s.image_xscale = s.image_yscale = 0.6
+        e.alive = False
+        sound_play("stomp")
+        e.destroy()
+        return True
+    if name == "Loader" and not e.dented:
+        e.dented, e.vx = True, -e.vx * 1.6  # the first only dents it, and makes it cross
         sound_play("stomp")
         return True
     e.alive = False
@@ -195,6 +215,11 @@ def boss_hit(e):
         return
     e.hp -= 1
     e.hurt = BOSS_HURT
+    if BOSSES[e.kind].get("then") and e.hp <= BOSSES[e.kind]["hp"] // 2 and e.hp > 0:
+        e.kind = BOSSES[e.kind]["then"]     # the Baron overwinds
+        e.image_blend = BOSSES[e.kind]["colour"]
+        camera_shake(6, 40)
+        sound_play("bossdown")
     e.flash("white", 12)
     camera_shake(3, 10)
     if e.hp <= 0:
@@ -207,6 +232,8 @@ def boss_hit(e):
         music_stop()
         sound_play("bossdown")
         global_vars.boss_beaten = True
+        if getattr(global_vars, "unhurt", False):
+            earn("unhurt")
         m = instance_create(e.home_x, e.home_y - 240, "Mainspring")
 
 
@@ -220,6 +247,8 @@ def enemy_touch(e, p):
         if e.object_name != "Gremlin" or e.alive:
             score_chain(e, p.chain, e.x, enemy_top(e))
         p.chain += 1
+        if p.chain >= CHAIN_AWARD:
+            earn("chain")
         p.vy = -(STOMP_BOUNCE_HELD if jump_held() else STOMP_BOUNCE)
         p.y = min(p.y, enemy_top(e))
         return
@@ -297,6 +326,12 @@ def level_won():
         if mark not in g["cleared"]:
             g["cleared"].append(mark)
         g["node"] = key
+        earn("first")
+        towers = sum(c.endswith(":clock") for c in g["cleared"])
+        if towers:
+            earn("world")
+        if towers >= 4:
+            earn("half")
     g["checkpoints"].pop(room_name(), None)
     global_vars.just_cleared = key
     global_vars.next_room = "Map"
@@ -307,6 +342,7 @@ def level_won():
             g["node"] = "start"
         else:
             global_vars.next_room = "Ending"
+            earn("won")
     keep()
 
 
@@ -392,6 +428,8 @@ def take_part(i):
         return None
     kind = WORKSHOPS[g["world"]][i]
     g["items"].append(kind)
+    if sum(f"{w}:shop" in g["cleared"] or w == g["world"] for w in WORKSHOPS) >= len(WORKSHOPS):
+        earn("shops")
     g["cleared"].append(mark)
     keep()
     return kind

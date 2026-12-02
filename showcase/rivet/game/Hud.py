@@ -16,6 +16,7 @@ global_vars.goal_reached = False
 global_vars.boss = None
 global_vars.boss_beaten = False
 global_vars.beat = 0
+self.dark = False
 global_vars.scroll = 0      # set by the room: how fast the level scrolls by itself
 self.cam = None
 
@@ -40,6 +41,10 @@ if global_vars.scroll and p and not p.dead:
     if not p.goal and self.banner < 60:
         self.cam = min(room_width - VIEW_W, self.cam + global_vars.scroll)
     camera_set(self.cam, room_height - VIEW_H)
+if self.dark:
+    lighting(DARKNESS, "#050308")
+    if p:
+        light(p.x, p.y - 20, GLOW, "#ffe8c0", 1)
 if touring() and keyboard_check_pressed("m"):
     room_goto("Map")
     return
@@ -113,3 +118,4 @@ if global_vars.goal_reached and self.ending > 60:
     draw_set_color("#ffe08a")
     draw_text(VIEW_W / 2, 180, "WOUND UP!")
     draw_set_halign("left")
+draw_toast()

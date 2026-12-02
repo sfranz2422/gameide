@@ -55,5 +55,7 @@ else:   # spinning
             knock_out(e, self.x)
             score_chain(e, min(self.chain + 2, 9), e.x, e.y - 32)
             self.chain += 1
+            if self.chain >= SHELL_AWARD:
+                earn("shell")
     if not on_screen(self.x, 240):
         self.destroy()

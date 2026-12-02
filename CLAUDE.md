@@ -1232,3 +1232,10 @@ never by what was bumped: a step can end a fraction above a chime with nothing b
 sets the camera). The checker lets him ride updraughts freely and counts drums, lines, strings
 and beat blocks as ledges; it ignores gusts, so keep pits in a headwind short. **The teacher wants
 the tour cheat taken out before the game is published** (2026-12-02).
+**Phase 4** (built 2026-12-02): worlds 7-8 (Jack-o'-Lantern Keep: the teacher's "halloween, dark
+lava", built as our own castle; Rustbolt's Scrapyard), the Baron, the ending and the awards: 64
+levels in all. Rising lava is `tides:` (a `Tide` over some columns; the checker ignores it, so every
+tide needs ledges above its height), `dark:` a level lit only by Rivet and lit lanterns. A boss's `then`
+is what it turns into at half its hits, `vanish` how often it's gone and back. Awards (`AWARDS`,
+`earn`) are their own save, kept across games and never while touring. Sheets 13-23 are cut in
+(worlds 2-6); prompts 24-30 are worlds 7-8.

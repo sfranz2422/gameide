@@ -31,6 +31,36 @@ def clock():
 
 def tick():
     global_vars.t = clock() + 1
+    if getattr(global_vars, "toasts", None):
+        global_vars.toast_time = getattr(global_vars, "toast_time", 0) + 1
+        if global_vars.toast_time > 200:
+            global_vars.toasts.pop(0)
+            global_vars.toast_time = 0
+
+
+def earn(key):
+    """An award, kept across games and told once. Not while looking round."""
+    if touring():
+        return
+    kept = save_get("awards", [])
+    if key in kept:
+        return
+    save_set("awards", kept + [key])
+    global_vars.toasts = getattr(global_vars, "toasts", []) + [next(n for k, n, _ in AWARDS if k == key)]
+    sound_play("oneup")
+
+
+def draw_toast():
+    if getattr(global_vars, "toasts", None):
+        draw_set_alpha(0.85)
+        draw_set_color("#10131c")
+        draw_rect(VIEW_W / 2 - 220, 34, VIEW_W / 2 + 220, 66)
+        draw_set_alpha(1)
+        draw_set_font("Pixel", 16)
+        draw_set_halign("center")
+        draw_set_color("#ffe08a")
+        draw_text(VIEW_W / 2, 42, f"AWARD: {global_vars.toasts[0]}")
+        draw_set_halign("left")
 
 
 # ---------------------------------------------------------------- the keys
@@ -136,6 +166,8 @@ def keep():
         return
     g = game()
     g["best"] = max(g["best"], g["score"])
+    if g["score"] >= POINTS_AWARD:
+        earn("points")
     save_set("game", g)
     high_score(g["best"])
 
@@ -164,6 +196,7 @@ def add_bolt(x=None, y=None):
     sound_play("bolt", volume=0.5)
     if g["bolts"] >= BOLTS_FOR_LIFE:
         g["bolts"] -= BOLTS_FOR_LIFE
+        earn("bolts")
         add_life(x, y)
 
 

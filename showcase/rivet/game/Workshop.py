@@ -48,10 +48,7 @@ for i in range(3):
         draw_part(WORKSHOPS[game()["world"]][i], x, 236)
         draw_set_alpha(1)
     else:
-        draw_set_color("#8ea2b8")
-        draw_rect(x - 24, 204, x + 24, 246)
-        draw_set_color("#56657c")
-        draw_rect(x - 28, 196, x + 28, 206)
+        draw_sprite("dome", i, x, 246)
 draw_set_color("#c0c8d8")
 draw_text(VIEW_W / 2, 320, "LEFT, RIGHT, JUMP" if not self.got else "JUMP: BACK TO THE MAP")
 draw_set_halign("left")
