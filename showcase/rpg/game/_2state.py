@@ -152,6 +152,17 @@ def go_to(room, x=None, y=None):
     room_goto(room)
 
 
+def get_unstuck(who):
+    """Puts someone standing in something solid on the nearest clear spot (a doorway once led
+    into the rock of the mine)."""
+    for far in range(4, 129, 4):
+        for dx, dy in ((0, far), (0, -far), (far, 0), (-far, 0), (far, far), (-far, far), (far, -far), (-far, -far)):
+            x, y = who.x + dx, who.y + dy
+            if 0 < x < room_width and 0 < y < room_height and who.place_free(x, y):
+                who.x, who.y = x, y
+                return
+
+
 def finish_seconds():
     """The whole journey, by the game's own clock: sixty steps of walking or fighting a second."""
     return round(S["steps"] / 60, 2)

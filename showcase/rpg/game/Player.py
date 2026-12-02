@@ -10,6 +10,8 @@ self.safe = S.pop("safe", 0)      # just out of a fight: nobody can start anothe
 if S.get("at"):
     self.x, self.y = S["at"]
     S["at"] = None
+if not self.place_free(self.x, self.y):
+    get_unstuck(self)     # never start a room inside a wall: there's no walking out of one
 self.depth = -self.y
 camera_follow(self, 0.15)
 

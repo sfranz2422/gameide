@@ -1179,4 +1179,60 @@ describe.skipIf(!have)("The Lanterns of Hollowmere", () => {
     expect(py(g, 'instances("Lantern")[0].lit')).toBe(true);
     expect(py(g, '"thorn_road" in S["done"]')).toBe(true);
   });
+
+  // ---- doorways (the teacher, 2026-12: stuck in several)
+  for (const [to, way, dx, dy] of [["Forest", "up", 0, 60], ["Mine", "right", -60, 0], ["Marsh", "down", 0, -60], ["Tower1", "left", 60, 0]] as const) {
+    it(`a closed doorway (to ${to}) turns you back, never into a wall or off the map`, async () => {
+      const g = await newGame();
+      py(g, `p = instances("Player")[0]; d = [o for o in instances("Door") if o.to == "${to}"][0]; p.x, p.y = d.x + 16 + ${dx}, d.y + 24 + ${dy}`);
+      step(g, 5);
+      let told = 0;
+      for (let n = 0; n < 6; n++) {
+        g.engine.input.keyDown(KEY_CODE.get(way)!);
+        for (let i = 0; i < 120 && !(py(g, "busy()") as boolean); i++) step(g);
+        g.engine.input.keyUp(KEY_CODE.get(way)!);
+        if (py(g, "busy()")) told++;
+        clear(g);
+      }
+      expect(told).toBeGreaterThan(1);
+      expect(room(g)).toBe("Town");
+      expect(py(g, 'instances("Player")[0].place_free(instances("Player")[0].x, instances("Player")[0].y)')).toBe(true);
+      expect(py(g, 'instances("Player")[0].place_meeting(instances("Player")[0].x, instances("Player")[0].y, "Door")')).toBe(false);
+      // and back the way you came works
+      const back = { up: "down", down: "up", left: "right", right: "left" }[way];
+      const at = py(g, '(instances("Player")[0].x, instances("Player")[0].y)') as unknown as [number, number];
+      step(g, 5);
+      g.engine.input.keyDown(KEY_CODE.get(back)!);
+      step(g, 20);
+      g.engine.input.keyUp(KEY_CODE.get(back)!);
+      const then = py(g, '(instances("Player")[0].x, instances("Player")[0].y)') as unknown as [number, number];
+      expect(Math.abs(then[0] - at[0]) + Math.abs(then[1] - at[1])).toBeGreaterThan(30);
+    });
+  }
+
+  it("every way into a room lands you clear of walls and doors, free to walk", async () => {
+    const g = await newGame();
+    const project = JSON.parse(readFileSync(BUILT, "utf8")) as Project;
+    const dests: [string, number, number][] = [["MineDeep", 12 * 32 + 16, 14 * 32 + 24]];   // the lift's (Lift.py)
+    for (const r of project.rooms) for (const i of r.instances) {
+      const m = /"(\w+)", (\d+) \* 32(?: \+ (\d+))?, (\d+) \* 32(?: \+ (\d+))?/.exec(i.code || "");
+      if (m) dests.push([m[1]!, +m[2]! * 32 + +(m[3] ?? 0), +m[4]! * 32 + +(m[5] ?? 0)]);
+    }
+    expect(dests.length).toBeGreaterThan(14);
+    for (const [to, x, y] of dests) {
+      py(g, `S["at"] = (${x}, ${y})\nroom_goto("${to}")`);
+      step(g, 1);
+      expect(py(g, `instances("Player")[0].place_free(${x}, ${y})`), `${to} ${x},${y}`).toBe(true);
+      expect(py(g, `instances("Player")[0].place_meeting(${x}, ${y}, "Door")`), `${to} ${x},${y}`).toBe(false);
+      expect(py(g, `sum(instances("Player")[0].place_free(${x} + dx, ${y} + dy) for dx, dy in ((8, 0), (-8, 0), (0, 8), (0, -8)))`) as number, `${to} ${x},${y}`).toBeGreaterThan(1);
+    }
+  });
+
+  it("someone saved inside a wall is put back on clear ground", async () => {
+    const g = await newGame();
+    py(g, 'S["at"] = (30, 560)\nroom_goto("Town")');       // in the wall by the west road
+    step(g, 3);
+    expect(py(g, 'instances("Player")[0].place_free(30, 560)')).toBe(false);
+    expect(py(g, 'instances("Player")[0].place_free(instances("Player")[0].x, instances("Player")[0].y)')).toBe(true);
+  });
 });

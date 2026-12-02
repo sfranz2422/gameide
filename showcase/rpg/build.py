@@ -95,7 +95,7 @@ DOORS = {
     ("Forest", "1"): ("Town", "self.to, self.at_x, self.at_y = \"Town\", 20 * 32 + 16, 2 * 32\n"),
     ("Town", "2"): ("Mine", "self.to, self.at_x, self.at_y = \"Mine\", 2 * 32 + 16, 13 * 32 + 24\nself.needs_flag = \"bram_joined\"\nself.sorry = \"The old mine road. Those tunnels are dangerous. Better ask someone who knows them.\"\n"),
     ("Mine", "1"): ("Town", "self.to, self.at_x, self.at_y = \"Town\", 37 * 32 + 16, 16 * 32 + 24\n"),
-    ("MineDeep", "1"): ("Mine", "self.to, self.at_x, self.at_y = \"Mine\", 22 * 32 + 16, 6 * 32\n"),
+    ("MineDeep", "1"): ("Mine", "self.to, self.at_x, self.at_y = \"Mine\", 22 * 32 + 16, 5 * 32 + 24\n"),
     ("Town", "3"): ("Marsh", "self.to, self.at_x, self.at_y = \"Marsh\", 6 * 32 + 16, 2 * 32 + 24\nself.needs = \"ember_marsh\"\nself.sorry = \"The south road goes down to the Mistfen, and nobody goes there without a reason.\"\n"),
     ("Marsh", "1"): ("Town", "self.to, self.at_x, self.at_y = \"Town\", 19 * 32 + 16, 19 * 32 + 16\n"),
     ("Marsh", "2"): ("Chapel", "self.to, self.at_x, self.at_y = \"Chapel\", 12 * 32 + 16, 14 * 32 + 24\n"),
