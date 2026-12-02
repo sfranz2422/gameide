@@ -24,6 +24,9 @@ tick()
 if self.banner > 0:
     self.banner -= 1
 p = player()
+if touring() and keyboard_check_pressed("m"):
+    room_goto("Map")
+    return
 if global_vars.goal_reached:
     self.ending += 1
     if self.ending == 1:

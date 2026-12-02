@@ -23,6 +23,7 @@ if self.state == "out":
 info = BOSSES[self.kind]
 if not self.started:
     self.hp = info["hp"]
+    self.image_blend = info["colour"]
     if not on_screen(self.x, -80):
         return
     self.started = True
@@ -37,15 +38,16 @@ p = player()
 on_ground = not self.place_free(self.x, self.y + 1)
 self.timer -= 1
 if on_ground and self.vy >= 0:
-    if p:
+    if p and not rush(self, p, info):
         self.vx = approach(self.vx, info["speed"] * sign(p.x - self.x), 0.1)
     if self.timer <= 0:
         self.vy = -info["jump"]
         self.timer = 70 + (self.hp * 13) % 40
         if info["throws"] and p:
-            n = instance_create(self.x, self.y - 48, "Nut")
-            n.vx = sign(p.x - self.x) * 4.4
-            n.vy = -6
+            for k in range(info["throws"]):
+                n = instance_create(self.x, self.y - 48, "Nut")
+                n.vx = sign(p.x - self.x) * (4.4 - 1.4 * k)
+                n.vy = -6 - k
     if self.hurt > BOSS_HURT - 20 and p:
         self.vx = -sign(p.x - self.x) * 4.0       # backs off after a hit
 if self.move_and_collide(self.vx, 0):

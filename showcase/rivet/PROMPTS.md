@@ -97,3 +97,38 @@ that repeats seamlessly from left to right.
 > [the style] A bright clockwork meadow: rolling green hills, a tall brass clock tower with a
 > red roof on the right, giant gears in the hills, and the little tin robot from before leaping
 > joyfully on the left. Leave the top middle third clear sky for a title.
+
+---
+
+# Worlds 2 to 4
+
+(Sheets on one flat, plain colour that isn't in the drawing, with clear space between
+drawings. Each must be our own: nothing that looks like another game's characters.)
+
+**13. Machines of the coast and the mountain.** MAGENTA.
+> [the style] Four rows of small machines, two frames each: a flat tin crab with big pincers,
+> scuttling; a wind-up clockwork fish with a key in its side, swimming; a wind-up toy soldier in a blue hat
+> and red coat with a brass key in its back, marching; a clockwork bee with striped brass body and
+> thin metal wings, flying. Then, on a fifth row, a long toy mine cart seen from the side, three
+> times as wide as it is tall, empty.
+
+**14. Parts and places.** MAGENTA.
+> [the style] One row: a propeller cap power-up (a blue cap with a metal propeller); a little
+> workshop hut with a tin roof, seen from slightly above; the same hut green and shut; three
+> covered trays under metal domes.
+
+**15. Lighthouse Coast ground.** MAGENTA. The same layout as sheet 7 (four across and four down,
+every tile touching and joining seamlessly): packed sand with a pale golden top edge.
+
+**16. Toy-Train Mountain ground.** MAGENTA. The same layout: grey-brown rock with a thin mossy top edge.
+
+**17. Beehive Factory ground.** MAGENTA. The same layout: amber wax blocks with a thick honey-gold
+top edge. Then, on one more row: a conveyor belt tile with arrows pointing right; the same
+pointing left; a tile of sticky dripping honey; a tile of railway track seen from the side; a
+see-through tile of clear blue water with a bright surface; the same without the surface.
+
+**18. Backdrops.** No magenta: three wide strips, one under the other, each repeating seamlessly.
+> [the style] 1) A far-off coast: a lighthouse on a cliff, a thin strip of sea high up near the
+> middle, pale mist below it (no water in the lower half). 2) Toy mountains at sunset with wooden trestle bridges
+> and a tiny far-off toy train. 3) Inside a vast brass beehive: honeycomb walls, gears and
+> pipes, dim amber light.

@@ -40,8 +40,24 @@ HURT_TIME = 100          # steps of flashing after shrinking, when nothing hurts
 DEATH_WAIT = 150         # steps between dying and going back to the map
 
 # ---- power: what Rivet is
-SMALL, GEARED, SPARKED = 0, 1, 2
-POWER_NAMES = ["Rivet", "Geared Rivet", "Spark Rivet"]
+SMALL, GEARED, SPARKED, PROP = 0, 1, 2, 3
+POWER_OF = {"gear": GEARED, "spark": SPARKED, "prop": PROP}
+POWER_NAMES = ["Rivet", "Geared Rivet", "Spark Rivet", "Propeller Rivet"]
+PROP_FALL = 2.0          # Propeller Rivet falls no faster than this with Jump held
+
+# ---- water: a stroke for each press of Jump, sinking gently
+SWIM_MAX = 2.8
+SWIM_STROKE = 5.0
+SWIM_GRAVITY = 0.16
+SWIM_SINK = 2.4
+# ---- belts carry what stands on them; honey holds it back
+BELT_SPEED = 1.4
+BELT_RIGHT = 41          # the tile of a belt running right (build.py checks it)
+HONEY_WALK = 0.45        # of walking and running pace
+HONEY_JUMP = 0.8         # of a jump
+# ---- carts: how fast they run along their track, to and fro
+CART_SPEED = 1.5
+CART_W = 96
 
 # ---- sparks (Spark Rivet's throws)
 SPARK_SPEED = 6.8
@@ -58,8 +74,13 @@ HOPPER_WAIT = 70
 WAKE_DISTANCE = 80       # enemies start moving this far past the edge of the screen
 SQUASH_TIME = 30
 # the height of each enemy's box (their sprites stand on the origin)
-ENEMY_H = {"Rustbug": 28, "Shellbot": 30, "Hopper": 40, "Spikeball": 28, "Gremlin": 56}
-ENEMY_W = {"Gremlin": 44}   # and 24 for the rest
+ENEMY_H = {"Rustbug": 28, "Shellbot": 30, "Hopper": 40, "Spikeball": 28, "Gremlin": 56,
+           "Crab": 26, "Fish": 24, "Soldier": 40, "Drone": 28}
+ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32}   # and 24 for the rest
+CRAB_DASH = 2.6
+FISH_SPEED, FISH_RANGE = 1.2, 128
+SOLDIER_CHARGE, SOLDIER_SEES = 3.2, 240
+DRONE_SPEED, DRONE_RANGE, DRONE_BOB = 1.5, 144, 40
 SHELL_H = 24             # a shellbot pulled into its shell
 
 # ---- items
@@ -81,9 +102,16 @@ TIME_POINTS = 50         # each tick left when the goal is reached
 GOAL_POINTS = [100, 400, 800, 2000, 5000]
 
 # ---- bosses: hits to beat, how fast, how high they jump
+# `throws`: nuts at a time; `dash`: how fast it rushes now and then (0: never).
 BOSSES = {
-    "tower": {"name": "Gearjaw", "hp": 3, "speed": 2.0, "jump": 9.0, "throws": 0},
-    "clock": {"name": "Baron Rustbolt's Lieutenant", "hp": 5, "speed": 2.6, "jump": 10.0, "throws": 1},
+    "tower": {"name": "Gearjaw", "hp": 3, "speed": 2.0, "jump": 9.0, "throws": 0, "dash": 0, "colour": "white"},
+    "clock": {"name": "Baron Rustbolt's Lieutenant", "hp": 5, "speed": 2.6, "jump": 10.0, "throws": 1, "dash": 0, "colour": "white"},
+    "barnacle": {"name": "Old Barnacle", "hp": 4, "speed": 1.6, "jump": 10.5, "throws": 2, "dash": 0, "colour": "#9fe0d0"},
+    "keeper": {"name": "The Lamp Snuffer", "hp": 5, "speed": 2.2, "jump": 9.0, "throws": 1, "dash": 5.0, "colour": "#8fb8ff"},
+    "boiler": {"name": "Stoker Grim", "hp": 4, "speed": 2.0, "jump": 8.0, "throws": 0, "dash": 6.0, "colour": "#ff9a7a"},
+    "driver": {"name": "The Runaway Driver", "hp": 6, "speed": 2.6, "jump": 10.0, "throws": 1, "dash": 6.0, "colour": "#e0a0ff"},
+    "drone": {"name": "Foreman Buzz", "hp": 5, "speed": 2.4, "jump": 11.5, "throws": 2, "dash": 0, "colour": "#ffe070"},
+    "queen": {"name": "The Brass Queen", "hp": 7, "speed": 2.6, "jump": 11.0, "throws": 3, "dash": 5.5, "colour": "#ffb84a"},
 }
 BOSS_HURT = 70
 
@@ -107,12 +135,54 @@ WORLDS = [
         "links": [("start", "1-1"), ("1-1", "1-2"), ("1-2", "1-3"), ("1-3", "1-4"), ("1-4", "tower"),
                   ("tower", "1-5"), ("1-5", "1-6"), ("1-6", "clock")],
     },
+    {
+        "name": "Lighthouse Coast",
+        "nodes": [
+            ("start", 2, 3, "start", None), ("2-1", 5, 3, "level", "W2_1"), ("shop", 5, 7, "shop", "Workshop"),
+            ("2-2", 9, 3, "level", "W2_2"), ("2-3", 9, 8, "level", "W2_3"), ("tower", 13, 8, "tower", "W2_T"),
+            ("2-4", 13, 4, "level", "W2_4"), ("2-5", 17, 4, "level", "W2_5"), ("2-6", 17, 9, "level", "W2_6"),
+            ("clock", 21, 9, "clock", "W2_C"),
+        ],
+        "links": [("start", "2-1"), ("2-1", "shop"), ("2-1", "2-2"), ("2-2", "2-3"), ("2-3", "tower"), ("tower", "2-4"),
+                  ("2-4", "2-5"), ("2-5", "2-6"), ("2-6", "clock")],
+    },
+    {
+        "name": "Toy-Train Mountain",
+        "nodes": [
+            ("start", 2, 9, "start", None), ("3-1", 6, 9, "level", "W3_1"), ("3-2", 10, 9, "level", "W3_2"),
+            ("3-3", 10, 6, "level", "W3_3"), ("shop", 6, 6, "shop", "Workshop"), ("tower", 14, 6, "tower", "W3_T"),
+            ("3-4", 18, 6, "level", "W3_4"), ("3-5", 18, 3, "level", "W3_5"), ("3-6", 13, 3, "level", "W3_6"),
+            ("clock", 8, 3, "clock", "W3_C"),
+        ],
+        "links": [("start", "3-1"), ("3-1", "3-2"), ("3-2", "3-3"), ("3-3", "shop"), ("3-3", "tower"), ("tower", "3-4"),
+                  ("3-4", "3-5"), ("3-5", "3-6"), ("3-6", "clock")],
+    },
+    {
+        "name": "Beehive Factory",
+        "nodes": [
+            ("start", 2, 6, "start", None), ("4-1", 5, 6, "level", "W4_1"), ("4-2", 5, 3, "level", "W4_2"),
+            ("4-3", 9, 3, "level", "W4_3"), ("tower", 12, 3, "tower", "W4_T"), ("4-4", 12, 8, "level", "W4_4"),
+            ("shop", 8, 8, "shop", "Workshop"), ("4-5", 16, 8, "level", "W4_5"), ("4-6", 16, 4, "level", "W4_6"),
+            ("clock", 21, 4, "clock", "W4_C"),
+        ],
+        "links": [("start", "4-1"), ("4-1", "4-2"), ("4-2", "4-3"), ("4-3", "tower"), ("tower", "4-4"), ("4-4", "shop"),
+                  ("4-4", "4-5"), ("4-5", "4-6"), ("4-6", "clock")],
+    },
 ]
-# What each level is called as it starts, kept beside its room (the build reads the level
-# files' names; this is for the map, which has no level files).
+# What each node is called on the map, by world and node.
 NODE_TITLES = {
-    "1-1": "Cogwheel Hill", "1-2": "Spring Steps", "1-3": "The Old Boiler", "1-4": "Bolt Canyon",
-    "tower": "Gearjaw's Tower", "1-5": "Frostpipe Run", "1-6": "Brass Bridges",
-    "clock": "The Clock Tower",
+    "1:1-1": "Cogwheel Hill", "1:1-2": "Spring Steps", "1:1-3": "The Old Boiler", "1:1-4": "Bolt Canyon",
+    "1:tower": "Gearjaw's Tower", "1:1-5": "Frostpipe Run", "1:1-6": "Brass Bridges", "1:clock": "The Clock Tower",
+    "2:2-1": "Tin Shore", "2:2-2": "The Tide Pools", "2:2-3": "Under the Pier", "2:tower": "Barnacle Keep",
+    "2:2-4": "Rope Walk", "2:2-5": "The Sunken Yard", "2:2-6": "Storm Wall", "2:clock": "The Dark Lighthouse",
+    "3:3-1": "Whistle Halt", "3:3-2": "The Cart Line", "3:3-3": "Tunnel Nine", "3:tower": "The Engine Shed",
+    "3:3-4": "Trestle Heights", "3:3-5": "Snowplough Pass", "3:3-6": "The Long Drop", "3:clock": "The Runaway Express",
+    "4:4-1": "Comb Street", "4:4-2": "The Belt Hall", "4:4-3": "Honey Works", "4:tower": "The Smoke Room",
+    "4:4-4": "Night Shift", "4:4-5": "Wax Galleries", "4:4-6": "The Great Hopper", "4:clock": "The Brass Queen's Hall",
 }
-LAST_WORLD_BUILT = 1     # phase 1: worlds 2-8 come later
+# A workshop holds three covered parts; you keep the one you pick (once each workshop).
+WORKSHOPS = {2: ["spark", "battery", "prop"], 3: ["prop", "gear", "spark"], 4: ["battery", "prop", "spark"]}
+ITEM_NAMES = {"gear": "Gear", "spark": "Spark plug", "prop": "Propeller", "battery": "Battery (a life)"}
+ITEMS_MOST = 6
+TOUR_WORD = "tour"       # typed on the map: every level open to look round (see touring)
+LAST_WORLD_BUILT = 4     # phase 2: worlds 5 on come later

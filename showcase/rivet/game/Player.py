@@ -17,6 +17,8 @@ self.vy = 0
 self.facing = 1
 self.on_ground = True
 self.on_ice = False
+self.on_honey = False
+self.in_water = False
 self.coyote = 0
 self.buffer = 0
 self.crouch = False
@@ -72,6 +74,11 @@ acc = ICE_ACCEL if self.on_ice else ACCEL
 fric = ICE_FRICTION if self.on_ice else FRICTION
 skid = ICE_SKID if self.on_ice else SKID
 top = RUN_MAX if running else WALK_MAX
+self.in_water = tile_at(self.x, self.y - 14, "Water") is not None
+if self.in_water:
+    top = SWIM_MAX
+elif self.on_honey and self.on_ground:
+    top = top * HONEY_WALK
 self.skidding = False
 if move != 0:
     if self.vx * move < 0:
@@ -95,14 +102,27 @@ if jump_pressed() and not self.goal:
     self.buffer = JUMP_BUFFER
 elif self.buffer > 0:
     self.buffer -= 1
-if self.buffer > 0 and (self.on_ground or self.coyote > 0):
-    self.vy = -(JUMP_SPEED + JUMP_RUN_BONUS * abs(self.vx))
+if self.in_water:
+    # a stroke for each press; near the top it's a jump, out of the water
+    if self.buffer > 0:
+        out = tile_at(self.x, self.y - 46, "Water") is None
+        self.vy = -JUMP_SPEED if out else -SWIM_STROKE
+        self.buffer = 0
+        self.on_ground = False
+        sound_play("swim", volume=0.4)
+elif self.buffer > 0 and (self.on_ground or self.coyote > 0):
+    self.vy = -(JUMP_SPEED + JUMP_RUN_BONUS * abs(self.vx)) * (HONEY_JUMP if self.on_honey else 1)
     self.buffer = 0
     self.coyote = 0
     self.on_ground = False
     sound_play("jump", volume=0.5)
 held = jump_held() and not self.goal
-self.vy = min(self.vy + (GRAVITY_HOLD if (self.vy < 0 and held) else GRAVITY), MAX_FALL)
+if self.in_water:
+    self.vy = min(self.vy + SWIM_GRAVITY, SWIM_SINK)
+else:
+    self.vy = min(self.vy + (GRAVITY_HOLD if (self.vy < 0 and held) else GRAVITY), MAX_FALL)
+    if self.power == PROP and held and self.vy > PROP_FALL:
+        self.vy = PROP_FALL                 # the propeller: down slowly
 
 # ---- sparks
 if self.power == SPARKED and run_pressed() and not self.crouch and instance_number("Spark") < SPARKS_AT_ONCE:
@@ -174,6 +194,10 @@ if self.on_ground:
     self.coyote = COYOTE
     self.chain = 0
     self.on_ice = tile_at(self.x, self.y + 4, "Ice") is not None
+    self.on_honey = tile_at(self.x, self.y + 4, "Honey") is not None
+    belt = tile_at(self.x, self.y + 4, "Belt")
+    if belt is not None:
+        self.move_and_collide(BELT_SPEED if belt == BELT_RIGHT else -BELT_SPEED, 0)
     if self.vy > 0:
         self.vy = 0
 elif self.coyote > 0:

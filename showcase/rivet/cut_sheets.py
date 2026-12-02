@@ -98,6 +98,16 @@ def main():
                      (1745, 206, 342, 623), (2107, 376, 395, 619), (2584, 496, 273, 499), (2954, 405, 330, 590)], 60 / 617, (64, 72))
     rivet(3, "spark", [(149, 364, 239, 631), (520, 343, 341, 652), (987, 335, 213, 660), (1322, 359, 348, 636),
                        (1745, 177, 341, 652), (2108, 358, 394, 637), (2584, 479, 274, 516), (2954, 389, 330, 606)], 60 / 617, (64, 72))
+    # Propeller Rivet: the geared one in blue, a propeller on his antenna
+    for anim, n in (("idle", 1), ("walk", 3), ("jump", 1), ("skid", 1), ("crouch", 1), ("throw", 1)):
+        im = recolour(Image.open(ART / f"rivet_big_{anim}.png").convert("RGBA"), 0.6)
+        w = im.width // n
+        for i in range(n):
+            part = np.asarray(im.crop((i * w, 0, (i + 1) * w, im.height)))[..., 3]
+            y = int(np.nonzero(part.any(axis=1))[0][0])
+            x = i * w + int(np.nonzero(part[y])[0].mean())
+            ImageDraw.Draw(im).rectangle((x - 13, max(0, y - 1), x + 13, max(0, y - 1) + 3), fill=(199, 211, 224, 255), outline=(20, 16, 28, 255))
+        im.save(ART / f"rivet_prop_{anim}.png", optimize=True)
     k = 48 / 482
     strip("rustbug_walk", 4, [(137, 120, 425, 276), (791, 120, 425, 276)], k, (56, 48), flip=True)
     for name, y, dy, hue in (("shellbot", 590, 69, None), ("shellbot_red", 1106, 91, 0.11)):

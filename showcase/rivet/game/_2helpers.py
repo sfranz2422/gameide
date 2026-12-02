@@ -90,7 +90,7 @@ def dir_pressed():
 
 def new_game():
     return {"world": 1, "node": "start", "cleared": [], "lives": START_LIVES, "score": 0,
-            "bolts": 0, "power": SMALL, "checkpoints": {}, "best": 0}
+            "bolts": 0, "power": SMALL, "checkpoints": {}, "best": 0, "items": []}
 
 
 def game():
@@ -104,8 +104,36 @@ def game():
     return g
 
 
+def touring():
+    """Looking round with the cheat word: every level is open, and nothing is kept: no save,
+    no score on the board, no lives lost. Typing the word again puts the real game back."""
+    return getattr(global_vars, "tour", False)
+
+
+def set_tour(on):
+    global_vars.tour = on
+    real = save_get("game") or new_game()
+    global_vars.game = {k: (list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v) for k, v in real.items()}
+    for k, v in new_game().items():
+        global_vars.game.setdefault(k, v)
+
+
+def tour_typed():
+    """True as the cheat word is finished, a letter at a time."""
+    n = getattr(global_vars, "typed", 0)
+    if keyboard_check_pressed(TOUR_WORD[n]):
+        n += 1
+    elif any(keyboard_check_pressed(c) for c in TOUR_WORD):
+        n = 1 if keyboard_check_pressed(TOUR_WORD[0]) else 0
+    done = n == len(TOUR_WORD)
+    global_vars.typed = 0 if done else n
+    return done
+
+
 def keep():
     """Saves the game, and puts the best score on the school's board."""
+    if touring():
+        return
     g = game()
     g["best"] = max(g["best"], g["score"])
     save_set("game", g)
@@ -167,7 +195,7 @@ def is_cleared(key):
 def can_walk(frm, to):
     """Along a path from one node to the next: past a node only once it's cleared
     (or back to one already cleared)."""
-    return to in neighbours(frm) and (is_cleared(frm) or is_cleared(to))
+    return to in neighbours(frm) and (touring() or is_cleared(frm) or is_cleared(to))
 
 
 def step_towards(frm, dx, dy):

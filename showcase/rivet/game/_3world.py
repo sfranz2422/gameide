@@ -9,7 +9,7 @@ import math
 # ---------------------------------------------------------------- Rivet
 
 def rivet_sprite(p, anim):
-    form = ["small", "big", "spark"][p.power]
+    form = ["small", "big", "spark", "prop"][p.power]
     if anim == "crouch" and p.power == SMALL:
         anim = "idle"
     return f"rivet_{form}_{anim}"
@@ -50,8 +50,8 @@ def power_up(p, kind, x, y):
         add_life(x, y - 32)
         return
     add_points(POWER_POINTS, x, y - 32)
-    new = GEARED if kind == "gear" else SPARKED
-    if new > p.power or (kind == "spark" and p.power != SPARKED):
+    new = POWER_OF[kind]
+    if new != p.power and (kind != "gear" or p.power == SMALL):
         p.power = new
         game()["power"] = new
         sound_play("powerup")
@@ -95,8 +95,8 @@ def give_from(b, p):
         if b.left <= 0:
             spend(b)
         return
-    if what in ("power", "life"):
-        kind = "battery" if what == "life" else ("gear" if p.power == SMALL else "spark")
+    if what in ("power", "life", "prop"):
+        kind = "battery" if what == "life" else ("gear" if p.power == SMALL else "prop" if what == "prop" else "spark")
         it = instance_create(b.x, b.y - 16, "Item")
         it.kind = kind
         sound_play("sprout")
@@ -153,7 +153,7 @@ def knock_out(e, from_x):
 def stomp(e, p):
     """Rivet lands on an enemy. True if it was stomped (Rivet bounces)."""
     name = e.object_name
-    if name == "Spikeball":
+    if name in ("Spikeball", "Fish"):
         return False
     if name == "Shellbot":
         if e.state == "walk":
@@ -274,7 +274,8 @@ def lose_life():
     """After dying: a life less, back to the map (or, with none left, the game's over:
     the score starts again, the worlds cleared stay cleared)."""
     g = game()
-    g["lives"] -= 1
+    if not touring():
+        g["lives"] -= 1
     g["power"] = SMALL
     if g["lives"] < 0:
         g["best"] = max(g["best"], g["score"])    # the board keeps the score this game reached
@@ -348,3 +349,57 @@ def map_node_frame(key, kind):
     if kind == "clock":
         return 6 if done else 5
     return 2 if done else 1
+
+
+def rush(e, p, info):
+    """A boss's dash: crouching a moment (shaking), then rushing at Rivet. True while it's at it."""
+    if not info["dash"]:
+        return False
+    e.rush = getattr(e, "rush", 160) - 1
+    if e.rush <= 0:
+        e.rush = 200
+    if 40 < e.rush <= 70:                # the warning
+        e.vx = 0
+        e.x += 1 if e.rush % 2 else -1
+        e.rush_way = sign(p.x - e.x) or 1
+        return True
+    if e.rush <= 40:
+        e.vx = getattr(e, "rush_way", 1) * info["dash"]
+        return True
+    return False
+
+
+def use_item(i):
+    """Using the i-th part carried, on the map: a power for the next level, or a life."""
+    g = game()
+    if not 0 <= i < len(g["items"]):
+        return False
+    kind = g["items"].pop(i)
+    if kind == "battery":
+        add_life()
+    else:
+        g["power"] = POWER_OF[kind]
+        sound_play("powerup")
+    keep()
+    return True
+
+
+def take_part(i):
+    """Picking the i-th covered part in this world's workshop: kept, and the workshop's done."""
+    g = game()
+    mark = f"{g['world']}:shop"
+    if mark in g["cleared"] or len(g["items"]) >= ITEMS_MOST:
+        return None
+    kind = WORKSHOPS[g["world"]][i]
+    g["items"].append(kind)
+    g["cleared"].append(mark)
+    keep()
+    return kind
+
+
+def draw_part(kind, x, y):
+    """A part's picture, standing on (x, y)."""
+    if kind == "prop":
+        draw_sprite("item_prop", 0, x, y)
+    else:
+        draw_sprite("items", ["gear", "spark", "battery"].index(kind), x, y)

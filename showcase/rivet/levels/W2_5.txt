@@ -1,0 +1,44 @@
+room: W2_5
+title: The Sunken Yard
+theme: coast
+time: 300
+music: music_coast
+pools: 10-43@13 52-87@13 96-113@13
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+# R  crate: a propeller (a gear if small)
+# < >  a belt, running left or right        h  honey
+# _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+# (water is the `pools:` line: columns a to b, from a row down)
+
+map:
+
+
+
+
+
+
+
+
+
+                                               M
+
+
+   S                                             F                                           a                        r      b    G
+##########              ooo     X           ########                             X      ########                  ########################
+##########             XXXX     X           ########          f          f       X      ########                  ########################
+##########           f          X           ########                 X           X      ########         f        ########################
+##########       X              X    f      ########        XXXXX    X                  ########    f         f   ########################
+##########       X          f               ########     f   ooo     X        f         ########       ooooo      ########################
+##########       X                     ooo  ########                 X              L   ########                  ########################
+##########################################################################################################################################
+##########################################################################################################################################

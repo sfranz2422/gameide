@@ -21,7 +21,7 @@ R = {}
 exec((HERE / "game" / "_1rules.py").read_text(), R)
 TILE = R["TILE"]
 HUMAN = 0.96
-SOLID = set("#IX[]{}?MLBCP")
+SOLID = set("#IX[]{}?MLBCPR<>h")
 HALF_W, HEIGHT = R["SMALL_W"] / 2, R["SMALL_H"]
 
 
@@ -40,11 +40,21 @@ def read_level(path):
 
 
 class Map:
-    def __init__(self, rows):
+    def __init__(self, rows, pools=()):
         self.rows, self.H, self.W = rows, len(rows), len(rows[0])
         self.solid = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch in SOLID}
-        self.ledge = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "="}
+        self.ledge = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch in "=_c"}          # a cart's track: the cart comes by
         self.lava = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "~"}
+
+        self.honey = {(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "h"}
+        self.water = {(c, r) for c0, c1, r0 in pools for c in range(c0, c1 + 1) for r in range(r0, self.H)
+                      if (c, r) not in self.solid}
+
+    def wet(self, x, y):
+        return (int(x // TILE), int((y - 14) // TILE)) in self.water
+
+    def sticky(self, x, y):
+        return (int(x // TILE), int((y + 4) // TILE)) in self.honey
 
     def blocked(self, x, y):
         x0, x1 = int((x - HALF_W) // TILE), int((x + HALF_W - 0.001) // TILE)
@@ -94,7 +104,9 @@ def jump(m, x, y, vx, steer, hold, steer_from=0):
     top = R["RUN_MAX"] if abs(vx) > R["WALK_MAX"] + 0.01 else R["WALK_MAX"]
     vy = 0.0
     if hold is not None:
-        vy = -(R["JUMP_SPEED"] + R["JUMP_RUN_BONUS"] * abs(vx)) * HUMAN
+        vy = -(R["JUMP_SPEED"] + R["JUMP_RUN_BONUS"] * abs(vx)) * HUMAN * (R["HONEY_JUMP"] if m.sticky(x, y) else 1)
+    if m.sticky(x, y):
+        vx *= R["HONEY_WALK"]
     for t in range(300):
         move = steer if t >= steer_from else 0
         if move:
@@ -131,6 +143,8 @@ def jump(m, x, y, vx, steer, hold, steer_from=0):
             y = ny
         if m.deadly(x, y):
             return None
+        if m.wet(x, y) and t > 6:
+            return (x, y)                # into the water
         if hold is None and t > 1 and m.standing(x, y):
             return (x, y)
     return None
@@ -144,8 +158,18 @@ def runway(m, x, y, back, tiles):
     return True
 
 
-def reachable(rows, start):
-    m = Map(rows)
+def pools_of(meta):
+    """`pools: 40-62@13 ...`: columns 40 to 62, from row 13 down, hold water."""
+    out = []
+    for p in meta.get("pools", "").split():
+        cols, r = p.split("@")
+        a, b = cols.split("-")
+        out.append((int(a), int(b), int(r)))
+    return out
+
+
+def reachable(rows, start, pools=()):
+    m = Map(rows, pools)
     seen, cells = set(), set()
     queue = [start]
     tries = []
@@ -161,6 +185,16 @@ def reachable(rows, start):
             continue
         seen.add(key)
         cells.add((int(x // TILE), int((y - 1) // TILE)))
+        if m.wet(x, y):                  # swimming: any way, and out of the top with a jump
+            for dx, dy in ((8, 0), (-8, 0), (0, 8), (0, -8)):
+                if not m.blocked(x + dx, y + dy) and (m.wet(x + dx, y + dy) or m.standing(x + dx, y + dy)):
+                    queue.append((x + dx, y + dy))
+            if not m.wet(x, y - 32):
+                for steer in (-1, 1):
+                    land = jump(m, x, y, 0.0, steer, 60)
+                    if land:
+                        queue.append(land)
+            continue
         for d in (-1, 1):
             nx, hit = move_x(m, x, y, d * 8)
             if not hit and m.standing(nx, y) and not m.deadly(nx, y):
@@ -196,7 +230,7 @@ def check(path):
     meta, rows = read_level(path)
     s = find(rows, "S")
     start = (s[0] * TILE + TILE / 2, (s[1] + 1) * TILE)
-    cells = reachable(rows, start)
+    cells = reachable(rows, start, pools_of(meta))
     if meta.get("boss"):
         w = find(rows, "W")
         ok = any(abs(c - w[0]) <= 6 and r >= w[1] - 4 for c, r in cells)

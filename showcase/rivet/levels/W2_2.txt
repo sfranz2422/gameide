@@ -1,0 +1,44 @@
+room: W2_2
+title: The Tide Pools
+theme: coast
+time: 300
+music: music_coast
+pools: 14-23@13 29-40@13 47-62@13 73-80@13 85-98@13 111-130@13
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+# R  crate: a propeller (a gear if small)
+# < >  a belt, running left or right        h  honey
+# _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+# (water is the `pools:` line: columns a to b, from a row down)
+
+map:
+
+
+
+
+
+
+
+
+                                                                                                                                      H
+                                           M                                                           ?R?
+
+                                                                                 ####
+   S    *                  a                                       F  r          ####                  a    a                           k       b    G
+##############    oo    #####            ######       oo       ##########        ####              ############     X              ##########################
+##############          #####            ######       XX       ##########        ####          f   ############     X              ##########################
+##############          #####      f     ######       XX       ##########  ooo   ####   o   o   o  ############     X   f          ##########################
+#############################            ######   f        f   ##########        ####              ############             X  f   ##########################
+#############################    ooo     ######                ######################    f         ############             X      ##########################
+###############################################                ######################              ############        ooo  X      ##########################
+#############################################################################################################################################################
+#############################################################################################################################################################

@@ -17,6 +17,10 @@ The key (also at the top of each file):
   o  bolt             F  checkpoint        G  goal               S  start
   r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
   W  the boss         b  bush (decor)      *  flowers (decor)
+  R  crate: a propeller (a gear if small)
+  < >  a belt, running left or right        h  honey
+  _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+  (water is the `pools:` line: columns a to b, from a row down)
 """
 from pathlib import Path
 
@@ -30,6 +34,7 @@ class Level:
         self.W, self.H = width, height
         self.g = [[" "] * width for _ in range(height)]
         self.floor = height - 2          # the ground's top row
+        self.pools = []
         self.boss = None                 # "tower" or "clock" (BOSSES), for a level with a W
 
     def put(self, c, r, s):
@@ -79,7 +84,7 @@ class Level:
 
     def text(self):
         head = [f"room: {self.room}", f"title: {self.title}", f"theme: {self.theme}",
-                f"time: {self.time}", f"music: {self.music}"] + ([f"boss: {self.boss}"] if self.boss else []) + ["",
+                f"time: {self.time}", f"music: {self.music}"] + ([f"boss: {self.boss}"] if self.boss else []) + (["pools: " + " ".join(self.pools)] if self.pools else []) + ["",
                 "# key:"] + [f"# {line.strip()}" for line in KEY.splitlines()] + ["", "map:"]
         return "\n".join(head + ["".join(row).rstrip() for row in self.g]) + "\n"
 
@@ -498,14 +503,197 @@ def w1_clock():
     return L
 
 
+# ---------------------------------------------------------------- worlds 2 on: drawn in pieces
+
+class Strip(Level):
+    """A level drawn left to right, a piece at a time. `things` are "text@across^up" apart
+    by spaces: `across` from the piece's left, `up` in tiles above its ground (1, standing
+    on it, if left out). "_" in a text is an empty tile."""
+
+    def __init__(self, room, title, theme, music="music_meadow", deep=False, time=300):
+        super().__init__(room, title, theme, 420, 21 if deep else 15, time, music)
+        self.floor = 13
+        self.c = 0
+
+    def things(self, text, base):
+        for t in text.split():
+            what, where = t.rsplit("@", 1)
+            across, up = (where.split("^") + ["1"])[:2]
+            for i, ch in enumerate(what):
+                if ch != "_":
+                    self.g[base - int(up)][self.c + int(across) + i] = ch
+
+    def go(self, n, things="", high=0, top="#"):
+        """Ground (raised `high`), its top row of `top` (a belt, honey, ice)."""
+        base = self.floor - high
+        self.ground(self.c, self.c + n - 1, top=base)
+        if top != "#":
+            self.fill(self.c, self.c + n - 1, base, base, top)
+        self.things(things, base)
+        self.c += n
+        return self
+
+    def pit(self, n, things="", lava=False):
+        if lava:
+            self.fill(self.c, self.c + n - 1, self.floor + 1, self.H - 1, "~")
+        self.things(things, self.floor)
+        self.c += n
+        return self
+
+    def pool(self, n, things="", down=6):
+        """Water `down` deep (a deep level has room for 7), with a bed."""
+        self.ground(self.c, self.c + n - 1, top=self.floor + down)
+        self.pools.append(f"{self.c}-{self.c + n - 1}@{self.floor}")
+        self.things(things, self.floor + down)
+        self.c += n
+        return self
+
+    def cart(self, n, high=2, things=""):
+        """A drop with a cart running along a track over it."""
+        self.fill(self.c, self.c + n - 1, self.floor - high, self.floor - high, "_")
+        self.g[self.floor - high][self.c + 2] = "c"
+        self.things(things, self.floor)
+        self.c += n
+        return self
+
+    def roof(self, n, things="", gap=5):
+        """Ground with a ceiling `gap` tiles over it."""
+        self.fill(self.c, self.c + n - 1, 0, self.floor - gap - 1, "#")
+        return self.go(n, things)
+
+    def end(self):
+        self.go(16, "b@3 G@8")
+        return self.done()
+
+    def hall(self, boss):
+        self.boss = boss
+        self.fill(self.c + 2, self.c + 3, 2, self.floor - 4, "X")
+        self.fill(self.c + 40, self.c + 43, 2, self.floor - 1, "X")
+        self.go(44, "XX@11^4 W@28 XX@33^4")
+        return self.done()
+
+    def done(self):
+        self.W = self.c
+        self.g = [row[:self.c] for row in self.g]
+        return self
+
+
+def coast(n, title, **k):
+    return Strip(f"W2_{n}", title, "coast", "music_coast", **k)
+
+
+def train(n, title, **k):
+    return Strip(f"W3_{n}", title, "train", "music_train", **k)
+
+
+def hive(n, title, **k):
+    return Strip(f"W4_{n}", title, "hive", "music_hive", **k)
+
+
+def world2():
+    yield (coast("1", "Tin Shore", deep=True)
+           .go(20, "S@3 b@7 ooo@11^3 a@17").pit(3).go(14, "M@4^4 a@9", high=1).pool(14, "ooo@5^5 oo@8^3")
+           .go(16, "r@6 ?C?@8^4 *@3").pit(4, "ooo@0^4").go(8, "a@5", high=2).go(10, "F@4").pool(22, "f@7^4 ooo@9^2 f@16^3 L@19^1")
+           .go(18, "a@7 k@12 BPB@9^4").pit(3).go(12, "r@4 r@8", high=1).pit(5, "===@1^1 oo@2^3").end())
+    yield (coast("2", "The Tide Pools", deep=True)
+           .go(14, "S@3 *@8").pool(10, "oo@4^3", down=3).go(5, "a@3").pool(12, "f@6^3 ooo@4^1", down=5).go(6, "M@2^4")
+           .pool(16, "XX@7^5 XX@7^4 f@3^3 f@12^3 oo@7^6").go(10, "F@4 r@7").pool(8, "ooo@2^2", down=4).go(4, "", high=2)
+           .pool(14, "f@4^2 f@10^5 o@3^4 o@7^4 o@11^4").go(12, "a@4 a@9 ?R?@4^4").pool(20, "X@5^6 X@5^5 X@5^4 f@9^4 X@13^1 X@13^2 X@13^3 f@16^3 ooo@8^1")
+           .go(10, "k@5 H@3^5").end())
+    yield (coast("3", "Under the Pier", deep=True)
+           .go(12, "S@3").roof(16, "r@6 a@12 ooo@6^3").pool(18, "f@5^4 ooo@8^2 f@13^5").roof(14, "BCB@5^4 k@9")
+           .pit(4, "==@1^1").roof(10, "x@5 M@3^4").go(8, "F@3").pool(26, "X@6^6 X@6^5 X@6^4 X@6^3 f@10^2 X@14^1 X@14^2 X@14^3 f@18^5 ooo@20^2")
+           .roof(18, "a@6 x@11 ?@8^4 P@9^4").pit(5, "==@0^2 ==@3^1").roof(12, "r@4 r@6 r@8").end())
+    t = (coast("T", "Barnacle Keep", deep=True))
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(12, "S@3 M@8^4").pool(14, "f@5^4 f@10^3").roof(12, "x@6").pit(4, "==@1^1", lava=True).go(10, "a@5 XX@4^4")
+           .pool(18, "X@6^6 X@6^5 X@6^4 f@9^3 f@14^4 oo@10^1").go(10, "F@3 ?L?@5^4").pit(5, "==@0^1 ==@3^2", lava=True).go(8, "x@4")
+           .hall("barnacle"))
+    yield (coast("4", "Rope Walk")
+           .go(14, "S@3 b@6").pit(16, "===@1^2 ====@6^4 ooo@6^5 ===@12^2").go(6, "a@3").pit(14, "===@1^3 d@6^6 ====@5^5 ===@11^3")
+           .go(10, "M@3^4 F@6").pit(20, "===@1^2 ===@6^4 oo@6^5 ===@11^6 ooo@11^7 ===@16^3").go(8, "k@5", high=2)
+           .pit(13, "====@1^3 a@3^4 ===@8^5").go(8, "x@5").pit(11, "==@1^2 ==@5^3 ==@8^2 oo@5^5").go(8, "r@4").end())
+    yield (coast("5", "The Sunken Yard", deep=True)
+           .go(10, "S@3").pool(34, "X@7^1 X@7^2 X@7^3 f@11^4 XXXX@13^5 ooo@14^6 f@18^2 X@22^6 X@22^5 X@22^4 X@22^3 f@27^3 ooo@29^1")
+           .go(8, "M@3^4 F@5").pool(36, "f@5^2 f@10^5 XXXXX@8^3 ooo@9^2 X@17^1 X@17^2 X@17^3 X@17^4 f@21^5 f@26^2 X@29^6 X@29^5 X@29^4 L@32^1")
+           .go(8, "a@5").pool(18, "f@4^3 f@9^4 f@14^3 ooooo@7^2").go(8, "r@4").end())
+    yield (coast("6", "Storm Wall", deep=True)
+           .go(14, "S@3 a@10").go(8, "x@4", high=2).go(8, "a@4 ?M?@2^4", high=4).pit(5, "oo@1^7").go(6, "", high=3).pool(12, "f@6^4")
+           .go(10, "k@5 F@8").go(5, "", high=2).go(5, "", high=4).go(10, "a@3 a@7 BPB@3^4", high=5).pit(6, "===@1^5 ooo@1^7").go(8, "d@4^4", high=3)
+           .pool(16, "f@4^3 f@11^5 ooo@6^2").go(12, "x@5 x@8").pit(5, "===@1^1").go(8, "a@5", high=2).end())
+    t = (coast("C", "The Dark Lighthouse", deep=True))
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(12, "S@3 M@8^4").go(6, "x@3", high=2).pit(5, "==@0^3 ==@3^3", lava=True).pool(20, "f@5^4 f@10^2 f@15^5 X@8^6 X@8^5 X@8^4")
+           .go(8, "a@5").pit(6, "==@1^2 d@3^5", lava=True).roof(12, "x@4 x@8").go(8, "F@3 ?R?@4^4").pool(14, "f@4^4 f@9^3")
+           .pit(5, "==@1^1", lava=True).go(10, "a@4 x@7").hall("keeper"))
+
+
+def world3():
+    yield (train("1", "Whistle Halt")
+           .go(18, "S@3 b@8 ooo@11^3 s@15").cart(14, 2, "ooo@5^5").go(14, "M@4^4 s@9").pit(4, "ooo@0^4").go(12, "r@5 ?C?@5^4")
+           .cart(18, 3, "oo@5^6 oo@11^6").go(10, "F@4", high=2).go(12, "s@7 k@10").cart(14, 2, "d@7^6").go(14, "r@4 r@6 BPB@6^4").end())
+    yield (train("2", "The Cart Line")
+           .go(14, "S@3").cart(22, 2, "ooo@5^5 ooo@12^5").go(5, "M@2^4").cart(22, 4, "d@8^8 oo@14^7").go(6, "s@4", high=2).cart(18, 3, "ooo@8^6")
+           .go(9, "F@3 x@6").cart(26, 2, "X@9^5 X@9^6 X@17^5 X@17^6 oo@12^5").go(6, "L@2^4").cart(20, 4, "d@6^8 d@14^8").go(10, "s@5").end())
+    yield (train("3", "Tunnel Nine")
+           .go(12, "S@3").roof(18, "s@8 ooo@10^3 x@14").roof(12, "BCB@4^4 r@8").cart(12, 1, "oo@5^4").roof(16, "s@6 s@12 M@4^4")
+           .pit(4, "==@1^1").roof(12, "x@4 k@8").go(8, "F@4").roof(20, "r@4 s@10 x@15 ?P?@8^4").cart(16, 2, "oo@6^5 oo@10^5").roof(14, "s@5 x@10 H@7^4").end())
+    t = train("T", "The Engine Shed")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(12, "S@3 M@8^4").roof(14, "s@8").cart(14, 2, "d@7^6").go(8, "x@4").pit(5, "==@1^1", lava=True).roof(12, "s@4 s@9")
+           .go(8, "F@3").cart(16, 3, "X@8^7").go(10, "x@3 x@7 ?L?@4^4").hall("boiler"))
+    yield (train("4", "Trestle Heights")
+           .go(12, "S@3 *@6").pit(12, "===@1^2 ===@6^4 oo@6^5").go(5, "s@3", high=3).cart(16, 5, "ooo@6^8").go(6, "", high=4).pit(10, "===@2^5 ooo@2^6 ==@7^3")
+           .go(10, "M@3^4 F@6 r@8").cart(18, 4, "d@9^8").go(5, "x@3", high=3).pit(11, "==@1^4 ==@5^5 oo@5^6 ==@9^3").go(8, "s@5").cart(14, 2).go(8, "k@4").end())
+    yield (train("5", "Snowplough Pass")
+           .go(16, "S@3 r@11", top="I").pit(3).go(14, "s@8 ?M?@4^4", top="I").cart(14, 2, "ooo@5^5").go(6, "", high=2, top="I").go(16, "x@5 s@11", top="I")
+           .pit(4, "oo@1^4").go(10, "F@4", top="I").go(5, "", high=2, top="I").go(5, "", high=4, top="I").cart(16, 4, "d@8^8").go(14, "s@6 k@10 BPB@5^4", top="I")
+           .pit(4).go(14, "r@5 r@8 x@11", top="I").end())
+    yield (train("6", "The Long Drop")
+           .go(10, "S@3").cart(16, 4, "oo@6^7").pit(2).go(4, "", high=3).cart(16, 5, "d@8^9").go(6, "M@3^4", high=4).cart(20, 2, "ooo@8^5 d@14^5")
+           .go(8, "F@3 s@6").pit(9, "===@1^3 ===@5^5").go(5, "x@3", high=4).cart(22, 4, "X@8^8 X@15^8 oo@11^7").go(6, "s@4", high=2).pit(8, "==@1^3 ==@5^2").go(8, "r@4").end())
+    t = train("C", "The Runaway Express")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(10, "S@3 M@7^4").cart(16, 2, "d@8^6").go(5, "x@3").cart(18, 3, "d@5^7 d@13^7").go(8, "s@5").pit(5, "==@1^2", lava=True)
+           .roof(14, "s@5 s@10").go(8, "F@3 ?R?@4^4").cart(20, 2, "X@9^6 oo@11^5").go(8, "x@3 x@6").hall("driver"))
+
+
+def world4():
+    yield (hive("1", "Comb Street")
+           .go(16, "S@3 b@7 ooo@10^3").go(12, "d@6^4", top=">").pit(3).go(10, "r@5 M@3^4").go(10, "oo@4^3", top="h").go(8, "k@5").pit(4, "ooo@0^4")
+           .go(14, "r@7", top="<").go(10, "F@4 ?C?@6^4").go(12, "d@4^4 d@9^5", top="h").go(6, "", high=2).pit(5, "===@1^3").go(12, "r@6 x@9", top=">").end())
+    yield (hive("2", "The Belt Hall")
+           .go(12, "S@3").go(14, "X@7^1 r@11", top=">").go(5, "").go(16, "X@6^1 X@11^1 X@11^2", top="<").pit(4).go(12, "x@8 M@4^4", top=">").pit(3).go(12, "ooo@5^4", top="<")
+           .go(8, "F@3").go(18, "x@6 r@12 X@15^1 X@15^2", top="<").pit(4, "oo@1^4").go(14, "d@5^4 d@10^4", top=">").pit(3).go(10, "k@6", top="<").go(8, "BPB@3^4").end())
+    yield (hive("3", "Honey Works")
+           .go(12, "S@3").go(10, "ooo@4^3", top="h").pit(2).go(8, "d@4^4", top="h").go(6, "M@3^4").roof(16, "x@8 oo@4^3").go(10, "r@6", top="h").pit(3, "==@0^1")
+           .go(8, "F@4").go(14, "d@4^5 d@10^4 X@7^1", top="h").go(8, "k@4 ?C?@3^4").pit(5, "===@1^1").go(12, "x@5 x@8", top="h").go(6, "", high=2).go(10, "d@5^4").end())
+    t = hive("T", "The Smoke Room")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(12, "S@3 M@8^4").go(12, "x@8", top="<").pit(4, "==@1^1", lava=True).go(10, "d@5^4", top="h").pit(4, lava=True).go(12, "x@5 x@8", top=">")
+           .go(8, "F@3 ?L?@4^4").pit(6, "==@0^2 ==@4^2", lava=True).go(12, "d@6^4 X@8^1", top="<").hall("drone"))
+    yield (hive("4", "Night Shift")
+           .go(14, "S@3 s@11").go(10, "s@6", top=">").pit(4, "ooo@0^4").go(8, "d@4^5", high=2).go(10, "M@3^4 x@7").cart(14, 2, "d@7^6").go(10, "s@5", top="<")
+           .go(8, "F@3").go(6, "", high=2).go(6, "d@3^4", high=4).pit(6, "===@1^4 oo@1^6").go(12, "s@5 s@9 BPB@4^4").go(12, "x@6", top="h").pit(3).go(8, "r@4").end())
+    yield (hive("5", "Wax Galleries")
+           .go(12, "S@3").pit(10, "==@1^2 ===@5^4 oo@5^5").go(6, "d@3^4", high=3).go(8, "", high=3, top="h").pit(9, "===@1^4 d@5^7 ==@6^3").go(8, "M@3^4 F@5").roof(16, "k@5 x@10 oo@7^3")
+           .pit(12, "==@1^2 ==@5^3 ==@9^2 d@6^6").go(10, "x@6", top="<").go(6, "", high=2).pit(9, "==@1^3 ===@5^5 ooo@5^6").go(10, "d@5^4", high=2, top="h").go(8, "r@4 L@3^4").end())
+    yield (hive("6", "The Great Hopper")
+           .go(12, "S@3").go(16, "X@5^1 x@8 X@12^1 X@12^2", top="<").pit(4).go(10, "d@5^4 ?R?@4^4").cart(18, 3, "d@9^7 oo@6^6").go(8, "F@3", top="h").pit(4, "==@1^1")
+           .go(14, "s@5 x@10", top=">").pit(4).go(12, "d@3^4 d@8^5", top="<").go(6, "", high=2).go(6, "x@3", high=4).pit(8, "==@1^4 ==@5^3").go(12, "k@4 s@9 ?P?@4^4").pit(4, "ooo@0^4").go(8, "x@4", top="h").end())
+    t = hive("C", "The Brass Queen's Hall")
+    t.theme, t.music = "tower", "music_tower"
+    yield (t.go(10, "S@3 M@7^4").go(12, "d@6^4 x@9", top=">").pit(5, "==@1^2", lava=True).go(8, "x@4", top="h").cart(16, 2, "d@8^6").go(8, "s@5").pit(6, "==@0^1 ==@4^2", lava=True)
+           .go(14, "d@4^4 d@10^4 X@7^1", top="<").go(8, "F@3 ?R?@4^4").go(10, "x@5", top="h").pit(4, "==@1^1", lava=True).go(8, "x@5").hall("queen"))
+
+
 LEVELS = [w1_1, w1_2, w1_3, w1_4, w1_tower, w1_5, w1_6, w1_clock]
 
 
 def main():
     out = HERE / "levels"
     out.mkdir(exist_ok=True)
-    for make in LEVELS:
-        L = make()
+    for L in [make() for make in LEVELS] + [*world2(), *world3(), *world4()]:
         (out / f"{L.room}.txt").write_text(L.text())
         print(f"  {L.room}  {L.W} × {L.H}  {L.title}")
 

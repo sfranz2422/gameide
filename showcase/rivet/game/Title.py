@@ -3,6 +3,8 @@
 # The title: Continue (when there's a game saved) or a New game. The best score is on show.
 
 # === create
+if touring():
+    set_tour(False)          # back on the title, the real game is back
 self.has_save = save_get("game") is not None
 self.choice = 0
 self.options = (["Continue", "New game"] if self.has_save else ["Start"])

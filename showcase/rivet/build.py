@@ -252,7 +252,8 @@ def rivet_sprites(P):
         cx, foot = frame.width // 2, frame.height
         return (cx - w // 2, foot - h, cx + w // 2, foot)
 
-    for form, tall, body in (("small", False, BRASS), ("big", True, BRASS), ("spark", True, EMBER)):
+    for form, tall, body in (("small", False, BRASS), ("big", True, BRASS), ("spark", True, EMBER),
+                             ("prop", True, (C("8ab0ff"), C("4a78d8"), C("28488a")))):
         for anim, n in RIVET_ANIMS.items():
             if anim == "crouch" and not tall:
                 continue
@@ -356,6 +357,75 @@ def nut(step):
     pts = [(4 + 3.5 * math.cos(math.radians(a + step * 15)), 4 + 3.5 * math.sin(math.radians(a + step * 15))) for a in range(0, 360, 60)]
     p.d.polygon(pts, fill=METAL[1], outline=OUT)
     p.rect(3, 3, 4, 4, OUT)
+    return p.im
+
+
+def crab(step):
+    p = Pix(20, 14)
+    p.ellipse(3, 3, 16, 11, CRIMSON[1])
+    p.d.arc((4, 4, 15, 10), 200, 320, fill=CRIMSON[0])
+    p.box(0, 1 + step, 4, 5 + step, CRIMSON), p.box(15, 2 - step, 19, 6 - step, CRIMSON)
+    p.px(7, 5, C("ffffff")), p.px(12, 5, C("ffffff"))
+    for x in (4 + step, 9, 14 - step):
+        p.rect(x, 11, x + 1, 13, OUT)
+    return p.im
+
+
+def fish(step):
+    p = Pix(18, 12)
+    p.ellipse(0, 1, 12, 10, TEAL[1])
+    p.d.polygon([(11, 5), (17, 1 + step), (17, 10 - step)], fill=TEAL[2], outline=OUT)
+    p.rect(2, 3, 4, 5, C("ffd24a"))
+    p.rect(6, 4, 8, 5, TEAL[0])
+    return p.im
+
+
+def soldier(step):
+    p = Pix(16, 22)
+    p.box(4, 0, 11, 5, (C("5a6ae0"), C("3a48b8"), C("222c78")))
+    p.rect(4, 6, 11, 9, C("f0c898")), p.px(5, 7, OUT), p.px(6, 8, OUT)
+    p.box(3, 10, 12, 16, CRIMSON)
+    p.rect(13, 11, 15, 12, BRASS[1]), p.rect(14, 10, 15, 13, BRASS[2])      # the key in its back
+    p.rect(0, 11, 3, 12, METAL[1])
+    a, b = [(5, 9), (4, 10)][step]
+    p.rect(a, 17, a + 1, 21, OUT), p.rect(b, 17, b + 1, 21, OUT)
+    return p.im
+
+
+def drone(step):
+    p = Pix(20, 16)
+    p.ellipse(3, 5, 16, 14, C("ffc23a"))
+    for x in (7, 11):
+        p.rect(x, 6, x + 1, 13, OUT)
+    p.rect(4, 8, 5, 9, RED)
+    p.d.ellipse((8, 0 + step * 3, 18, 4 + step * 3), fill=(230, 244, 255, 200), outline=OUT)
+    p.rect(17, 9, 19, 9, OUT)
+    return p.im
+
+
+def cart_picture():
+    p = Pix(48, 16)
+    p.box(0, 0, 47, 10, BRASS)
+    for x in range(4, 46, 8):
+        p.px(x, 5, BRASS[2])
+    for x in (8, 34):
+        p.ellipse(x, 8, x + 7, 15, METAL[1])
+    return p.im
+
+
+def prop_item():
+    p = Pix(16, 16)
+    p.rect(1, 4, 14, 5, METAL[1]), p.rect(1, 4, 14, 4, METAL[0])
+    p.rect(7, 2, 8, 8, OUT)
+    p.box(4, 8, 11, 14, (C("8ab0ff"), C("4a78d8"), C("28488a")))
+    return p.im
+
+
+def shop_marker(done):
+    p = Pix(18, 18)
+    p.box(2, 7, 15, 17, (C("7aa07a"), C("4a7a4a"), C("2a4a2a")) if done else (C("e0b070"), C("b88040"), C("805020")))
+    p.d.polygon([(0, 8), (9, 1), (17, 8)], fill=METAL[1], outline=OUT)
+    p.rect(7, 11, 10, 17, OUT)
     return p.im
 
 
@@ -551,6 +621,7 @@ def _tile_index():
         ["g_bl", "g_b", "g_br", "i_bl", "i_b", "i_br", "pipe_tl", "pipe_tr"],
         ["pipe_l", "pipe_r", "bush_l", "bush_m", "bush_r", "flowers", "lava_top", "lava"],
         ["g_ct", "g_cm", "g_cb", "i_ct", "i_cm", "i_cb", "g_one", "i_one"],
+        ["belt_l", "belt_r", "honey", "water_top", "water", "track", "spare1", "spare2"],
     ]
     for r, row in enumerate(names):
         for c, n in enumerate(row):
@@ -558,6 +629,7 @@ def _tile_index():
 
 
 _tile_index()
+assert T["belt_r"] == GAME["BELT_RIGHT"]
 
 THEMES = {
     "meadow": {"sky": "#8fd3ff", "grass": ("#8be05a", "#4fae3a", "#2a7a2a"), "dirt": ("#d8a060", "#b07a40", "#7a4e26"),
@@ -566,6 +638,12 @@ THEMES = {
              "ice": False, "bg": ["bg_cave"]},
     "ice": {"sky": "#b8e4ff", "grass": ("#f4ffff", "#c8ecff", "#86b8dc"), "dirt": ("#9fc8e8", "#78a6cc", "#4e7aa4"),
             "ice": True, "bg": ["bg_ice"]},
+    "coast": {"sky": "#9fdcf0", "grass": ("#fff0c0", "#e8cf8a", "#b89a5a"), "dirt": ("#c8a070", "#a88050", "#785834"),
+              "ice": False, "bg": ["bg_coast"]},
+    "train": {"sky": "#f0c8a0", "grass": ("#d8e8a0", "#9ab86a", "#64803e"), "dirt": ("#a08a80", "#80685e", "#54423c"),
+              "ice": False, "bg": ["bg_train"]},
+    "hive": {"sky": "#3a2410", "grass": ("#ffe08a", "#e0a030", "#a06a14"), "dirt": ("#b07828", "#8a5818", "#5a360c"),
+             "ice": False, "bg": ["bg_hive"]},
     "tower": {"sky": "#241c2a", "grass": ("#9a96a8", "#706c80", "#4a465a"), "dirt": ("#6a6478", "#555064", "#3a3648"),
               "ice": False, "bg": ["bg_tower"]},
 }
@@ -611,7 +689,7 @@ def ground_piece(top, bottom, left, right, grass, dirt, seed, ice=False):
 
 def tileset_image(theme):
     th = THEMES[theme]
-    im = Image.new("RGBA", (TILE_COLS * 16, 5 * 16), (0, 0, 0, 0))
+    im = Image.new("RGBA", (TILE_COLS * 16, 6 * 16), (0, 0, 0, 0))
 
     def put(name, piece):
         n = T[name]
@@ -687,6 +765,33 @@ def tileset_image(theme):
             for x in range(0, 16, 4):
                 p.rect(x, 2, x + 2, 4, lava[0])
         put(name, p.im)
+    for name, way in (("belt_l", -1), ("belt_r", 1)):
+        p = Pix(16, 16)
+        p.box(0, 0, 15, 15, METAL)
+        p.rect(0, 0, 15, 5, C("2a2e3a"))
+        for x in (2, 10):
+            for k in range(3):
+                p.px(x + (k if way > 0 else 2 - k), 1 + k, C("ffd24a")), p.px(x + (k if way > 0 else 2 - k), 5 - k, C("ffd24a"))
+        p.ellipse(4, 8, 11, 15, METAL[2])
+        put(name, p.im)
+    p = Pix(16, 16)
+    p.rect(0, 0, 15, 15, C("8a5818"))
+    p.rect(0, 0, 15, 5, C("ffc23a"))
+    for x, n in ((2, 4), (7, 8), (12, 5)):
+        p.rect(x, 5, x + 2, 5 + n, C("ffc23a")), p.px(x, 4, C("fff0b0"))
+    put("honey", p.im)
+    for name in ("water_top", "water"):
+        p = Pix(16, 16)
+        p.rect(0, 0, 15, 15, (60, 130, 210, 120))
+        if name == "water_top":
+            p.rect(0, 0, 15, 1, (220, 244, 255, 200))
+            p.rect(3, 2, 8, 2, (220, 244, 255, 140))
+        put(name, p.im)
+    p = Pix(16, 16)
+    p.rect(0, 1, 15, 2, OUT), p.rect(0, 1, 15, 1, METAL[1])
+    for x in (2, 10):
+        p.rect(x, 3, x + 2, 5, C("6a4426"))
+    put("track", p.im)
     return im
 
 
@@ -705,7 +810,7 @@ def tileset_picture(theme):
 
 
 def solid_tiles():
-    names = [n for n in T if n[:2] in ("g_", "i_") or n in ("metal", "pipe_tl", "pipe_tr", "pipe_l", "pipe_r")]
+    names = [n for n in T if n[:2] in ("g_", "i_") or n in ("metal", "belt_l", "belt_r", "honey", "pipe_tl", "pipe_tr", "pipe_l", "pipe_r")]
     return sorted(T[n] for n in names)
 
 
@@ -752,6 +857,38 @@ def backdrop(name):
         im = hills(w, h, 140, (C("f4fbff"), C("d4ecfa"), C("b4d4ec")), 5)
         im.alpha_composite(hills(w, h, 185, (C("e4f6ff"), C("b4dcf4"), C("8cbce0")), 11))
         return im
+    if name == "bg_coast":
+        im = Image.new("RGBA", (w, h), C("9fdcf0"))
+        d = ImageDraw.Draw(im)
+        # the sea is only a far strip: below it, mist, so a drop never looks like water to swim in
+        d.rectangle((0, 84, w, 100), fill=C("5aa8d8"))
+        d.rectangle((0, 101, w, h), fill=C("d8e6dc"))
+        for y in range(86, 100, 5):
+            for x in range((y * 7) % 23, w, 31):
+                d.line((x, y, x + 9, y), fill=C("8ccbea"))
+        d.rectangle((270, 40, 288, 101), fill=C("e8e8f0"))
+        d.rectangle((270, 52, 288, 64), fill=C("d8786a")), d.rectangle((270, 78, 288, 90), fill=C("d8786a"))
+        d.rectangle((266, 28, 292, 40), fill=C("f4d878"))
+        return im
+    if name == "bg_train":
+        im = Image.new("RGBA", (w, h), C("f4d8b8"))
+        d = ImageDraw.Draw(im)
+        for x, top, c in ((-40, 60, "c8a898"), (110, 40, "bc9a8c"), (250, 70, "c8a898")):
+            d.polygon([(x, 190), (x + 90, top), (x + 190, 190)], fill=C(c))
+            d.polygon([(x + 72, top + 26), (x + 90, top), (x + 110, top + 26)], fill=C("fff4ea"))
+        d.rectangle((0, 168, w, 172), fill=C("94746a"))
+        for x in range(0, w, 16):
+            d.line((x, 172, x + 8, h), fill=C("a88a80"))
+        return im
+    if name == "bg_hive":
+        im = Image.new("RGBA", (w, h), C("4a3014"))
+        d = ImageDraw.Draw(im)
+        for r_ in range(9):
+            for c_ in range(15):
+                cx, cy = c_ * 28 + (14 if r_ % 2 else 0), r_ * 26
+                pts = [(cx + 13 * math.sin(math.radians(a)), cy + 13 * math.cos(math.radians(a))) for a in range(0, 360, 60)]
+                d.polygon(pts, fill=C("5a3c1a") if (r_ * 3 + c_) % 4 else C("6e4a1c"), outline=C("3a2410"))
+        return im
     if name == "bg_cave":
         im = Image.new("RGBA", (w, h), C("2a2030"))
         d = ImageDraw.Draw(im)
@@ -784,16 +921,17 @@ def map_picture(w_index):
     MW, MH = VIEW_W // 2, VIEW_H // 2
     things = []
     world = GAME["WORLDS"][w_index]
-    im = Image.new("RGBA", (MW, MH), C("7cc860"))
+    land, speck, river = (("7cc860", "6ab450", "5ab0e8"), ("ecd8a0", "dcc488", "4a9ad8"), ("b8a088", "a08870", "e8f0f4"), ("d89a30", "c08420", "7a4a10"))[w_index]
+    im = Image.new("RGBA", (MW, MH), C(land))
     d = ImageDraw.Draw(im)
     r = random.Random(20 + w_index)
     for _ in range(400):
         x, y = r.randint(0, MW - 1), r.randint(0, MH - 1)
-        d.point((x, y), fill=C("6ab450"))
+        d.point((x, y), fill=C(speck))
     # a river across
     for x in range(0, MW):
         y = int(40 + 10 * math.sin(x / 30))
-        d.rectangle((x, y, x, y + 10), fill=C("5ab0e8"))
+        d.rectangle((x, y, x, y + 10), fill=C(river))
         if x % 9 == 0:
             d.point((x, y + 3), fill=C("ffffff"))
     xy = {k: (c * 16 + 8, r_ * 16 + 8) for k, c, r_, _, _ in world["nodes"]}
@@ -870,6 +1008,7 @@ def make_sounds(P):
     P.sound("tick", tone(0.03, 1500, 1500, "square", 0.12))
     P.sound("hurry", join(*[tone(0.08, f, f, "square", 0.17) for f in (880, 0.1, 880, 0.1, 1175)]))
     P.sound("enter", join(*[tone(0.05, f, f, "square", 0.15) for f in (392, 523, 659)]))
+    P.sound("swim", lowpass(tone(0.12, 500, 250, "sine", 0.3), 0.5, 0.2))
     P.sound("boing", tone(0.2, 200, 600, "tri", 0.3))
     P.sound("bossdown", join(lowpass(tone(0.5, 0, 0, "noise", 0.6, seed=12), 0.5, 0.02), tone(0.4, 300, 60, "square", 0.2)))
 
@@ -882,6 +1021,12 @@ def make_sounds(P):
     P.sound("music_cave", loop(cave * 2, [40, 40, 40, 40, 43, 43, 45, 45, 40, 40, 38, 38, 40, 40, 40, 40], 112), volume=0.5)
     ice = [79, 0, 76, 0, 72, 0, 76, 79, 84, 0, 79, 0, 76, 0, 0, 0, 77, 0, 74, 0, 71, 0, 74, 77, 79, 0, 76, 0, 72, 0, 0, 0]
     P.sound("music_ice", loop(ice * 2, [48, 0, 55, 0, 52, 0, 55, 0, 50, 0, 55, 0, 53, 0, 55, 0], 120), volume=0.5)
+    coast = [67, 0, 71, 74, 76, 0, 74, 0, 71, 0, 69, 67, 69, 0, 0, 0, 72, 0, 71, 69, 67, 0, 64, 0, 66, 0, 69, 0, 67, 0, 0, 0]
+    P.sound("music_coast", loop(coast * 2, [43, 50, 47, 50, 48, 55, 50, 54], 116), volume=0.5)
+    trainy = [64, 64, 67, 64, 69, 64, 67, 64, 62, 62, 66, 62, 69, 62, 66, 62, 64, 64, 67, 71, 74, 71, 67, 64, 62, 66, 69, 66, 64, 0, 64, 0]
+    P.sound("music_train", loop(trainy * 2, [40, 47, 40, 47, 38, 45, 38, 45], 150), volume=0.5)
+    hivey = [65, 66, 65, 0, 68, 69, 68, 0, 70, 68, 65, 63, 65, 0, 0, 0, 72, 70, 68, 0, 70, 68, 65, 0, 63, 65, 68, 63, 65, 0, 0, 0]
+    P.sound("music_hive", loop(hivey * 2, [41, 41, 48, 41, 44, 44, 39, 46], 136), volume=0.5)
     tower = [57, 60, 63, 60, 57, 60, 63, 66, 57, 60, 63, 60, 56, 59, 62, 65]
     P.sound("music_tower", loop(tower * 4, [33, 33, 33, 33, 32, 32, 32, 32], 140), volume=0.5)
     boss = [69, 69, 72, 69, 74, 69, 72, 69, 68, 68, 71, 68, 74, 68, 71, 68]
@@ -902,6 +1047,7 @@ OBJECTS = {
     "H": ("Hidden", 'self.holds = "life"'), "B": ("Brick", ""), "C": ("Brick", 'self.holds = "bolts"'),
     "P": ("Brick", 'self.holds = "power"'), "o": ("Bolt", ""), "F": ("Checkpoint", ""), "G": ("Goal", ""),
     "S": ("Player", ""), "r": ("Rustbug", ""), "k": ("Shellbot", ""), "q": ("Shellbot", "self.careful = True"),
+    "R": ("Crate", 'self.holds = "prop"'), "a": ("Crab", ""), "f": ("Fish", ""), "s": ("Soldier", ""), "d": ("Drone", ""),
     "j": ("Hopper", ""), "x": ("Spikeball", ""), "W": ("Gremlin", ""),
 }
 
@@ -911,7 +1057,12 @@ def level_room(P, path, tilesets):
     H, W = len(rows), len(rows[0])
     at = lambda c, r: rows[r][c] if 0 <= r < H and 0 <= c < W else ("#" if r >= H else " ")
     theme = THEMES[meta["theme"]]
-    ground, ice, ledges, lava, back = {}, {}, {}, {}, {}
+    ground, ice, ledges, lava, back, water, belt, honey = {}, {}, {}, {}, {}, {}, {}, {}
+    for c0, c1, r0 in _routes.pools_of(meta):
+        for r in range(r0, H):
+            for c in range(c0, c1 + 1):
+                if at(c, r) not in _routes.SOLID:
+                    water[f"{c},{r}"] = T["water_top" if r == r0 else "water"]
     instances = []
 
     def place(name, x, y, code=""):
@@ -923,7 +1074,7 @@ def level_room(P, path, tilesets):
             ch = at(c, r)
             key = f"{c},{r}"
             if ch in "#I":
-                same = lambda cc, rr: at(cc, rr) in "#IX" if ch == "#" else at(cc, rr) in "#IX"
+                same = lambda cc, rr: at(cc, rr) in "#IX<>h" if ch == "#" else at(cc, rr) in "#IX<>h"
                 up, down = not same(c, r - 1), not same(c, r + 1) and r + 1 < H
                 left, right = not same(c - 1, r), not same(c + 1, r)
                 pre = "i" if ch == "I" else "g"
@@ -935,6 +1086,12 @@ def level_room(P, path, tilesets):
                             ("bl" if left else "br" if right else "b") if down else \
                             ("l" if left else "r" if right else "m")
                 (ice if ch == "I" else ground)[key] = T[f"{pre}_{piece}"]
+            elif ch in "<>":
+                belt[key] = T["belt_r" if ch == ">" else "belt_l"]
+            elif ch == "h":
+                honey[key] = T["honey"]
+            elif ch in "_c":
+                back[key] = T["track"]
             elif ch == "X":
                 ground[key] = T["metal"]
             elif ch == "[":
@@ -956,6 +1113,14 @@ def level_room(P, path, tilesets):
             elif ch == "*":
                 back[key] = T["flowers"]
             x, y = c * TILE + TILE // 2, (r + 1) * TILE
+            if ch == "c":                  # a cart, on its track from end to end
+                a = b = c
+                while at(a - 1, r) in "_c":
+                    a -= 1
+                while at(b + 1, r) in "_c":
+                    b += 1
+                half = GAME["CART_W"] // 2
+                place("Cart", x, y, f"self.left = {a * TILE + half}\nself.right = {(b + 1) * TILE - half}")
             if ch in OBJECTS:
                 name, code = OBJECTS[ch]
                 if ch == "W":
@@ -974,6 +1139,9 @@ def level_room(P, path, tilesets):
         tiles("Lava", -30, lava),
         tiles("Ground", 100, ground),
         tiles("Ice", 100, ice),
+        tiles("Belt", 100, belt),
+        tiles("Honey", 100, honey),
+        tiles("Water", -20, water),
         tiles("Ledges", 110, ledges),
         tiles("Back", 300, back),
     ]
@@ -1005,13 +1173,28 @@ def source_print():
     return h.hexdigest()
 
 
+def check_changed(levels):
+    """The route check, for the levels that (or whose physics) changed since the last build."""
+    import hashlib
+    kept = HERE / "out" / "routes.json"
+    known = json.loads(kept.read_text()) if kept.exists() else {}
+    base = (HERE / "check_routes.py").read_bytes() + (HERE / "game" / "_1rules.py").read_bytes()
+    prints = {p.name: hashlib.sha256(base + p.read_bytes()).hexdigest() for p in levels}
+    changed = [p for p in levels if known.get(p.name) != prints[p.name]]
+    bad = _routes.main(changed) if changed else []
+    if not bad:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps(prints, indent=1))
+    return bad
+
+
 def build(out, check=True):
     levels = sorted((HERE / "levels").glob("*.txt"))
     if check:
-        bad = _routes.main(levels)
+        bad = check_changed(levels)
         if bad:
             sys.exit("The build stops: a level can't be finished.\n  " + "\n  ".join(bad))
-    rooms_wanted = {n[4] for w in GAME["WORLDS"] for n in w["nodes"] if n[4]}
+    rooms_wanted = {n[4] for w in GAME["WORLDS"] for n in w["nodes"] if n[4] and n[3] != "shop"}
     have_rooms = {_routes.read_level(p)[0]["room"] for p in levels}
     assert rooms_wanted <= have_rooms, f"the map names rooms with no level: {sorted(rooms_wanted - have_rooms)}"
 
@@ -1049,6 +1232,13 @@ def build(out, check=True):
     anim("goal_key", 4, lambda: [goal_key(i) for i in range(4)], middle=True)
     anim("mainspring", 4, mainspring_frames, box=(28, 30))
     anim("rivet_map", 2, rivet_map_frames)
+    anim("crab", 2, lambda: [crab(i) for i in range(2)], fps=6, box=foe("Crab"))
+    anim("fish", 2, lambda: [fish(i) for i in range(2)], fps=5, box=foe("Fish"))
+    anim("soldier", 2, lambda: [soldier(i) for i in range(2)], fps=6, box=foe("Soldier"))
+    anim("drone", 2, lambda: [drone(i) for i in range(2)], fps=10, box=foe("Drone"))
+    anim("cart", 1, lambda: [cart_picture()], box=(GAME["CART_W"], 32))
+    anim("item_prop", 1, lambda: [prop_item()], box=(24, 28))
+    anim("map_shop", 2, lambda: [shop_marker(i) for i in range(2)], middle=True)
     anim("map_nodes", 7, map_node_frames, middle=True)
     for i in range(len(GAME["WORLDS"])):
         P.sprite(f"map_w{i + 1}", [art(f"map_w{i + 1}") if have(f"map_w{i + 1}") else map_picture(i)], (0, 0))
@@ -1098,6 +1288,7 @@ def build(out, check=True):
     screen("Title", "Title")      # the game starts in the first room
     screen("Map", "Map")
     screen("Ending", "Ending")
+    screen("Workshop", "Workshop")
     order = [n[4] for w in GAME["WORLDS"] for n in w["nodes"] if n[4]]
     for p in sorted(levels, key=lambda p: order.index(_routes.read_level(p)[0]["room"])
                     if _routes.read_level(p)[0]["room"] in order else 999):

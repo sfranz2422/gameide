@@ -1208,3 +1208,17 @@ box. Ice is its own tile layer ("Ice"), read under his feet; lava is "Lava". Ene
 the screen (`awake_near`). Gemini's 12 sheets are cut by `cut_sheets.py` (they came on dark blue, keyed by distance from
 the border; the green pipe is recoloured copper and the crimson shell-bot amber). The world is
 768 × 432 with 32-pixel tiles, doubled from the first draft so the art keeps its detail. Type: Press Start 2P (OFL, `fonts/`).
+**Phase 2** (built 2026-12-02): worlds 2-4, the teacher's choice of themes (Lighthouse Coast,
+Toy-Train Mountain, Beehive Factory; Rustbolt's Scrapyard is kept for the last world). Their 24
+levels are drawn left to right in pieces (`Strip` in make_levels.py: `go`, `pit`, `pool`, `cart`,
+`roof`, `hall`). Water is the level's `pools:` line (the "Water" tile layer, read at Rivet's
+middle); belts ("Belt") and honey ("Honey") are solid tile layers read under his feet, and
+`BELT_RIGHT` is the belt's tile number (the build asserts it). A `Cart` moves before Rivet and
+carries whoever stands on it. The checker knows all of them, a cart's track counting as a ledge
+(the cart comes by), and the build rechecks only levels that changed (`out/routes.json`). Bosses'
+tricks are data (`throws`, `dash` in BOSSES). Workshops give one part each, kept in
+`game()["items"]` and used on the map (Run opens them). Keep painted water out of a backdrop's
+lower half: a pit in front of it looked like somewhere to swim.
+**The tour** (the teacher's ask, 2026-12-02): typing `TOUR_WORD` on the map opens every level to look
+round (number keys change world, M leaves a level). `touring()` works on a copy of the game:
+`keep()` does nothing, so nothing is saved and no score reaches the board.

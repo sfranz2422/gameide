@@ -13,12 +13,15 @@ self.image_speed = 0
 self.start_y = self.y
 
 # === step
-self.image_index = ["gear", "spark", "battery"].index(self.kind)
+if self.kind == "prop":
+    self.sprite = "item_prop"
+else:
+    self.image_index = ["gear", "spark", "battery"].index(self.kind)
 if self.rise > 0:
     self.rise -= 1
     self.y = self.start_y - 32 * (1 - self.rise / ITEM_RISE) + 16
     return
-if self.kind != "spark":
+if self.kind not in ("spark", "prop"):
     if self.move_and_collide(self.vx, 0):
         self.vx = -self.vx
     self.vy = min(self.vy + GRAVITY, MAX_FALL)

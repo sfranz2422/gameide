@@ -1,0 +1,37 @@
+room: W4_4
+title: Night Shift
+theme: hive
+time: 300
+music: music_hive
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+# R  crate: a propeller (a gear if small)
+# < >  a belt, running left or right        h  honey
+# _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+# (water is the `pools:` line: columns a to b, from a row down)
+
+map:
+
+
+
+
+
+                                                                                       d
+                                d
+                                                     d                                     oo
+
+                        ooo            M                                            ###### ===      BPB
+                                                                                    ######
+                            ########          __c___________                  ############
+   S       s        s       ########       x                     s       F    ############           s   s        x            r      b    G
+##############>>>>>>>>>>    ##################              <<<<<<<<<<####################      ############hhhhhhhhhhhh   ########################
+########################    ##################              ##############################      ########################   ########################

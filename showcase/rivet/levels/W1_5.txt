@@ -14,6 +14,10 @@ music: music_ice
 # o  bolt             F  checkpoint        G  goal               S  start
 # r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
 # W  the boss         b  bush (decor)      *  flowers (decor)
+# R  crate: a propeller (a gear if small)
+# < >  a belt, running left or right        h  honey
+# _ c  a cart's track, and the cart         a  crab  f  fish  s  toy soldier  d  drone bee
+# (water is the `pools:` line: columns a to b, from a row down)
 
 map:
 
