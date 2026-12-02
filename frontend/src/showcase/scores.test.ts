@@ -453,3 +453,15 @@ on("farm")("Cloverbrook's board", () => {
     expect(g.scores.at(-1)).toBe(3);
   });
 });
+
+on("rivet")("Clockwork Rivet's board", () => {
+  it("is the best score a game reached, told as it's kept", async () => {
+    const g = await start(builtAt("rivet"));
+    expect(g.project.settings.scoreboard).toEqual({ unit: "points" });
+    g.py("g = game()\ng['score'] = 2500\nkeep()");
+    g.step();
+    g.py("g = game()\ng['score'] = 900\nkeep()");     // a lower score later: the best stays
+    g.step();
+    expect(g.scores).toEqual([2500]);
+  });
+});

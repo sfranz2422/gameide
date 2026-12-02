@@ -1,0 +1,34 @@
+room: W1_T
+title: Gearjaw's Tower
+theme: tower
+time: 300
+music: music_tower
+boss: tower
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+
+map:
+######################   ###############    ##################   ###############    ##################################################################
+######################   ###############    ##################   ###############    ##################################################################
+                              XXXXXX                                                                    XX                                        XXXX
+                                                                                                        XX                                        XXXX
+                                                                                                        XX                                        XXXX
+                                                                                                        XX                                        XXXX
+                              XXXXXX                                                                    XX                                        XXXX
+                                                                                                        XX                                        XXXX
+                         oo                                   ==         oooo                           XX                                        XXXX
+        ?M?     XXXX                        XX    B?B                   XXXXXX      ==    ?L?           XX      XX                      XX        XXXX
+                                                                                                        XX                                        XXXX
+                                                                                                                                                  XXXX
+   S         x     x            r   x                 k   x         F       x                 r r                                 W               XXXX
+######################   ###############    ##################   ###############    ##################################################################
+######################~~~###############~~~~##################~~~###############~~~~##################################################################

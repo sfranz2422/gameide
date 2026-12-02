@@ -500,6 +500,46 @@ export const GEMINI_PACKS: LibraryPack[] = [
     ]
   },
   {
+    "id": "gemini-rivet",
+    "name": "Clockwork Rivet",
+    "author": "Google Gemini",
+    "licence": "Free for your games: please credit Gemini",
+    "credit": "Art made with Google Gemini",
+    "url": "https://gemini.google.com/",
+    "preview": "library/gemini/rivet/preview.png",
+    "about": "Pixel art for a clockwork platformer: a tin robot in three forms, Baron Rustbolt's machines, crates and powers, tiles for meadow, boiler, ice and tower, and four backdrops.",
+    "sheets": [
+      {
+        "name": "Things",
+        "file": "library/gemini/rivet/things.png",
+        "tileWidth": 192,
+        "tileHeight": 80,
+        "use": "sprites"
+      },
+      {
+        "name": "Small things",
+        "file": "library/gemini/rivet/small-things.png",
+        "tileWidth": 48,
+        "tileHeight": 48,
+        "use": "sprites"
+      },
+      {
+        "name": "Big things",
+        "file": "library/gemini/rivet/big-things.png",
+        "tileWidth": 200,
+        "tileHeight": 29,
+        "use": "sprites"
+      },
+      {
+        "name": "Backgrounds",
+        "file": "library/gemini/rivet/backgrounds.png",
+        "tileWidth": 480,
+        "tileHeight": 67,
+        "use": "sprites"
+      }
+    ]
+  },
+  {
     "id": "gemini-undertow",
     "name": "Undertow",
     "author": "Google Gemini",

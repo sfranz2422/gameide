@@ -1,0 +1,99 @@
+# Clockwork Rivet: pictures for Gemini
+
+Each prompt makes one sheet. Save them in order; they're cut by `cut_sheets.py` into
+`art/` (raw sheets go in `raw/01.jpeg`, `raw/02.jpeg`…). Anything not drawn yet is a stand-in
+drawn by the build, so the game plays either way.
+
+Every prompt starts with **the style**:
+
+> **[the style]** Original 16-bit pixel art for a side-scrolling platform game set in a
+> cheerful clockwork world of brass, copper, tin and gears. Crisp square pixels, no
+> blur or anti-aliasing, a limited bright palette, a dark outline round every shape, lit
+> from the top left. Every figure faces RIGHT. No text, no letters, no numbers, no logos,
+> no frames or borders, no shadows on the ground.
+
+**MAGENTA** after a title means: *on a flat, pure magenta (#FF00FF) background, with clear
+magenta between every drawing so none touch.*
+
+---
+
+**1. Rivet, small.** MAGENTA.
+> [the style] One row of seven animation frames of the same little tin robot, each the same
+> size, evenly spaced: a small round-cornered tin head with a dark visor and one bright cyan
+> eye, a short antenna with a red bulb, a little brass body with two rivets, thin dark arms
+> and legs. Frames, left to right: standing; walking (three steps of a walk cycle); jumping
+> (one arm up, knees tucked); skidding to a stop (leaning back, feet planted ahead); and
+> knocked out (facing the viewer, eyes as red X marks, arms out).
+
+**2. Rivet, geared up.** MAGENTA.
+> [the style] One row of eight animation frames of the same tin robot as before but taller
+> (about twice as tall as wide), with a big brass chest plate carrying a gear emblem: standing;
+> walking (three steps); jumping; skidding; crouching (squashed down to half height, knees
+> bent); throwing (one arm flung forward).
+
+**3. Spark Rivet.** MAGENTA.
+> [the style] The same eight frames as the tall robot before, exactly the same poses, but his
+> body glowing orange and red like hot copper, with a little spark at the tip of his antenna.
+
+**4. Baron Rustbolt's machines, part 1.** MAGENTA.
+> [the style] Three rows of small enemy robots, all the same size, each row one machine:
+> Row 1: a rusty beetle robot with stubby legs and one headlight, two walking frames.
+> Row 2: a teal dome-backed robot with a boxy head,
+> two walking frames; then the same dome pulled in as a closed shell with no head or legs,
+> two frames (the second with two eyes peeking out of the gap).
+> Row 3: the same dome-backed robot coloured amber, the same four frames.
+
+**5. Baron Rustbolt's machines, part 2.** MAGENTA.
+> [the style] Two rows. Row 1: a teal robot head on a coiled metal spring, three frames:
+> waiting, squashed down ready to jump, stretched up in the air. Then a round grey ball of
+> metal spikes with angry red eyes and tiny legs, two walking frames.
+> Row 2: a big rusty gremlin robot boss, round, horned, with a wide toothy grin and glowing
+> yellow eyes, stubby arms and legs, two walking frames; then a hexagonal steel nut, four
+> frames of it spinning.
+
+**6. Blocks and things.** MAGENTA.
+> [the style] Three rows of small square objects, all the same size:
+> Row 1: a shiny brass supply crate with a gear emblem on its face; the same crate, dull,
+> dented and empty; a block of rusty red bricks; a riveted steel block.
+> Row 2: a brass gear power-up; a spark plug with a tiny flame at its tip; a teal battery
+> with a white plus sign; a coiled clock mainspring.
+> Row 3: a brass hex bolt seen from the front, then three more frames of it turning (thinner,
+> edge-on, thinner again); a pennant flag on a pole, grey; the same flag, teal.
+
+**7. Brass Meadows ground.** MAGENTA.
+> [the style] A grid of square ground tiles, four across and four down, every tile the same
+> size and touching its neighbours so they join seamlessly: brown earth under a bright green
+> grass top. Row 1: top-left corner, top edge, top-right corner, a narrow one-tile-wide pillar
+> top. Row 2: left edge, plain earth, right edge, pillar middle. Row 3: bottom-left corner,
+> bottom edge, bottom-right corner, pillar bottom. Row 4: the left end, middle and right end of
+> a thin brass girder ledge, and a single tile of grass-topped earth on its own.
+
+**8. Pipes and decorations.** MAGENTA.
+> [the style] A riveted copper steam vent standing upright: its wide top rim (two tiles across) and two
+> tiles of its body below. A round green bush three tiles wide. A tuft of tiny flowers. A
+> square of glowing orange lava with bubbles on its surface, and a square of lava below the
+> surface.
+
+**9. The Old Boiler, the Frost Works and the tower: ground.** MAGENTA.
+> [the style] Three grids of square ground tiles, each four across and three down, laid out
+> like the meadow's (corners, edges, plain fill, pillar pieces), joining seamlessly:
+> 1) dusty brown stone with copper pipes running through it; 2) pale blue ice with frosty white
+> edges; 3) dark grey castle stone bricks with brass trim.
+
+**10. Backdrops.** No magenta: four wide strips, one under the other, each a far-off scene
+that repeats seamlessly from left to right.
+> [the style] 1) Rolling green hills under a pale blue sky with fluffy clouds and giant brass
+> gears half sunk in the hills. 2) Inside a huge old boiler: dark brick walls, copper pipes and
+> gauges. 3) Snowy pale blue hills with frosted gears and icicles. 4) A dim castle hall of grey
+> stone with great brass clock gears on the wall.
+
+**11. The world map's pieces.** MAGENTA.
+> [the style] Small square map pieces, all the same size, seen from slightly above: a level
+> marker (a brass plate); the same plate green with a gear (cleared); a small grey stone
+> tower; the same tower green (cleared); a clock tower with a red roof; the same green; a
+> round sandy start spot; a little gear tree; a grey rock; Rivet's tiny map figure, two frames.
+
+**12. The title.** No magenta: a wide picture (16:9).
+> [the style] A bright clockwork meadow: rolling green hills, a tall brass clock tower with a
+> red roof on the right, giant gears in the hills, and the little tin robot from before leaping
+> joyfully on the left. Leave the top middle third clear sky for a title.

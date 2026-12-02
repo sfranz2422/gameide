@@ -1,0 +1,33 @@
+room: W1_5
+title: Frostpipe Run
+theme: ice
+time: 300
+music: music_ice
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+
+map:
+
+
+
+
+
+                                                                                          H
+                                                                                                                                          oo
+                                                                             oo                                                     oo                                         XX
+                                         ooo                            oo                                     ooo                                                            XXX
+         ?M?                                    BBCBB       []                          B?BMB                              ???                                    []         XXXX
+                              []                            {}                                      []                                 II                         {}        XXXXX
+                    []        {}                            {}            III                       {}                                 II             []          {}       XXXXXX
+   S            r   {}   r    {}  k                  r r    {}   x        III       F          q    {}   x              k      r       II         j   {}   r r    {}      XXXXXXX           G
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII   IIIIIIIIIIIIIIIIIIIIIIIIIII   III   IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII    IIIIIIIIIIIIIIII    II    IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII   IIIIIIIIIIIIIIIIIIIIIIIIIII   III   IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII    IIIIIIIIIIIIIIII    II    IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII

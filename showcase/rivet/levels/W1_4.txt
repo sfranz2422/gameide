@@ -1,0 +1,33 @@
+room: W1_4
+title: Bolt Canyon
+theme: meadow
+time: 300
+music: music_meadow
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+
+map:
+
+
+
+
+
+                                                                                                                              ?M?
+                                       oo                                                                            oo                                                           XXX
+                                                                                                              oo                                                                 XXXX
+                     oooo                                   ooo                                       ooo         j                           ooo     ooo                       XXXXX
+         ?M?                                     BCB               oo              B?BPB                         ###        ?                                         H        XXXXXX
+                                       ##                                                      []          r     ###                                                          XXXXXXX
+                                       ##                                                      {}       #####    ###                                                         XXXXXXXX
+   S   *       r              q        ##           k   j        r     r        F       q   q  {}       #####    ###              x   k            j          q   r r       XXXXXXXXX             G
+#####################    ##########    ##    ##############     ###   ###   #########################   #####    ###    #####################     ###    #####################################################
+#####################    ##########    ##    ##############     ###   ###   #########################   #####    ###    #####################     ###    #####################################################

@@ -1,0 +1,34 @@
+room: W1_C
+title: The Clock Tower
+theme: tower
+time: 300
+music: music_tower
+boss: clock
+
+# key:
+# #  ground (the theme's)        I  ice (slippery)         X  metal block
+# =  a ledge you can jump up through and stand on
+# [ ]  a pipe's top, left and right   { }  its body
+# ~  lava (towers)
+# ?  crate: a bolt    M  crate: a power    L  crate: a life (seen)   H  hidden: a life
+# B  brick            C  brick of bolts    P  brick hiding a power
+# o  bolt             F  checkpoint        G  goal               S  start
+# r  rustbug  k  shellbot  q  careful shellbot (amber)  j  hopper  x  spikeball
+# W  the boss         b  bush (decor)      *  flowers (decor)
+
+map:
+##################    ##########     #############    ############     ###############    ################################################################################
+##################    ##########     #############    ############     ###############    ################################################################################
+                                                                                                          XX                                                          XXXX
+                                                                                                          XX                                                          XXXX
+                                                                                                          XX                                                          XXXX
+                       XXX                                                                                XX                                                          XXXX
+                                                                                                          XX                  XX                                      XXXX
+                                                                    oo                                    XX                                                          XXXX
+                                   oo                                                                     XX                                                          XXXX
+       ?M?         ==  XXX                B?BPB    ==         XXXX              ?L?    ==           ?M?   XX        XX                                XX              XXXX
+                                 ==                                ==                                     XX                                                          XXXX
+                                                                                                                                                                      XXXX
+   S        x  x           q            j     x          k  F             x  j               r x r                                          W                         XXXX
+##################    ##########     #############    ############     ###############    ################################################################################
+##################~~~~##########~~~~~#############~~~~############~~~~~###############~~~~################################################################################

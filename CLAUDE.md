@@ -373,7 +373,7 @@ code (the harness turns bytecode caching off for that reason), or a
 mistyped case name ran nothing and still reported success (the harness now
 refuses unknown names).
 
-**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM` — not `CL`, which is classes.py) rebuild
+**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET` — not `CL`, which is classes.py) rebuild
 that game from the sabotaged source before its playtest and again after. A
 build that **refuses** (Greenside's course checks, Ridgeline Rally's stage
 checks) leaves the old `out/project.json`, and the test passes on it: a
@@ -1184,3 +1184,27 @@ at the end of every screen's draw_gui). Omens go through `omen_now` (the Censer 
 them). Gemini's sheets 20-22 are cut in: sheet 20 came back as eight portraits (an extra
 traveller and a second Heretic, kept aside as `pilgrim_extra_*`), and sheet 21's censer smoke
 reaches into the quill's cell (`TIDY`) and took on the magenta (`GREY_SMOKE`).
+
+## Clockwork Rivet
+
+`showcase/rivet/`: a side-scrolling platformer with a world map (the teacher's ask, 2026-12-02:
+"similar to mario 3", so an ORIGINAL one: a tin robot, Rivet, across eight clockwork worlds, Baron
+Rustbolt's machines; pixel art; the board is the best score a game reached, `unit` points).
+Phases, each stopped for review: 1 Rivet and World 1 (built 2026-12-02: run and jump, ice, crates,
+bricks, powers, four enemies, the map, a tower and a clock tower with bosses), 2 worlds 2-4, 3
+worlds 5-6, 4 worlds 7-8 and the ending; about 80 levels in all. **Its worlds,
+levels and look are its own**: level 1-1 was first laid out from another game's opening level and
+the worlds from its list, and both were thrown out (2026-12-02); never lay out a level from another game. Every number is `_1rules.py`;
+`_3world.py` is what happens when things meet (bumping, stomping, hurting, `knock_out` for every
+way an enemy is beaten); the game between levels is one dict, `game()`, saved whole by `keep()`,
+which also puts the best on the board. **Levels are text maps** (`levels/*.txt`, the key at the top
+of each), written by `make_levels.py` (placing ground, gaps, pipes and things by column), and **the
+build refuses a level whose goal can't be reached** (`check_routes.py`: small Rivet's own physics
+from `_1rules.py`, a little weaker than the real one, no enemies, blocks solid, hidden ones not).
+A refused build leaves the old `out/`, so the build writes `out/source.txt` (a fingerprint of game/
+and levels/) and rivet.test.ts fails when it isn't today's. A power is the sprite's form: each of
+Rivet's sprites carries its own mask (`rivet_<form>_<anim>`), so shrinking or crouching changes his
+box. Ice is its own tile layer ("Ice"), read under his feet; lava is "Lava". Enemies wake only near
+the screen (`awake_near`). Gemini's 12 sheets are cut by `cut_sheets.py` (they came on dark blue, keyed by distance from
+the border; the green pipe is recoloured copper and the crimson shell-bot amber). The world is
+768 × 432 with 32-pixel tiles, doubled from the first draft so the art keeps its detail. Type: Press Start 2P (OFL, `fonts/`).

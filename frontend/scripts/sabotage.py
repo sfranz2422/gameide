@@ -61,6 +61,7 @@ MIX = "alchemy"    # …or Mix Lab's, rebuilt the same way
 FARM = "farm"      # …or Cloverbrook's, rebuilt the same way
 KING = "kingdom"   # …or Highmoor's, rebuilt the same way
 GLOOM = "gloom"    # …or Gloomwick's, rebuilt the same way
+RIVET = "rivet"    # …or Clockwork Rivet's, rebuilt the same way
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
 def _fl(n): return f"../showcase/flags/game/{n}.py"
@@ -71,6 +72,7 @@ def _mx(n): return f"../showcase/alchemy/game/{n}.py"
 def _fm(n): return f"../showcase/farm/game/{n}.py"
 def _kg(n): return f"../showcase/kingdom/game/{n}.py"
 def _gw(n): return f"../showcase/gloom/game/{n}.py"
+def _rv(n): return f"../showcase/rivet/game/{n}.py"
 SMR, SML, SMB = "../showcase/smash/game/_2rules.py", "../showcase/smash/game/_1levels.py", "../showcase/smash/build.py"
 def _sm(n): return f"../showcase/smash/game/{n}.py"
 def _rp(n): return f"../showcase/rpg/game/{n}.py"
@@ -2184,6 +2186,53 @@ CASES = [
  ('mix: keys never reach the bench', _mx("_4keys"), '        tap(o)\n', '        pass\n', "from the keyboard alone", MIX),
  ('mixlab: a new award never earned', '../showcase/alchemy/game/_2mix.py', '        "spooky": {"ghost", "vampire", "witch", "mummy", "zombie"} <= f,', '        "spooky": False,', 'a bot finds all 216', MIX),
  ('mixlab: a new pair makes two things', '../showcase/alchemy/game/_1rules.py', '("human", "fog", "ghost")', '("human", "night", "ghost")', 'no pair makes two things', MIX),
+ ('rivet: no floaty held jump', _rv("Player"), '(GRAVITY_HOLD if (self.vy < 0 and held) else GRAVITY)', 'GRAVITY', "jumps higher the longer", RIVET),
+ ('rivet: running jumps no higher', _rv("Player"), 'self.vy = -(JUMP_SPEED + JUMP_RUN_BONUS * abs(self.vx))', 'self.vy = -JUMP_SPEED', "jumps higher the longer", RIVET),
+ ('rivet: no skid', _rv("Player"), '            self.skidding = True\n', '', "skids to turn round", RIVET),
+ ('rivet: ice grips', _rv("Player"), 'self.on_ice = tile_at(self.x, self.y + 4, "Ice") is not None', 'self.on_ice = False', "skids to turn round", RIVET),
+ ('rivet: no corner slide', _rv("_1rules"), 'NUDGE = 10 ', 'NUDGE = 0 ', "clips a crate's corner", RIVET),
+ ('rivet: a crate gives no bolt', _rv("_3world"), '    else:\n        pop_bolt(b.x, b.y - 32)\n    spend(b)', '    else:\n        pass\n    spend(b)', "bumps a crate for a bolt", RIVET),
+ ('rivet: a spent crate gives again', _rv("_3world"), '    if b.used and b.object_name != "Brick":', '    if False:', "bumps a crate for a bolt", RIVET),
+ ('rivet: a gear does nothing', _rv("_3world"), '    new = GEARED if kind == "gear" else SPARKED', '    new = SMALL if kind == "gear" else SPARKED', "bumps a crate for a bolt", RIVET),
+ ('rivet: always a gear', _rv("_3world"), 'else ("gear" if p.power == SMALL else "spark")', 'else "gear"', "bumps a crate for a bolt", RIVET),
+ ('rivet: small breaks bricks', _rv("_3world"), '        if p.power > SMALL:\n            break_brick(b)', '        if True:\n            break_brick(b)', "breaks bricks only when big", RIVET),
+ ('rivet: hidden shows', _rv("Hidden"), 'self.visible = False', 'self.visible = True', "finds a hidden block", RIVET),
+ ('rivet: hidden never found', _rv("Player"), '            spend(h)\n            give_from(h, self)', '            pass', "finds a hidden block", RIVET),
+ ('rivet: no chain', _rv("_3world"), 'score_chain(e, p.chain, e.x, enemy_top(e))', 'score_chain(e, 0, e.x, enemy_top(e))', "stomps a rustbug flat", RIVET),
+ ('rivet: no bounce', _rv("_3world"), 'p.vy = -(STOMP_BOUNCE_HELD if jump_held() else STOMP_BOUNCE)', 'p.vy = 0', "stomps a rustbug flat", RIVET),
+ ('rivet: a hit is always the end', _rv("_3world"), '    if p.power > SMALL:\n        p.power = SMALL', '    if p.power > 5:\n        p.power = SMALL', "walking into an enemy hurts", RIVET),
+ ('rivet: no flashing after a hit', _rv("_3world"), '        p.hurt = HURT_TIME', '        p.hurt = 0', "walking into an enemy hurts", RIVET),
+ ('rivet: lives never lost', _rv("_3world"), '    g["lives"] -= 1', '    g["lives"] -= 0', "walking into an enemy hurts", RIVET),
+ ('rivet: no shell', _rv("_3world"), '        if e.state == "walk":\n            e.state = "shell"', '        if e.state == "walk":\n            e.state = "walk"', "a stomped shellbot is a shell", RIVET),
+ ('rivet: shells not kicked', _rv("_3world"), '    if e.object_name == "Shellbot" and e.state == "shell":\n        kick_shell(e, p.x)', '    if e.object_name == "Shellbot" and e.state == "shell":\n        pass', "a stomped shellbot is a shell", RIVET),
+ ('rivet: a kicked shell bites back', _rv("_3world"), '    if e.object_name == "Shellbot" and e.state == "spin" and e.kicked_by > 0:\n        return', '    if e.object_name == "Shellbot" and e.state == "spin" and e.kicked_by > 0:\n        pass', "a stomped shellbot is a shell", RIVET),
+ ('rivet: shells knock nothing out', _rv("Shellbot"), '            knock_out(e, self.x)', '            pass', "a stomped shellbot is a shell", RIVET),
+ ('rivet: careless shellbots', _rv("_3world"), '    if turn_at_ledges and not_ground_ahead(e):', '    if False:', "careful shellbot turns back", RIVET),
+ ('rivet: spikeballs stompable', _rv("_3world"), '    if name == "Spikeball":\n        return False', '    if False:\n        return False', "can't stomp a spikeball", RIVET),
+ ('rivet: sparks harmless', _rv("Spark"), '            knock_out(e, self.x)', '            pass', "can't stomp a spikeball", RIVET),
+ ('rivet: endless sparks', _rv("Player"), 'instance_number("Spark") < SPARKS_AT_ONCE', 'instance_number("Spark") < 99', "only two sparks", RIVET),
+ ('rivet: pits are safe', _rv("Player"), 'if self.y > room_height + 48:', 'if self.y > room_height + 9999:', "falling into a pit", RIVET),
+ ('rivet: the clock never ends it', _rv("Hud"), '        self.time = 0\n        kill_player(p)', '        self.time = 0', "the clock running out", RIVET),
+ ('rivet: the goal clears nothing', _rv("_3world"), '        if mark not in g["cleared"]:\n            g["cleared"].append(mark)', '        pass', "reaching the goal clears", RIVET),
+ ('rivet: the clock pays nothing', _rv("Hud"), '        add_points(n * TIME_POINTS)', '        add_points(0)', "reaching the goal clears", RIVET),
+ ('rivet: nothing on the board', _rv("_2helpers"), '    high_score(g["best"])', '    pass', "reaching the goal clears", RIVET),
+ ('rivet: cleared levels replay', _rv("Map"), '    if is_cleared(self.node):\n        sound_play("bump", volume=0.4)\n        return', '    if is_cleared(self.node):\n        sound_play("bump", volume=0.4)', "reaching the goal clears", RIVET),
+ ('rivet: paths never locked', _rv("_2helpers"), '    return to in neighbours(frm) and (is_cleared(frm) or is_cleared(to))', '    return to in neighbours(frm)', "reaching the goal clears", RIVET),
+ ('rivet: the top of the goal pays no life', _rv("Goal"), '        if i >= len(GOAL_POINTS):', '        if False:', "goal's key is worth more", RIVET),
+ ('rivet: checkpoints forget', _rv("Checkpoint"), '    game()["checkpoints"][room_name()] = [self.x, self.y]', '    pass', "from a checkpoint", RIVET),
+ ('rivet: never back at the checkpoint', _rv("Player"), '    self.x, self.y = cp[0], cp[1]', '    pass', "from a checkpoint", RIVET),
+ ('rivet: enemies never wait', _rv("_3world"), '    if not e.awake and on_screen(e.x, WAKE_DISTANCE):', '    if not e.awake:', "enemies wait off-screen", RIVET),
+ ('rivet: the boss shrugs off stomps', _rv("_3world"), '    e.hp -= 1', '    e.hp -= 0', "the tower's boss", RIVET),
+ ('rivet: no mainspring', _rv("_3world"), '        m = instance_create(e.home_x, e.home_y - 240, "Mainspring")', '        pass', "the tower's boss", RIVET),
+ ('rivet: no nuts', _rv("Gremlin"), '        if info["throws"] and p:', '        if False:', "throws nuts", RIVET),
+ ('rivet: no ending', _rv("_3world"), '            global_vars.next_room = "Ending"', '            pass', "throws nuts", RIVET),
+ ('rivet: game over keeps the score', _rv("_3world"), '        g["score"] = 0\n', '', "no lives left", RIVET),
+ ('rivet: game over loses the best', _rv("_3world"), '        g["best"] = max(g["best"], g["score"])    # the board', '        pass    # the board', "no lives left", RIVET),
+ ('rivet: nothing saved', _rv("_2helpers"), '    save_set("game", g)', '    pass', "saves the game", RIVET),
+ ('rivet: questions mid-jump', _rv("Player"), 'question_ok(self.on_ground and not self.dead and not self.goal and self.vy == 0)', 'question_ok(True)', "questions wait", RIVET),
+ ('rivet: no life for 100 bolts', _rv("_2helpers"), '    if g["bolts"] >= BOLTS_FOR_LIFE:', '    if False:', "a hundred bolts", RIVET),
+ ('rivet: the checker passes anything', "../showcase/rivet/check_routes.py", '        ok = any(c >= g[0] for c, r in cells)', '        ok = True', "route checker refuses", RIVET),
+ ('rivet: a build that stops leaves the old game', "../showcase/rivet/levels/W1_2.txt", 'room: W1_2', 'room: W1_2b', "is built from today's source", RIVET),
  ('gloom: no low straight', _gw("_2cards"), ' or ranks == {14, 2, 3, 4, 5})', ')', "knows every hand", GLOOM),
  ('gloom: a flush of four', _gw("_2cards"), '    flush = len(cards) == 5 and', '    flush = len(cards) >= 4 and', "knows every hand", GLOOM),
  ('gloom: every card scores', _gw("_2cards"), '        if c["id"] in scoring_ids:', '        if True:', "scores a hand as its Light", GLOOM),
@@ -2557,7 +2606,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -2568,6 +2617,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")
