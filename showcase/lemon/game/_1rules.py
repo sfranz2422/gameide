@@ -159,7 +159,7 @@ STAND_SPOTS = {
 # send it from your shelf (enough for its cups, at your recipe). It sells by the same
 # rules as yours; what's left comes back in the evening.
 SECOND_WAGE = 500            # $5.00 a day for the helper running it
-SECOND_MOST = 120            # cups a helper can pour in a day
+SECOND_MOST = 250            # cups a helper can pour in a day (it was 120: a busy place ran out)
 SECOND_STEP = 5              # cups to send, in steps of this
 
 # ---- the day on the street
@@ -265,7 +265,7 @@ STAFF = {"helper": {"name": "Sam", "about": "Helps at your stand"},
          "second": {"name": "Jo", "about": "Runs your second stand"}}
 TRAIN_COST = [0, 1500, 3500]          # to reach level 2, then 3
 TRAIN_FASTER = 0.8                    # each level, your helper's serving takes this much as long
-TRAIN_SECOND_MORE = 40                # each level, the second stand pours this many more a day
+TRAIN_SECOND_MORE = 100               # each level, the second stand pours this many more a day
 STAFF_TOP = 3
 
 # ---- part 2: the stand itself. Each one bought in turn; each brings more people

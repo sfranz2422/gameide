@@ -2090,6 +2090,8 @@ CASES = [
  ('lemon: training for free', _lm('_2more'), '    s["money"] -= TRAIN_COST[lv]', '    pass', 'staff: trained a level', LEMON),
  ('lemon: training past the top', _lm('_2more'), '    if lv >= STAFF_TOP:', '    if False:', 'staff: trained a level', LEMON),
  ('lemon: a trained helper no faster', _lm('_6street'), '        n = n * TRAIN_FASTER ** (staff_level(s, "helper") - 1)', '        pass', 'staff: trained a level', LEMON),
+ ('lemon: the second stand pours 120', _lm('_1rules'), 'SECOND_MOST = 250 ', 'SECOND_MOST = 120 ', 'enough for a busy day', LEMON),
+ ('lemon: the cups to send never hurry', _lm('_4keys'), ' or st.key == "s_cups")', ')', 'enough for a busy day', LEMON),
  ('lemon: the second stand untrained', _lm('_2more'), '    return SECOND_MOST + TRAIN_SECOND_MORE * (staff_level(s, "second") - 1)', '    return SECOND_MOST', 'staff: trained a level', LEMON),
  ('lemon: a better stand brings nobody', _lm('_2summer'), '        n *= tier_now(s)["crowd"]', '        pass', 'the stand itself: bought in turn', LEMON),
  ('lemon: stands for free', _lm('_2more'), '    s["money"] -= nxt["cost"]', '    pass', 'the stand itself: bought in turn', LEMON),

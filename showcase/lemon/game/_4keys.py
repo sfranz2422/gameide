@@ -27,7 +27,7 @@ def held_step(st, frames):
     """How far a held Stepper moves this step (0 most steps), `frames` into the hold."""
     if frames <= HOLD_WAIT or frames % HOLD_EVERY:
         return 0
-    return 10 if frames > HOLD_FAST and st.key.startswith("buy_") else 1
+    return 10 if frames > HOLD_FAST and (st.key.startswith("buy_") or st.key == "s_cups") else 1
 
 
 def act(name):

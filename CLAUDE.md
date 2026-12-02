@@ -890,7 +890,8 @@ so it goes on for ever), no most to buy (`BUY_MOST`; holding - or + repeats, `he
 the **second stand** is managed: a helper sells at another place you own (the Second room:
 open or not, where, its price, cups to send), stocked from your shelf at your recipe as the
 stand opens (`send_second`); its day is worked out in one go as yours ends (`run_second`, the
-day's own random numbers) and what's left comes back. The old Second stand's faster pouring is
+day's own random numbers) and what's left comes back. Its helper pours
+`SECOND_MOST` a day (250 since 2026-12-02, 120 before, the teacher's ask; training adds 100 a level). The old Second stand's faster pouring is
 the Helper upgrade now; `bring_up_to_date` gives it to summers that bought the old one, and
 carries on a summer that ended on day 30.
 **What you buy shows at the stand** (2026-11-19, the kids' ask): the stand is bare (frame 0, or

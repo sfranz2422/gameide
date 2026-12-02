@@ -916,6 +916,24 @@ t = {"cocoa": True, "cocoa_price": 120, "temp": 40}`);
     expect(py<string>(g, 'can_train(s, "second")')).toContain("costs");
   });
 
+  it("the second stand can be sent enough for a busy day (the teacher, 2026-12), and sells it", async () => {
+    const g = await summer(4);
+    py(g, "s = global_vars.s\ns['money'] = 10**6\nbuy_upgrade(s, 'second')\ns['upgrades'].append('sign')\ns['places'] = [0, 1, 2, 3]\ns['rep'] = 1.0\ns['plan']['place'] = 0\ns['trophies'] = {g[0]: 3 for g in GOALS}");
+    py(g, "s['plan']['second'].update(open=True, place=3, price=100)\ns['plan']['buy'] = {'lemons': 60, 'sugar': 60, 'ice': 120, 'cups': 40}\nroom_goto('Second')");
+    step(g, 2);
+    // the stepper goes past the old 120, as far as the helper pours, and no further
+    py(g, "for _ in range(200):\n    stepper_set('s_cups', 1)");
+    expect(py<number>(g, "s['plan']['second']['cups']")).toBe(py<number>(g, "second_most(s)"));
+    expect(py<number>(g, "second_most(s)")).toBeGreaterThanOrEqual(250);
+    // holding speeds up, as it does for packs
+    expect(py<number[]>(g, "[held_step(next(x for x in instances('Stepper') if x.key == 's_cups'), n) for n in (30, 90)]")).toEqual([1, 10]);
+    // and on a parade day downtown it sells more than 120
+    py(g, "s['day'] = next(d for d in range(60) if day_plan(s['seed'], d)['parade'])\ns['plan']['second']['cups'] = 250\nt = open_stand(s)");
+    expect(py(g, "t if isinstance(t, str) else ''")).toBe("");
+    py(g, "run_second(s, t)");
+    expect(py<number>(g, "t['second']['cups']")).toBeGreaterThan(150);
+  });
+
   it("the stand itself: bought in turn; each brings more people and a longer queue; drawn as the one you own", async () => {
     const g = await summer();
     py(g, 's = global_vars.s\ns["money"] = 10**6');
