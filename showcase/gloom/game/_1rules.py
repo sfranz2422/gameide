@@ -56,14 +56,22 @@ CHAMBER_SIZE = {"hall": 1.0, "crypt": 1.5, "warden": 1.75}      # times the floo
 # seeds and past 10 on a few (gloom.test.ts). Without relics these climb out of reach by
 # floor 3 or 4, so the Peddler matters.
 FLOOR_TARGETS = [200, 400, 800, 1500, 2600, 4400, 7000, 11000]
-FLOOR_GROWTH = 1.5      # each floor past the list's end
+# Past the list's end (the Deep) each floor is FLOOR_GROWTH times the last, and the growth
+# itself rises by DEEP_STEEPER a floor: floor 9 ×1.5, 10 ×1.85, 11 ×2.2… The teacher found
+# the Deep endless (2026-12-03): Blooded and mirrored cards, Five of a Kind, tomes and the
+# × relics multiply into a build that outgrew a steady ×1.5 a floor for ever. Now a strong
+# build meets a wall somewhere around floors 13-16; floor 9 asks what it always did.
+FLOOR_GROWTH = 1.5
+DEEP_STEEPER = 0.35
 
 
 def target_of(floor, chamber):
     if floor <= len(FLOOR_TARGETS):
         base = FLOOR_TARGETS[floor - 1]
     else:
-        base = FLOOR_TARGETS[-1] * FLOOR_GROWTH ** (floor - len(FLOOR_TARGETS))
+        base = FLOOR_TARGETS[-1]
+        for k in range(floor - len(FLOOR_TARGETS)):
+            base *= FLOOR_GROWTH + DEEP_STEEPER * k
     t = base * CHAMBER_SIZE[chamber]
     return int(round(t / 10) * 10)
 

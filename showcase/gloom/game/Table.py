@@ -135,9 +135,10 @@ else:
 # target and score
 panel(10, y, PANEL_W - 10, y + 82, 0.9, "#0e0a08")
 text(20, y + 8, "Reach", DIM, 13)
-text(PANEL_W - 20, y + 4, number(target(run)), GOLD, 24, "right")
+# the Deep's targets run to nine digits: smaller, they stay clear of the label
+text(PANEL_W - 20, y + 4, number(target(run)), GOLD, 24 if target(run) < 10 ** 7 else 19, "right")
 text(20, y + 44, "Score", DIM, 13)
-text(PANEL_W - 20, y + 40, number(shown_score()), INK, 24, "right")
+text(PANEL_W - 20, y + 40, number(shown_score()), INK, 24 if shown_score() < 10 ** 7 else 19, "right")
 y += 94
 # the hand being made, or being scored
 name, light, flame, note = "", None, None, ""

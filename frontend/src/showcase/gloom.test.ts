@@ -380,6 +380,15 @@ out`);
     expect(sorted[Math.floor(sorted.length / 2)]).toBeGreaterThanOrEqual(4);
     expect(sorted[0]).toBeLessThan(14);                          // 14 is where the test stops it
   }, 180_000);
+  it("the Deep gets steeper: past floor 8 each floor grows by more than the last", async () => {
+    const g = await start();
+    const t = py<number[]>(g, "[target_of(f, 'hall') for f in range(8, 18)]");
+    expect(t[1]).toBe(16500);                                    // floor 9 asks what it always did
+    const growth = t.slice(1).map((v, i) => v / t[i]!);
+    for (let i = 1; i < growth.length; i++) expect(growth[i]).toBeGreaterThan(growth[i - 1]! + 0.3);
+    // a near-perfect build scores about 20 million a chamber: floor 17 is past it
+    expect(t[9]).toBeGreaterThan(50_000_000);
+  });
   // ------------------------------------------------------------------ phase 2
 
   it("relics: each kind adds what it says, in the order carried", async () => {
