@@ -120,6 +120,86 @@ def fitted(name, im, box, size):
     shrink(im.crop((x, y, x + w, y + h)), size).save(ART / f"{name}.png", optimize=True)
 
 
+def no_pink(name):
+    """Stray pixels of the asked-for magenta, turned brass."""
+    im = Image.open(ART / f"{name}.png").convert("RGBA")
+    a = np.asarray(im).copy()
+    rgb = a[..., :3].astype(int)
+    pink = (np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1] > 60) & (a[..., 3] > 0)
+    a[pink, :3] = (207, 154, 62)
+    Image.fromarray(a, "RGBA").save(ART / f"{name}.png", optimize=True)
+
+
+def whole(name, colour=(30, 26, 40)):
+    """No pinholes: what's enclosed by a drawing and was keyed out with the backdrop is dark."""
+    im = Image.open(ART / f"{name}.png").convert("RGBA")
+    a = np.asarray(im).copy()
+    solid = a[..., 3] > 0
+    framed = np.pad(solid, 1, constant_values=True) if name.startswith("t_") else np.pad(solid, 1)
+    filled = ndimage.binary_fill_holes(framed)[1:-1, 1:-1]
+    if name.startswith("t_"):                      # a tile: all but a rounded corner's outside
+        empty, k = ndimage.label(~solid)
+        sizes = ndimage.sum(~solid, empty, range(1, k + 1))
+        filled = solid | np.isin(empty, [i + 1 for i, n in enumerate(sizes) if n < 30])
+    a[filled & ~solid] = (*colour, 255)
+    Image.fromarray(a, "RGBA").save(ART / f"{name}.png", optimize=True)
+
+
+def worlds_7_and_8():
+    """Sheets 24-31. Sheet 27 came back drawn over the Baron: its
+    pumpkins are cut along their outline, its block and coffin as boxes."""
+    m = keyed(24)
+    strip("ghost", m, [(126, 74, 253, 265), (562, 63, 241, 276)], 42 / 276, (44, 44), flip=True)
+    strip("bat", m, [(46, 464, 470, 207), (539, 407, 402, 287)], 52 / 470, (56, 34), middle=True)
+    strip("pumpkin", m, [(137, 820, 242, 218), (504, 830, 208, 231), (791, 842, 242, 230), (1112, 830, 207, 231)], 36 / 231, (40, 40), flip=True)
+    strip("broom", m, [(172, 1106, 173, 379), (549, 1129, 265, 357)], 66 / 379, (52, 68))
+    m = keyed(25)
+    strip("loader", m, [(92, 85, 711, 368), (894, 85, 769, 368)], 78 / 769, (84, 44), flip=True)
+    strip("magnet", m, [(172, 544, 241, 379), (617, 544, 290, 379)], 44 / 379, (48, 46))
+    strip("press", m, [(1112, 533, 414, 448)], 78 / 414, (80, 86))
+    out = Image.new("RGBA", (132, 96), (0, 0, 0, 0))
+    for i, x in enumerate((126, 642, 1204)):
+        w = (379, 436, 436)[i]
+        out.alpha_composite(shrink(m.crop((x, 1095, x + w, 1485)), (44, 96)), (i * 44, 0))
+    out.save(ART / "wire.png", optimize=True)
+    strip("baron", 26, [(160, 97, 1079, 1354), (1548, 97, 1078, 1354)], 100 / 1354, (88, 104), flip=True)
+    m = keyed(27)
+    out = Image.new("RGBA", (80, 40), (0, 0, 0, 0))
+    for i, (x0, x1, stem) in enumerate(((146, 510, (276, 356)), (606, 1000, (700, 940)))):
+        mask = Image.new("L", m.size, 0)
+        d = ImageDraw.Draw(mask)
+        d.ellipse((x0, 660, x1, 956), fill=255)
+        d.rectangle((stem[0], 600, stem[1], 690), fill=255)
+        part = Image.new("RGBA", m.size, (0, 0, 0, 0))
+        part.paste(m, (0, 0), mask)
+        out.alpha_composite(shrink(part.crop((x0, 600, x1, 956)), (38, 36)), (i * 40 + 1, 4))
+    out.save(ART / "lamp.png", optimize=True)
+    fitted("crumble", m, (1136, 580, 420, 374), (32, 32))
+    fitted("coffin", m, (1744, 590, 868, 364), (64, 26))
+    for name in ("ghost", "bat", "pumpkin", "broom", "loader", "magnet", "press", "wire", "baron", "lamp", "crumble", "coffin"):
+        no_pink(name)
+    for name in ("baron", "press", "coffin", "crumble"):
+        whole(name)
+    ground("keep", 28)
+    ground("scrap", 29)
+    backdrops(30, (("bg_keep", (26, 16, 40)), ("bg_scrap", (90, 70, 60))))
+    # the goal: two posts, as one picture, apart as the game stands them (the left post at x 12,
+    # the right at 72); its key turning; the spark
+    m = keyed(31)
+    posts = Image.new("RGBA", (96, 192), (0, 0, 0, 0))
+    for at, x in ((12, 183), (72, 699)):
+        posts.alpha_composite(shrink(m.crop((x, 177, x + 162, 958)), (24, 192)), (at - 12, 0))
+    posts.save(ART / "goal_posts.png", optimize=True)
+    strip("goal_key", m, [(1066, 647, 322, 196), (1513, 601, 253, 265), (1903, 601, 230, 311), (2293, 647, 299, 219)], 32 / 311, (40, 36), middle=True)
+    strip("spark", m, [(255, 1139, 174, 186), (583, 1094, 256, 267)], 20 / 267, (24, 24), middle=True)
+    for name in ("goal_posts", "goal_key", "spark"):
+        no_pink(name)
+    for piece in ("bl", "br"):                     # its own are black inside
+        Image.open(ART / "t_keep_g_b.png").save(ART / f"t_keep_g_{piece}.png")
+    for piece in "tl t tr l m r bl b br one".split():
+        whole(f"t_keep_g_{piece}")
+
+
 def worlds_2_to_6():
     m = keyed(13)
     strip("crab", m, [(114, 51, 345, 253), (596, 120, 390, 184)], 46 / 345, (56, 40))
@@ -262,6 +342,7 @@ def main():
     strip("rivet_map", m, [(239, 1255, 134, 337), (636, 1255, 192, 325)], 40 / 337, (40, 44))
     load(12).resize((768, 432), Image.LANCZOS).save(ART / "title_art.png", optimize=True)
     worlds_2_to_6()
+    worlds_7_and_8()
     print(f"{len(list(ART.glob('*.png')))} pictures in {ART}")
 
 

@@ -1237,5 +1237,6 @@ lava", built as our own castle; Rustbolt's Scrapyard), the Baron, the ending and
 levels in all. Rising lava is `tides:` (a `Tide` over some columns; the checker ignores it, so every
 tide needs ledges above its height), `dark:` a level lit only by Rivet and lit lanterns. A boss's `then`
 is what it turns into at half its hits, `vanish` how often it's gone and back. Awards (`AWARDS`,
-`earn`) are their own save, kept across games and never while touring. Sheets 13-23 are cut in
-(worlds 2-6); prompts 24-30 are worlds 7-8.
+`earn`) are their own save, kept across games and never while touring. All 31 sheets are cut in
+(27 came back drawn over the Baron, so its things are cut out by shape); nothing is a stand-in now but
+the maps, the string, wind, rising lava and the metronome's arm, which the game draws.

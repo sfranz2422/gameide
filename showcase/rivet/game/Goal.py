@@ -46,4 +46,4 @@ if self.done and getattr(self, "flying", None) is not None:
 # === draw
 draw_self()
 if not (self.done and getattr(self, "flying", None) is None):
-    draw_sprite("goal_key", (clock() // 6) % 4, self.x, self.key_y)
+    draw_sprite("goal_key", (clock() // 6) % 4, self.x + 30, self.key_y)      # between the posts

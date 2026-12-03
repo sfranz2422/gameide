@@ -192,3 +192,9 @@ brass top edge.
 > [the style] 1) A haunted castle at night: black towers with glowing carved-pumpkin windows, a pale moon, purple
 > sky, orange light from below. 2) A vast scrapyard at dusk: heaps of broken clocks and gears, cranes
 > with magnets, brown haze.
+
+**31. The goal and the spark.** MAGENTA.
+> [the style] Row 1: two tall riveted steel posts standing apart with round brass knobs on top, as
+> one drawing, a little over twice as tall as it is wide, nothing between them; a brass wind-up
+> key lying sideways, four frames of it turning. Row 2: a small round orange spark, two frames,
+> the second a little brighter.

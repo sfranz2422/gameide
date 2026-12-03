@@ -101,8 +101,8 @@ SQUASH_TIME = 30
 ENEMY_H = {"Rustbug": 28, "Shellbot": 30, "Hopper": 40, "Spikeball": 28, "Gremlin": 56,
            "Crab": 26, "Fish": 24, "Soldier": 40, "Drone": 28,
            "Dancer": 40, "Metronome": 48, "Plane": 20, "Balloon": 44,
-           "Ghost": 36, "Bat": 24, "Pumpkin": 32, "Loader": 44}
-ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32, "Plane": 32, "Balloon": 32, "Pumpkin": 30, "Loader": 34}   # and 24 for the rest
+           "Ghost": 36, "Bat": 24, "Pumpkin": 32, "Loader": 34}
+ENEMY_W = {"Gremlin": 44, "Crab": 36, "Fish": 32, "Plane": 32, "Balloon": 32, "Pumpkin": 30, "Loader": 56}   # and 24 for the rest
 CRAB_DASH = 2.6
 FISH_SPEED, FISH_RANGE = 1.2, 128
 SOLDIER_CHARGE, SOLDIER_SEES = 3.2, 240
