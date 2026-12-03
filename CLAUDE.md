@@ -1230,8 +1230,8 @@ first when going up. Bounces are decided by *landing* (`land_on`, on the ground 
 never by what was bumped: a step can end a fraction above a chime with nothing bumped. Wind is
 `Wind` objects from the level's `winds:` line (`blow`). `scroll:` moves a level by itself (the Hud
 sets the camera). The checker lets him ride updraughts freely and counts drums, lines, strings
-and beat blocks as ledges; it ignores gusts, so keep pits in a headwind short. **The teacher wants
-the tour cheat taken out before the game is published** (2026-12-02).
+and beat blocks as ledges; it ignores gusts, so keep pits in a headwind short. The tour cheat stays in
+the published game (the teacher's choice, 2026-12-03): it keeps nothing, so it can't touch the board.
 **Phase 4** (built 2026-12-02): worlds 7-8 (Jack-o'-Lantern Keep: the teacher's "halloween, dark
 lava", built as our own castle; Rustbolt's Scrapyard), the Baron, the ending and the awards: 64
 levels in all. Rising lava is `tides:` (a `Tide` over some columns; the checker ignores it, so every
