@@ -267,6 +267,22 @@ global_vars.hud.banner = 0`);
     expect(py<number>(g, "instance_number('Brick')")).toBe(0);
   });
 
+  it("a brick holding bolts pays out its run and then nothing, however often it's bumped", async () => {
+    const g = await clean();
+    for (const [holds, pays] of [["'bolts'", py<number>(g, "MULTI_BOLTS")], ["'bolt'", 1]] as const) {
+      py(g, "for b in instances('Block'): b.destroy()\ngame()['bolts'] = 0\ngame()['lives'] = 3");
+      spawn(g, "Brick", 400, 320, `_o.holds = ${holds}`);
+      py(g, "player().x = 400");
+      step(g, 2);
+      for (let i = 0; i < pays + 4; i++) {
+        jumpHeight(g, 80);
+        step(g, 10);
+      }
+      expect(py<number>(g, "game()['bolts']")).toBe(pays);
+      expect(py<boolean>(g, "instances('Brick')[0].used")).toBe(true);
+    }
+  });
+
   it("finds a hidden block only by jumping into it from below", async () => {
     const g = await clean();
     spawn(g, "Hidden", 400, 320);

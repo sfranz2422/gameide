@@ -66,7 +66,9 @@ def power_up(p, kind, x, y):
 
 def bump_block(b, p):
     """Rivet's head hits a block from below."""
-    if b.used and b.object_name != "Brick":
+    # Spent is spent, a brick that held bolts too: leaving Bricks out of this let one pay
+    # a bolt on every bump for ever (the teacher found several, 2026-12-03).
+    if b.used:
         sound_play("bump", volume=0.6)
         return
     b.bump = 8

@@ -1185,6 +1185,10 @@ at the end of every screen's draw_gui). Omens go through `omen_now` (the Censer 
 them). Gemini's sheets 20-22 are cut in: sheet 20 came back as eight portraits (an extra
 traveller and a second Heretic, kept aside as `pilgrim_extra_*`), and sheet 21's censer smoke
 reaches into the quill's cell (`TIDY`) and took on the magenta (`GREY_SMOKE`).
+**The Deep got steeper** (2026-12-03, the teacher: past floor 10 "it's pretty impossible to stop
+progressing"): past floor 8 each floor's growth rises by `DEEP_STEEPER` (×1.5, ×1.85, ×2.2…), since a
+build of Blooded Aces in Five of a Kind with × relics outgrew a steady ×1.5 for ever. A near-perfect
+build scores about 20 million a chamber: floor 16 is the edge, 17 past it.
 
 ## Clockwork Rivet
 
