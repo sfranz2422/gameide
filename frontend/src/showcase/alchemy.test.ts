@@ -226,6 +226,43 @@ for a, b in [("air", "air"), ("water", "fire"), ("steam", "air"), ("cloud", "win
     expect(py(g, "global_vars.how is None")).toBe(true);
   });
 
+  it("a group too big for the panel scrolls: More, Up and the wheel; every card is on the panel", async () => {
+    const g = await start();
+    await lab(g);
+    py(g, `p = progress()
+for k in THINGS:
+    if THINGS[k][1] == "animals" and k not in p["found"]:
+        p["found"].append(k)
+keep(p)`);
+    py(g, 'do_act("group", "animals")');
+    step(g);
+    const onPanel = () => py<boolean>(g, 'all(o.y + o.high <= VIEW_H - 20 for o in instances("Spot") if o.what == "card")');
+    const cards = () => py<string[]>(g, '[o.key for o in instances("Spot") if o.what == "card"]');
+    const animals = py<string[]>(g, 'group_keys()');
+    expect(animals.length).toBeGreaterThan(30);
+    expect(cards()).toEqual(animals.slice(0, 25));
+    expect(onPanel()).toBe(true);
+    expect(py(g, "self_more = [b for b in instances('Button') if b.act == 'scroll' and b.arg == 1][0]\nself_more.shown and not self_more.off")).toBe(true);
+    // More, pressed until it's greyed, reaches the last animal.
+    for (let i = 0; i < 10; i++) click(g, ...py<[number, number]>(g, "[self_more.x + 10, self_more.y + 10]"));
+    expect(cards()).toContain(animals.at(-1));
+    expect(onPanel()).toBe(true);
+    expect(py(g, "self_more.off")).toBe(true);
+    // The wheel turned up over the panel goes back to the top; over the bench it doesn't scroll.
+    g.engine.input.mouseMove(300, 400);
+    g.engine.input.wheel(5);
+    step(g);
+    expect(cards()).toContain(animals.at(-1));
+    g.engine.input.mouseMove(800, 300);
+    g.engine.input.wheel(5);
+    step(g);
+    expect(cards()).toEqual(animals.slice(0, 25));
+    // A group that fits shows no Up or More.
+    py(g, 'do_act("group", "elements")');
+    step(g);
+    expect(py(g, "self_more.shown")).toBe(false);
+  });
+
   it("a bot finds all 216 through the game's own taps and earns every award; the save and the board keep up", async () => {
     const g = await start();
     await lab(g);
@@ -238,8 +275,7 @@ for a, b in [("air", "air"), ("water", "fire"), ("steam", "air"), ("cloud", "win
     // Then every recipe whose two things it has, until there's nothing left.
     const rounds = py<number>(g, `
 def card(k):
-    if global_vars.group != group_of(k):
-        do_act("group", group_of(k))
+    show_thing(k)
     return [o for o in instances("Spot") if o.what == "card" and o.key == k][0]
 rounds = 0
 while True:

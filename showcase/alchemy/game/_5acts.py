@@ -32,16 +32,64 @@ def make_spot(x, y, wide, high, what, key):
 
 # ---- the collection: one group at a time
 
+# A group with more than COLS x ROWS things (Animals has 43) scrolls: it shows a row
+# fewer, with Up and More buttons in the last row, and the mouse wheel over the
+# panel scrolls too. Only the rows on show have cards; with every slot made, the
+# 31st animal on was drawn off the bottom of the screen and couldn't be reached.
+
+def group_keys():
+    return [k for k in THINGS if group_of(k) == global_vars.group]
+
+
+def scrolls():
+    return len(group_keys()) > COLS * ROWS
+
+
+def rows_shown():
+    return ROWS - 1 if scrolls() else ROWS
+
+
+def most_down():
+    return max(0, -(-len(group_keys()) // COLS) - rows_shown())
+
+
+def slot_xy(i):
+    """Where the group's i-th thing goes in the panel, or None while scrolled out of sight."""
+    r = i // COLS - getattr(global_vars, "down", 0)
+    if r < 0 or r >= rows_shown():
+        return None
+    return PANEL_X + 8 + (i % COLS) * CELL, 160 + r * CELL
+
+
+def scroll_to(rows):
+    rows = clamp(int(rows), 0, most_down())
+    if rows != getattr(global_vars, "down", 0):
+        global_vars.down = rows
+        make_cards()
+
+
+def show_thing(k):
+    """Opens k's group, scrolled so that k is in sight."""
+    if global_vars.group != group_of(k):
+        do_act("group", group_of(k))
+    r = group_keys().index(k) // COLS
+    down = getattr(global_vars, "down", 0)
+    if r < down:
+        scroll_to(r)
+    elif r >= down + rows_shown():
+        scroll_to(r - rows_shown() + 1)
+
+
 def make_cards():
     for o in instances("Spot"):
         if o.what == "card":
             o.destroy()
+    global_vars.down = clamp(getattr(global_vars, "down", 0), 0, most_down())
     p = progress()
-    keys = [k for k in THINGS if group_of(k) == global_vars.group]
-    for i, k in enumerate(keys):
-        if found(p, k):
-            c, r = i % COLS, i // COLS
-            make_spot(PANEL_X + 8 + c * CELL, 160 + r * CELL, CELL, CELL, "card", k)
+    for i, k in enumerate(group_keys()):
+        at = slot_xy(i)
+        if found(p, k) and at is not None:
+            make_spot(at[0], at[1], CELL, CELL, "card", k)
 
 
 # ---- the bench
@@ -121,6 +169,7 @@ def mix(a, b):
             global_vars.news = [c, 150]
             if group_of(c) == global_vars.group:
                 make_cards()
+                show_thing(c)       # found below the rows on show: scroll down to it
         else:
             sound_play("pop", volume=0.6)
     for k in new_awards(p):
@@ -245,7 +294,10 @@ def do_act(what, arg):
         room_goto("Awards")
     elif what == "group":
         global_vars.group = arg
+        global_vars.down = 0
         make_cards()
+    elif what == "scroll":
+        scroll_to(getattr(global_vars, "down", 0) + arg)
     elif what == "clear":
         for o in pieces():
             o.destroy()

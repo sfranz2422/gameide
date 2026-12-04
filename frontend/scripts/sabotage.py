@@ -2195,6 +2195,8 @@ CASES = [
  ('mix: order matters', _mx("_2mix"), '    MIXES[(_b, _a)] = _c\n', '', "either way round", MIX),
  ('mix: found twice is new twice', _mx("_2mix"), '    new = c not in p["found"]', '    new = True', "either way round", MIX),
  ('mix: wrong pairs not counted', _mx("_2mix"), '        p["fails"] += 1\n', '', "a wrong pair is counted", MIX),
+ ('mix: every slot made, off the bottom', _mx("_5acts"), '    r = i // COLS - getattr(global_vars, "down", 0)\n    if r < 0 or r >= rows_shown():', '    r = i // COLS - getattr(global_vars, "down", 0)\n    if r < 0:', "a group too big for the panel scrolls", MIX),
+ ('mix: the wheel scrolls over the bench', _mx("Lab"), 'mouse_x >= PANEL_X and mouse_wheel()', 'mouse_wheel()', "a group too big for the panel scrolls", MIX),
  ('mix: a drag mixes nothing', _mx("_5acts"), '        other = piece_on(o)\n        if other is not None:\n            mix(o, other)', '        pass', "a piece onto another mixes them", MIX),
  ('mix: the result appears somewhere else', _mx("_5acts"), '        x, y = b.x, b.y\n', '        x, y = bench_free_spot()\n', "a piece onto another mixes them", MIX),
  ('mix: a wrong pair stays on top', _mx("_5acts"), "        a.x = clamp(a.x + (60 if a.x >= b.x else -60), BENCH[0], BENCH[2] - ICON)\n", '', "a piece onto another mixes them", MIX),

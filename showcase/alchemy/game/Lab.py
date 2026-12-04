@@ -27,6 +27,9 @@ for i, (g, words, colour) in enumerate(GROUPS):
     b = make_button(PANEL_X + 8 + (i % 5) * 66, 82 + (i // 5) * 30, 62, 26, words, "group", g, 10)
     b.key = g
     self.groups.append(b)
+# Up and More, in the last row of a group too big for the panel (shown only then).
+self.up = make_button(PANEL_X + 8, 160 + (ROWS - 1) * CELL + 14, 96, 38, "Up", "scroll", -1, 15)
+self.more = make_button(PANEL_X + 8 + COLS * CELL - 96, 160 + (ROWS - 1) * CELL + 14, 96, 38, "More", "scroll", 1, 15)
 self.hint = make_button(PANEL_X + 8, 40, 80, 32, "Hint", "hint", None, 15)
 self.how = make_button(PANEL_X + 92, 40, 74, 32, "How?", "how", None, 15)
 make_button(PANEL_X + 170, 40, 84, 32, "Awards", "awards", None, 15)
@@ -45,6 +48,11 @@ else:
     run_controls(None)
 for b in self.groups:
     b.picked = b.key == global_vars.group
+if global_vars.how is None and mouse_x >= PANEL_X and mouse_wheel() != 0:
+    scroll_to(getattr(global_vars, "down", 0) - mouse_wheel())     # wheel up goes up
+self.up.shown = self.more.shown = scrolls()
+self.up.off = getattr(global_vars, "down", 0) == 0
+self.more.off = getattr(global_vars, "down", 0) >= most_down()
 if global_vars.hint_t > 0:
     global_vars.hint_t -= 1
 self.hint.words = "Hint" if global_vars.hint_t == 0 else f"{global_vars.hint_t // FPS + 1}s"
@@ -73,19 +81,25 @@ draw_rect(BENCH[0], BENCH[1], BENCH[2], BENCH[3], True)
 p = progress()
 text(PANEL_X + 10, 10, f"Found {len(p['found'])} of {len(THINGS)}", GOLD, 18)
 g = global_vars.group
-keys = [k for k in THINGS if group_of(k) == g]
+keys = group_keys()
 n = sum(1 for k in keys if found(p, k))
 # The slots still to find, as question marks.
 for i, k in enumerate(keys):
-    if not found(p, k):
-        c, r = i % COLS, i // COLS
-        x, y = PANEL_X + 8 + c * CELL, 160 + r * CELL
+    at = slot_xy(i)
+    if not found(p, k) and at is not None:
+        x, y = at
         draw_set_alpha(0.25)
         draw_set_color("#000000")
         draw_rect(x + 3, y + 3, x + CELL - 3, y + CELL - 3)
         draw_set_alpha(1)
         text(x + CELL / 2, y + 14, "?", "#7a6a9a", 26, "center")
 text(PANEL_X + 10, 558, f"{dict((a, b) for a, b, _ in GROUPS)[g]}: {n} of {len(keys)}", DIM, 13)
+if scrolls():
+    # Which rows are on show, between Up and More.
+    down = getattr(global_vars, "down", 0)
+    first = down * COLS + 1
+    last = min(len(keys), (down + rows_shown()) * COLS)
+    text(PANEL_X + 8 + COLS * CELL / 2, 160 + (ROWS - 1) * CELL + 24, f"{first}-{last} of {len(keys)}", DIM, 14, "center")
 if not instances("Spot") or len(pieces()) == 0:
     text((BENCH[0] + BENCH[2]) / 2, (BENCH[1] + BENCH[3]) / 2 - 10, "Drag things here from your collection, then onto each other.", DIM, 16, "center")
 # What's being dragged out of the collection, under the pointer.
