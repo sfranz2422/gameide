@@ -102,7 +102,7 @@ __all__ = [
     "physics_gravity", "physics_join", "physics_unjoin",
     # input
     "keyboard_check", "keyboard_check_pressed", "keyboard_check_released", "touch_controls",
-    "mouse_check", "mouse_check_pressed", "mouse_check_released", "mouse_wheel", "mouse_x", "mouse_y",
+    "keyboard_typed", "mouse_check", "mouse_check_pressed", "mouse_check_released", "mouse_wheel", "mouse_x", "mouse_y",
     "gamepad_check", "gamepad_check_pressed", "gamepad_check_released", "gamepad_axis", "gamepad_connected",
     # movement
     "move_towards", "point_direction", "point_distance", "move_and_collide",
@@ -880,6 +880,15 @@ def mouse_check_pressed(button="left"):
 
 def mouse_check_released(button="left"):
     return _g[_L.G.MOUSE_RELEASED + _button(button)] == 1
+
+
+def keyboard_typed():
+    """The keys pressed this step, in the order they were pressed: a list of key names
+    like ["h", "i", "space"], empty if none. Holding a key down repeats it, as typing
+    does. For typing words: keyboard_check_pressed can't tell which of two letters
+    pressed in the same step came first."""
+    n = int(_g[_L.G.TYPED_COUNT])
+    return [_L.KEY_NAMES[int(_g[_L.G.TYPED + i])] for i in range(n)]
 
 
 def mouse_wheel():

@@ -136,8 +136,14 @@ export const G = {
   PAUSED: 244, // game_pause(): 1 while the game is paused
   ZOOM: 245, // camera_zoom(): how far in the view is zoomed (1 = as drawn)
   WHEEL: 246, // mouse_wheel(): notches the wheel turned this step, up positive
+  // keyboard_typed(): the keys pressed this step IN ORDER (key codes), so typing two
+  // letters within one step can't swap them, as "pressed" alone can (a word game's ask).
+  TYPED_COUNT: 247,
+  TYPED: 248, // 248–263
 } as const;
-export const G_SIZE = 247;
+/** How many keys keyboard_typed() keeps in a step; more are dropped (no one types 16 in 1/60 s). */
+export const TYPED_MOST = 16;
+export const G_SIZE = 264;
 
 /**
  * Gamepad buttons Python can name, in the order of the browser's "standard"

@@ -62,6 +62,7 @@ FARM = "farm"      # …or Cloverbrook's, rebuilt the same way
 KING = "kingdom"   # …or Highmoor's, rebuilt the same way
 GLOOM = "gloom"    # …or Gloomwick's, rebuilt the same way
 RIVET = "rivet"    # …or Clockwork Rivet's, rebuilt the same way
+THIN = "thinair"   # …or Thin Air's, rebuilt the same way
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
 def _fl(n): return f"../showcase/flags/game/{n}.py"
@@ -73,6 +74,7 @@ def _fm(n): return f"../showcase/farm/game/{n}.py"
 def _kg(n): return f"../showcase/kingdom/game/{n}.py"
 def _gw(n): return f"../showcase/gloom/game/{n}.py"
 def _rv(n): return f"../showcase/rivet/game/{n}.py"
+def _ta(n): return f"../showcase/thinair/game/{n}.py"
 SMR, SML, SMB = "../showcase/smash/game/_2rules.py", "../showcase/smash/game/_1levels.py", "../showcase/smash/build.py"
 def _sm(n): return f"../showcase/smash/game/{n}.py"
 def _rp(n): return f"../showcase/rpg/game/{n}.py"
@@ -267,6 +269,9 @@ CASES = [
  ("the wheel never stops turning", "src/engine/input.ts", "    g[G.WHEEL] = this.wheelTurned;\n    this.wheelTurned = 0;", "    g[G.WHEEL] = this.wheelTurned;", "the wheel's notches are counted for one step"),
  ("the wheel turned backwards", "src/engine/input.ts", "      notches -= s;               // scrolling up (deltaY below 0) is a notch up", "      notches += s;", "adds scrolling up into notches"),
  ("the page scrolls under the game", "src/engine/input.ts", "    e.preventDefault();\n    scrolled +=", "    scrolled +=", "adds scrolling up into notches"),
+ ("typed keys come in pressed order", "src/engine/input.ts", "    this.typed.forEach((code, i) => (g[G.TYPED + i] = code));", "    [...this.typed].sort((a, b) => a - b).forEach((code, i) => (g[G.TYPED + i] = code));", "keyboard_typed: the keys pressed"),
+ ("typed keys never cleared", "src/engine/input.ts", "    this.typed.forEach((code, i) => (g[G.TYPED + i] = code));\n    this.typed.length = 0;", "    this.typed.forEach((code, i) => (g[G.TYPED + i] = code));", "keyboard_typed: the keys pressed"),
+ ("held keys don't repeat when typed", "src/engine/input.ts", "    if (this.typed.length < TYPED_MOST) this.typed.push(code);\n    if (!this.held[code]) this.pressed[code] = 1;", "    if (this.typed.length < TYPED_MOST && !this.held[code]) this.typed.push(code);\n    if (!this.held[code]) this.pressed[code] = 1;", "keyboard_typed: the keys pressed"),
  ("mouse_wheel always 0", "src/python/runtime.py", "    return int(_g[_L.G.WHEEL])", "    return 0", "the mouse wheel: notches turned"),
  ("raids: another school's kingdom offered", '../backend/raids.py', '                        User.email.ilike("%@" + domain)).all())', '                        ).all())', 'only ever matched at your own school', PY),
  ('raids: an email handed out', '../backend/raids.py', '        return jsonify(raid={"id": r.id, "name": _board_name(u),', '        return jsonify(raid={"id": r.id, "name": u.email,', 'never an email or a last name', PY),
@@ -2191,6 +2196,28 @@ CASES = [
  ('mix: keys never reach the bench', _mx("_4keys"), '        tap(o)\n', '        pass\n', "from the keyboard alone", MIX),
  ('mixlab: a new award never earned', '../showcase/alchemy/game/_2mix.py', '        "spooky": {"ghost", "vampire", "witch", "mummy", "zombie"} <= f,', '        "spooky": False,', 'a bot finds all 216', MIX),
  ('mixlab: a new pair makes two things', '../showcase/alchemy/game/_1rules.py', '("human", "fog", "ghost")', '("human", "night", "ghost")', 'no pair makes two things', MIX),
+ ('thin: other ways of saying it ignored', _ta("_3words"), '        for n in names:\n            k = norm(n)', '        for n in names[:1]:\n            k = norm(n)', "judges an answer", THIN),
+ ('thin: no plurals', _ta("_3words"), '    out = [t]\n    if t.endswith("ies")', '    return [t]\n    if t.endswith("ies")', "judges an answer", THIN),
+ ('thin: spelling never forgiven', _ta("_3words"), '    most = 0\n    for at, k in FORGIVE:', '    return 0\n    for at, k in FORGIVE:', "judges an answer", THIN),
+ ('thin: spelling forgiven toward the whole list', _ta("_3words"), '        for e in answers(p):\n            for k in e["keys"]:', '        for e in entries(p["key"]):\n            for k in e["keys"]:', "judges an answer", THIN),
+ ('thin: the wrong part of a list counts', _ta("_3words"), '    if found not in answers(p):\n        return "off", found', '    if False:\n        return "off", found', "judges an answer", THIN),
+ ('thin: short words forgiven', _ta("_1rules"), 'FORGIVE = [(5, 1), (9, 2)]', 'FORGIVE = [(3, 1), (9, 2)]', "judges an answer", THIN),
+ ('thin: accents kept', _ta("_3words"), '    s = unicodedata.normalize("NFKD", str(words).lower())', '    s = str(words).lower()', "judges an answer", THIN),
+ ('thin: tiers upside down', _ta("_3words"), '    return tier_at(got.index(e), len(got))', '    return tier_at(len(got) - 1 - got.index(e), len(got))', "an answer's tier is where it falls", THIN),
+ ('thin: tiers from the whole list', _ta("_3words"), '    got = answers(p)\n    return tier_at', '    got = entries(p["key"])\n    return tier_at', "an answer's tier is where it falls", THIN),
+ ('thin: two from one list in a day', _ta("_3words"), 'if p["key"] in lists or (starts', 'if (starts', "is built from today's source", THIN),
+ ('thin: days by the clock', _ta("_3words"), '    random.Random(f"thinair:{n}").shuffle(pool)', '    random.Random().shuffle(pool)', "the day's prompts", THIN),
+ ('thin: a reload shows the open prompt again', _ta("_5day"), '        elif c["open"]:\n            close_prompt(c, None, None)', '        elif False:\n            close_prompt(c, None, None)', "a prompt left open is lost", THIN),
+ ('thin: the Title button saves a peeked prompt', _ta("Climb"), 'if c["open"]:\n    close_prompt(c, None, None)', 'if False:\n    close_prompt(c, None, None)', "a prompt left open is lost", THIN),
+ ('thin: the clock never runs out', _ta("_7climb"), '    if d.left <= 0:\n        close_prompt(c, None, None)', '    if False:\n        close_prompt(c, None, None)', "time running out ends a prompt", THIN),
+ ('thin: questions mid-prompt', _ta("_7climb"), '    question_ok(False)                       # never mid-prompt', '    question_ok(True)                       # never mid-prompt', "questions only between prompts", THIN),
+ ('thin: the board never told', _ta("_5day"), '        high_score(total(c))', '        pass', "a whole day typed on the keyboard", THIN),
+ ('thin: Pip never climbs', _ta("Pip"), '    self.h += max(-CLIMB_SPEED, min(CLIMB_SPEED, want - self.h))', '    pass', "a whole day typed on the keyboard", THIN),
+ ('thin: on-screen keys type nothing', _ta("_6acts"), '        global_vars.keys_in = getattr(global_vars, "keys_in", []) + [arg]', '        pass', "the on-screen keyboard types", THIN),
+ ('thin: no fallback on an older GameIDE', _ta("_6acts"), '    except NameError:', '    except ZeroDivisionError:', "plays on a GameIDE from before keyboard_typed", THIN),
+ ('thin: typed keys out of order', _ta("_6acts"), '        got = keyboard_typed()\n', '        got = sorted(keyboard_typed())\n', "the on-screen keyboard types", THIN),
+ ('thin: a gap keeps the streak', _ta("_5day"), '    while str(d) in days:\n        n += 1\n        d -= 1', '    for k in days:\n        n += 1', "a new day is a new climb", THIN),
+ ('thin: a prompt with too few answers built anyway', _ta("_2geo"), 'ask("state", "~k", "Name a US state with a K in its name")', 'ask("state", "~k", "Name a US state with a K in its name")\nask("state", "~q", "Name a US state with a Q in its name")', "is built from today's source", THIN),
  ('rivet: no floaty held jump', _rv("Player"), '(GRAVITY_HOLD if (self.vy < 0 and held) else GRAVITY)', 'GRAVITY', "jumps higher the longer", RIVET),
  ('rivet: running jumps no higher', _rv("Player"), 'self.vy = -(JUMP_SPEED + JUMP_RUN_BONUS * abs(self.vx))', 'self.vy = -JUMP_SPEED', "jumps higher the longer", RIVET),
  ('rivet: no skid', _rv("Player"), '            self.skidding = True\n', '', "skids to turn round", RIVET),
@@ -2433,6 +2460,13 @@ CASES = [
  ('replace: anyone\'s game', "../backend/publishing.py", '            if old is None or old.owner_id != user.id:', '            if old is None:', "never in place of someone else's game", PY),
  ('replace: the dialog never asks', "src/editor/PublishDialog.tsx", ', ...(replace ? { replace } : {}) },', ' },', "put in place of the old one", E2E),
 
+ ('check off: still kept out', PC, '    if not pub.showcase or practising(user) or questions_off(db, user, pub):', '    if not pub.showcase or practising(user):', "a student who was out may play", PY),
+ ('check off: the game still counts', PC, '        if questions_off(db, user, pub):\n            # turned off', '        if False:\n            # turned off', "off: their student's game says so", PY),
+ ('check off: questions still handed out', PC, '        if questions_off(db, user, pub):\n            return err("Python questions are turned off.", 409)', '        if False:\n            return err("Python questions are turned off.", 409)', "no question is handed out", PY),
+ ("check off: the publisher's switch ignored", PC, '    if pub is not None and settings_for(db, pub.owner_id)["off"]:', '    if False:', "off: a guest playing the teacher's game gets none", PY),
+ ("check off: a student's teachers ignored", PC, '    return any(settings_for(db, t)["off"] for t in {c.teacher_id for c in classes_of(db, user)})', '    return False', "off: their student gets none in anyone's game", PY),
+ ('check off: never saved', PC, '        row.questions_off = 1 if cfg["off"] else 0', '        pass', "a teacher turns questions off", PY),
+ ('check off: never turned back on', PC, '            cfg["off"] = body["questionsOff"]', '            cfg["off"] = cfg["off"] or body["questionsOff"]', "back on: questions come again", PY),
  ('sets: the choice ignored', "../backend/pycheck.py", '    if row is not None and row.active_set is not None:\n        chosen = newest_of(db, teacher_id, row.active_set)', '    if False:\n        chosen = newest_of(db, teacher_id, row.active_set)', "so students still get the set in use", PY),
  ('sets: every save a new set', "../backend/pycheck.py", '        elif key is None:\n            key = active.set_key', '        elif key is None:\n            key = secrets.token_urlsafe(9)[:12]', "saving the set in use again changes it", PY),
  ('sets: the set in use removed', "../backend/pycheck.py", '            if active is not None and active.set_key == key:', '            if False:', "the set in use can't be removed", PY),
@@ -2681,7 +2715,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -2692,6 +2726,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")

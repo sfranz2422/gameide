@@ -3,6 +3,7 @@
  * and the engine's are the same memory, events run in GameMaker's order,
  * and every way a student's code can fail reaches the IDE in words.
  */
+import { KEY_CODE } from "../engine/input";
 import { describe, expect, it } from "vitest";
 import type { CameraDef, RoomInstance } from "../engine/game";
 import { F, G, STRIDE } from "../engine/layout";
@@ -269,6 +270,32 @@ describe("events", () => {
     game.engine.input.wheel(-1);
     run(game, 1);
     expect(py(game, "instances('W')[0].seen")).toEqual([2, 0, -1]);
+  });
+
+  it("keyboard_typed: the keys pressed this step in the order they came, repeats too, for that step only", async () => {
+    const { game } = await load({
+      code: {
+        T: one("T", `    def on_create(self):
+        self.seen = []
+    def on_step(self):
+        self.seen.append(keyboard_typed())
+`),
+      },
+      instances: [{ object: "T", x: 0, y: 0 }],
+    });
+    const code = (k: string) => KEY_CODE.get(k)!;
+    const inp = game.engine.input;
+    // "b" then "a" within one step: pressed alone can't tell this from "ab"
+    inp.keyDown(code("b"));
+    inp.keyDown(code("a"));
+    inp.keyUp(code("b"));
+    inp.keyUp(code("a"));
+    run(game, 2);
+    inp.keyDown(code("backspace"));
+    inp.keyDown(code("backspace"));            // held: the browser repeats it
+    run(game, 1);
+    inp.keyUp(code("backspace"));
+    expect(py(game, "instances('T')[0].seen")).toEqual([["b", "a"], [], ["backspace", "backspace"]]);
   });
 
   it("clicking an instance runs its mouse event; clicking elsewhere does not", async () => {

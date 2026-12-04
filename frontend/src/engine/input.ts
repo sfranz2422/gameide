@@ -1,4 +1,4 @@
-import { G, KEY_COUNT, KEY_NAMES, PAD_AXES, PAD_BUTTONS, PAD_COUNT, type KeyName } from "./layout";
+import { G, KEY_COUNT, KEY_NAMES, PAD_AXES, PAD_BUTTONS, PAD_COUNT, TYPED_MOST, type KeyName } from "./layout";
 
 /** One gamepad as the page last saw it: which buttons are down, where the sticks are. */
 export interface PadState {
@@ -99,6 +99,8 @@ export class InputState implements InputSink {
   mouseY = 0;
   /** Wheel notches since the last step, up positive (latched like a press). */
   private wheelTurned = 0;
+  /** Keys pressed since the last step, in the order they came (a held key's repeats too, as typing does). */
+  private typed: number[] = [];
   /** Presses and releases this step, for the engine's instance mouse events. */
   readonly mouseEdges: { button: number; released: boolean }[] = [];
   private pendingEdges: { button: number; released: boolean }[] = [];
@@ -133,6 +135,7 @@ export class InputState implements InputSink {
   }
 
   keyDown(code: number) {
+    if (this.typed.length < TYPED_MOST) this.typed.push(code);
     if (!this.held[code]) this.pressed[code] = 1;
     this.held[code] = 1;
   }
@@ -188,6 +191,9 @@ export class InputState implements InputSink {
     g[G.MOUSE_Y] = this.mouseY;
     g[G.WHEEL] = this.wheelTurned;
     this.wheelTurned = 0;
+    g[G.TYPED_COUNT] = this.typed.length;
+    this.typed.forEach((code, i) => (g[G.TYPED + i] = code));
+    this.typed.length = 0;
     for (let b = 0; b < 3; b++) {
       g[G.MOUSE_DOWN + b] = this.mouseHeld[b]!;
       g[G.MOUSE_PRESSED + b] = this.mousePressed[b]!;

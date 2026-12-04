@@ -465,3 +465,15 @@ on("rivet")("Clockwork Rivet's board", () => {
     expect(g.scores).toEqual([2500]);
   });
 });
+
+on("thinair")("Thin Air's board", () => {
+  it("is the best day's points, told when a day beats it", async () => {
+    const g = await start(builtAt("thinair"));
+    expect(g.project.settings.scoreboard).toEqual({ unit: "points" });
+    g.py("global_vars.today = 740000\nglobal_vars.climb = None\nc = climb()\nc['answers'] = [{'said': 'x', 'tier': 'rare', 'points': 50}] * 3\nkeep(c)");
+    g.step();
+    g.py("global_vars.today = 740001\nglobal_vars.climb = None\nc = climb()\nc['answers'] = [{'said': 'x', 'tier': 'find', 'points': 25}]\nkeep(c)");
+    g.step();                                       // a lower day: the best stays
+    expect(g.scores).toEqual([150]);
+  });
+});

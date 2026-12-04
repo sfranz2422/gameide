@@ -246,6 +246,10 @@ engine failure in the player is shown, never a silent black screen.
   scrolling into notches (`WHEEL_STEP` pixels each, so a trackpad's stream counts too; the page
   doesn't scroll under the game), sends them as a "wheel" input, and the step hands Python the
   notches since the last one in `G.WHEEL`: `mouse_wheel()`, up positive, cleared each step.
+- **Typing** (2026-12-03, for Thin Air): `keyboard_typed()` is the keys pressed this step IN ORDER
+  (held keys repeating, as typing does), kept by InputState as they come and handed over in
+  `G.TYPED_COUNT`/`G.TYPED` (at most `TYPED_MOST`). `keyboard_check_pressed` alone can't tell
+  "ab" from "ba" when both land in one step, which a fast typist on a slow Chromebook does.
 - **Gamepads** live in `G` (PAD_* in layout.ts, read by Python by those
   indices). `GameHost` polls `navigator.getGamepads()` every animation
   frame while running and sends a "pads" input when they change; InputState
@@ -373,7 +377,7 @@ code (the harness turns bytecode caching off for that reason), or a
 mistyped case name ran nothing and still reported success (the harness now
 refuses unknown names).
 
-**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET` — not `CL`, which is classes.py) rebuild
+**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN` — not `CL`, which is classes.py) rebuild
 that game from the sabotaged source before its playtest and again after. A
 build that **refuses** (Greenside's course checks, Ridgeline Rally's stage
 checks) leaves the old `out/project.json`, and the test passes on it: a
@@ -675,7 +679,12 @@ games are untouched.
   Any problem refuses the whole file. `explain:` is taken out here, not in
   `quiz.py`, which is PyIDE's and copied unchanged.
 - Timing and penalty are per teacher (`CheckSettings`); a student follows their
-  bank's teacher. Teachers play as practice: nothing recorded, no lockout, no XP.
+  bank's teacher.
+- **The switch** (the teacher's ask, 2026-12-04): `CheckSettings.questions_off`, the box at the
+  top of Timing and penalty. Off (`questions_off`) when the game's publisher turned it off (anyone
+  playing their games, guests too) or, for a student, any teacher of theirs did (whatever they
+  play). Then start says `off` (the page counts and asks nothing), next refuses, and nobody is
+  kept out. The tech director asked for the check: say so if asked to remove it for good. Teachers play as practice: nothing recorded, no lockout, no XP.
 - XP is `check:<qid>`, once per question ever. Partly right isn't right here.
 - The game is held by `GameHost.holdForQuestion`: sound plays on the page, so
   freezing the worker alone left the music playing.
@@ -1244,3 +1253,27 @@ is what it turns into at half its hits, `vanish` how often it's gone and back. A
 `earn`) are their own save, kept across games and never while touring. All 31 sheets are cut in
 (27 came back drawn over the Baron, so its things are cut out by shape); nothing is a stand-in now but
 the maps, the string, wind, rising lava and the metronome's arm, which the game draws.
+
+## Thin Air
+
+`showcase/thinair/`: a daily word game of rare answers (the teacher's ask, 2026-12-03: "a game
+like krillion", so an ORIGINAL one: Pip the goat climbs a mountain, through the clouds and out to
+space, instead of diving). Phases, each stopped for review: 1 the daily climb (built 2026-12-03),
+2 party rooms (take turns against a clock, lives, through the engine's rooms). Seven prompts a day,
+the same for everyone (`day_prompts`: a cycle through every prompt, shuffled by the cycle's own
+seed, dealt into days with no list twice and at most `LETTERS_A_DAY` "starts with"), 25 seconds
+each; any right answer counts and a wrong one costs nothing. **Rarity is built in** (the teacher's
+choice): each list in `game/_2*.py` is written MOST FAMILIAR FIRST, and an answer's tier is where it
+falls among its prompt's own answers (`TIERS` shares), so "Ghana" is common for Africa and middling
+among all countries. Nothing typed is stored or sent. `judge` takes other ways of saying it
+(`a|b|c`), plurals, accents and a little spelling (`FORGIVE`: never under 5 letters, and only
+toward this prompt's own answers, so Austrlia isn't Australia for Africa); an answer from the
+wrong part of a list is "off". **`check_lists.py` runs in the build**, which refuses a list with an
+answer twice or one way of saying it meaning two answers, or a prompt with fewer than
+`FEWEST_ANSWERS`; the build writes `out/source.txt` as Rivet's does. More prompts are one `ask(...)`
+line each. A prompt counts from the moment it shows (`open_prompt` saves that): reload or leave by
+the Title button and it's lost, so nobody can peek and come back. The board is the best day.
+Questions only between prompts. Typing is `keyboard_typed()` plus an on-screen keyboard (Keys are
+Buttons, act "key"). Pictures are stand-ins until the teacher's Gemini art (PROMPTS.md, cut by
+`cut_sheets.py`: eight zones stacked, their seams eased; Pip's four poses). Type: Fredoka (OFL).
+
