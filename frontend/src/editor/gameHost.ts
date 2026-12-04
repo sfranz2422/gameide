@@ -65,7 +65,7 @@ export interface HostEvents {
   /** Python is loaded and Play will be quick. */
   ready: (ready: boolean) => void;
   /** A better score from high_score(): only the published player listens. */
-  score?: (score: number) => void;
+  score?: (score: number, board?: string) => void;
   /** net_send / net_shout / net_away: only the published player listens (player/net.ts). */
   net?: (out: NetOut) => void;
   /** raid_ functions' orders: only the published player listens (player/raids.ts). */
@@ -267,7 +267,7 @@ export class GameHost {
         this.showTouch(m.spec);
         break;
       case "score":
-        this.events.score?.(m.score);
+        this.events.score?.(m.score, m.board);
         break;
       case "net":
         this.events.net?.(m.out);

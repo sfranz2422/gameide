@@ -61,7 +61,7 @@ export interface GameCallbacks {
   /** The game's whole save data, after it changed. */
   save?: (data: Record<string, unknown>) => void;
   /** A better score from high_score(). */
-  score?: (score: number) => void;
+  score?: (score: number, board?: string) => void;
   /** touch_controls(): what to show on the screen, or null to hide it. */
   touch?: (spec: TouchSpec | null) => void;
   /** net_send / net_shout / net_away: for the page, which talks to the room. */
@@ -257,6 +257,7 @@ export class PythonGame {
     if (cmds?.sounds) this.callbacks.sounds?.(cmds.sounds);
     if (cmds?.save) this.callbacks.save?.(cmds.save);
     if (cmds?.score !== undefined) this.callbacks.score?.(cmds.score);
+    for (const [board, n] of Object.entries(cmds?.boardScores ?? {})) this.callbacks.score?.(n, board);
     if (cmds && cmds.touch !== undefined) this.callbacks.touch?.(cmds.touch);
     if (cmds?.net) this.callbacks.net?.(cmds.net);
     if (cmds?.raid) this.callbacks.raid?.(cmds.raid);

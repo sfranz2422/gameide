@@ -113,7 +113,7 @@ export function PlayerApp() {
       error: (error) => setPhase({ kind: "crashed", error }),
       stats: () => undefined,
       ready: setPythonReady,
-      score: (n) => sendScore.current(n),
+      score: (n, board) => sendScore.current(n, board),
       saved: (data, at) => cloud.current?.saved(data, at),
       net: (o) => net.current?.out(o),
       raid: (o) => raids.current?.handle(o),
@@ -205,7 +205,7 @@ export function PlayerApp() {
       {info && <PublishedHeader info={info} setInfo={setInfo} host={host.current} />}
       {joined && <NetBar joined={joined} here={here} ping={ping} gone={netGone} />}
       <div className={`player-middle${hasBoards ? " with-boards" : ""}`}>
-      {hasBoards && <Scoreboard side="left" board={scores.board} />}
+      {hasBoards && <Scoreboard side="left" board={scores.board} show={scores.show} />}
       <div className="player-stage" ref={stage} data-testid="player-stage">
         {phone && (
           <>

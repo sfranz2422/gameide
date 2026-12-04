@@ -21,24 +21,25 @@ const BUILT = resolve(HERE, "out/project.json");
 const have = existsSync(BUILT);
 const DAY = 740000;                              // a day number the tests play on
 
-type Game = PythonGame & { saved: () => Record<string, unknown>; scores: number[]; questionOk: boolean[] };
+type Game = PythonGame & { saved: () => Record<string, unknown>; scores: number[]; boardScores: [number, string][]; questionOk: boolean[] };
 
 async function start(save: Record<string, unknown> = {}, day = DAY): Promise<Game> {
   const project = JSON.parse(readFileSync(BUILT, "utf8")) as Project;
   const { def } = buildGame(project, new Map());
   let saved: Record<string, unknown> = save;
   const scores: number[] = [];
+  const boardScores: [number, string][] = [];
   const questionOk: boolean[] = [];
   const { game, error } = await PythonGame.load({ ...def, save } as typeof def, {
     stdout: () => undefined, stderr: () => undefined, warning: () => undefined,
     save: (d) => (saved = d),
-    score: (n) => scores.push(n),
+    score: (n, board) => (board ? boardScores.push([n, board]) : scores.push(n)),
     questionOk: (ok) => questionOk.push(ok),
   });
   if (error) throw new Error(`${error.object} ${error.event} line ${error.line}: ${error.message}`);
   game.evalPython(`global_vars.today = ${day}\nglobal_vars.climb = None\nroom_restart()`);
   step(game, 2);
-  return Object.assign(game, { saved: () => saved, scores, questionOk });
+  return Object.assign(game, { saved: () => saved, scores, boardScores, questionOk });
 }
 function step(game: PythonGame, n = 1) {
   for (let i = 0; i < n; i++) {
@@ -279,5 +280,62 @@ describe.skipIf(!have)("Thin Air", () => {
     expect(py(tomorrow, "streak()")).toBe(2);
     const later = await start(tomorrow.saved(), DAY + 5);
     expect(py(later, "streak()")).toBe(0);
+  });
+
+  // ---------------------------------------------------------------- unlimited
+
+  it("unlimited: prompt after prompt, the points on a board of their own, Pip a quarter as quick", async () => {
+    const g = await start();
+    py(g, 'do_act("unlimited")');
+    step(g, 2);
+    expect(room(g)).toBe("Unlimited");
+    expect(py(g, '[b.words for b in instances("Button") if b.act == "unlimited"]')).toEqual([]);
+    press(g, "enter");                                  // the ready card: go
+    const u = "instances('Unlimited')[0]";
+    expect(py(g, `${u}.state`)).toBe("ask");
+    const asked = new Set<string>();
+    for (let i = 0; i < 3; i++) {
+      asked.add(py<string>(g, "run_now()['p']"));
+      type(g, py<string>(g, "answers(prompt_by_id(run_now()['p']))[-1]['keys'][0]"));
+      expect(py(g, `${u}.state`)).toBe("show");
+      expect(py(g, `${u}.result['tier']`)).toBe("thin");
+      press(g, "enter");
+    }
+    expect(asked.size).toBe(3);                          // no prompt twice in a run
+    // every prompt comes before any comes again: with all but one asked, the next is that one
+    expect(py(g, "_used[:] = [p['id'] for p in all_prompts()][1:]\nnext_prompt(new_run())['id'] == all_prompts()[0]['id']")).toBe(true);
+    expect(py(g, "run_now()['points']")).toBe(300);
+    expect(g.boardScores.at(-1)).toEqual([300, "Unlimited"]);
+    expect(g.scores).toEqual([]);                        // the daily board isn't touched
+    expect(py(g, "save_get(SAVE_UNLIMITED_BEST)")).toBe(300);
+    step(g, 60 * 5);
+    expect(py(g, "instances('Pip')[0].h")).toBe(75);     // 300 points, a quarter as high
+  }, 60_000);
+
+  it("unlimited: time running out pops a balloon; the third ends the run, and Play again starts afresh", async () => {
+    const g = await start();
+    py(g, 'do_act("unlimited")');
+    step(g, 2);
+    press(g, "enter");
+    const u = "instances('Unlimited')[0]";
+    expect(g.questionOk.at(-1)).toBe(false);             // never mid-prompt
+    type(g, py<string>(g, "answers(prompt_by_id(run_now()['p']))[0]['keys'][0]"));
+    expect(g.questionOk.at(-1)).toBe(true);
+    for (let k = 1; k <= 3; k++) {
+      press(g, "enter");
+      step(g, 25 * 60 + 2);
+      expect(py(g, "run_now()['lives']")).toBe(3 - k);
+      expect(py(g, `${u}.state`)).toBe(k < 3 ? "show" : "over");
+    }
+    expect(py(g, '[b.shown for b in instances("Button") if b.act == "again"][0]')).toBe(true);
+    expect(py(g, "run_now()['points']")).toBe(10);
+    press(g, "enter");                                  // play again
+    expect(py(g, "[run_now()['points'], run_now()['lives'], " + u + ".state]")).toEqual([0, 3, "ask"]);
+    expect(py(g, "save_get(SAVE_UNLIMITED_BEST)")).toBe(10);
+  }, 60_000);
+
+  it("the game names its two boards: the daily climb's and Unlimited", async () => {
+    const project = JSON.parse(readFileSync(BUILT, "utf8")) as Project;
+    expect(project.settings.scoreboard).toEqual({ unit: "points", name: "Daily climb", boards: [{ name: "Unlimited" }] });
   });
 });

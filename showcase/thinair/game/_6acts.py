@@ -14,9 +14,18 @@ def do_act(name, arg=None):
     elif name == "start":
         for d in instances("Climb"):
             climb_ask(d)
+        for d in instances("Unlimited"):
+            unlimited_ask(d)
     elif name == "next":
         for d in instances("Climb"):
             climb_next(d)
+        for d in instances("Unlimited"):
+            unlimited_ask(d)
+    elif name == "again":
+        for d in instances("Unlimited"):
+            unlimited_again(d)
+    elif name == "unlimited":
+        room_goto("Unlimited")
     elif name == "how":
         global_vars.how = not getattr(global_vars, "how", False)
 

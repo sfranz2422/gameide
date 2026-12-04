@@ -78,3 +78,11 @@ def add_list(key, one, text):
 
 def ask(key, filt, words):
     PROMPTS.append((key, filt, words))
+
+# ---- unlimited (the kids' ask, 2026-12-04): random prompts one after another for as long as
+# you last; time running out pops one of your balloons, and the run ends with the last. Its
+# own board, UNLIMITED_BOARD (the most points in one run), beside the daily one.
+UNLIMITED_BOARD = "Unlimited"
+UNLIMITED_LIVES = 3
+UNLIMITED_SCALE = 4              # a run's points per point of Pip's height: the moon is 4 × 700 away
+SAVE_UNLIMITED_BEST = "unlimited_best"

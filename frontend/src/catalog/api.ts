@@ -270,8 +270,8 @@ export const API: ApiEntry[] = [
     'A value kept with save_set — or `default` if nothing is saved under that name: save_get("best", 0).'),
   fn("Saving", "save_delete", [p("key", "string")], "nothing", "Forgets one saved value."),
   fn("Saving", "save_clear", [], "nothing", "Forgets everything this game saved."),
-  fn("Saving", "high_score", [p("score", "number")], "nothing",
-    "Puts a score on the board beside your game once it's published: high_score(score). Each player's best shows, by first name, to others at the same school. Nothing happens while you're playing it in the editor. If lowest wins, or the score is a time in seconds, say so in the game's Settings."),
+  fn("Saving", "high_score", [p("score", "number"), p("board", "string", "None")], "nothing",
+    'Puts a score on the board beside your game once it\'s published: high_score(score). Each player\'s best shows, by first name, to others at the same school. Nothing happens while you\'re playing it in the editor. If lowest wins, or the score is a time in seconds, say so in the game\'s Settings. A game can have more boards: name them in Settings ("Other boards") and say which, like high_score(1200, "Unlimited").'),
 
   // Multiplayer: a published game's room (runtime.py, player/net.ts)
   fn("Multiplayer", "net_room", [], "the room's code, or None",

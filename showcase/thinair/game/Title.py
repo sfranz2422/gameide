@@ -8,8 +8,9 @@ global_vars.keys_in = []
 global_vars.how = False
 c = climb()
 words = "See today's climb" if done(c) else ("Carry on climbing" if c["answers"] else "Start today's climb")
-make_button(VIEW_W / 2 + 40, 420, 360, 72, words, "climb", None, 30, GRASS)
-make_button(VIEW_W / 2 + 120, 512, 200, 52, "How to play", "how", None, 20, SKY)
+make_button(VIEW_W / 2 + 40, 410, 360, 72, words, "climb", None, 30, GRASS)
+make_button(VIEW_W / 2 + 40, 500, 175, 52, "Unlimited", "unlimited", None, 20, BERRY)
+make_button(VIEW_W / 2 + 225, 500, 175, 52, "How to play", "how", None, 20, SKY)
 
 # === step
 global_vars.t += 1
@@ -30,6 +31,9 @@ if best:
     words.append(f"Best day: {nice(best)} points")
 if run > 1:
     words.append(f"{run} days in a row")
+ubest = save_get(SAVE_UNLIMITED_BEST, 0)
+if ubest:
+    words.append(f"Best unlimited: {nice(ubest)}")
 if words:
     shadow_text(cx, 350, "   ·   ".join(words), SUN, 22, "center", HEAD)
 if global_vars.how:
@@ -46,6 +50,9 @@ if global_vars.how:
              "almost no one says Eswatini. Think of the answer",
              "no one else will!",
              "",
-             "Your best day goes on the school's board."]
+             "Your best day goes on the school's board.",
+             "",
+             f"Unlimited: prompt after prompt while your {UNLIMITED_LIVES}",
+             "balloons last, on a board of its own."]
     for i, line in enumerate(lines):
-        text(300, 196 + i * 30, line, INK, 19, "center")
+        text(300, 192 + i * 28, line, INK, 19, "center")

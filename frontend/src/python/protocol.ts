@@ -67,7 +67,7 @@ export type FromWorker =
   | { type: "sounds"; orders: SoundOrder[] }
   | { type: "snapshot"; id: number; png: Blob | null }
   | { type: "save"; data: Record<string, unknown> }
-  | { type: "score"; score: number }
+  | { type: "score"; score: number; board?: string }
   | { type: "net"; out: NetOut }
   | { type: "raid"; orders: RaidOrder[] }
   | { type: "questionOk"; ok: boolean }

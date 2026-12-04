@@ -423,6 +423,49 @@ test("the school's high scores: either side of the game, first names only, your 
   await Promise.all([owner.ctx, amy.ctx, carl.ctx, ben.ctx, stranger].map((c) => c.close()));
 });
 
+// More than one board (the kids' ask, 2026-12-04): named in the game's settings, a tab each,
+// and the board shown follows the one just scored on.
+test("a game with two boards: a tab each, scores kept apart, the board just scored on shown", async ({ browser }) => {
+  const project = {
+    format: "gameide-project", schemaVersion: 8, id: "twozip", name: "Two boards", created: "2026-01-01T00:00:00Z", modified: "2026-01-01T00:00:00Z",
+    settings: { stepsPerSecond: 60, scoreboard: { name: "Daily", boards: [{ name: "Unlimited" }] } }, sprites: [], tilesets: [], scripts: [], sounds: [], fonts: [],
+    objects: [{ id: "o1", name: "Scorer", sprite: null, visible: true, solid: false, persistent: false, depth: 0, parent: null,
+      events: [{ id: "e1", key: { type: "create" }, mode: "python", code: "high_score(5)\n" }] }],
+    rooms: [{ id: "r1", name: "Room1", width: 320, height: 180, background: "#223344", gridWidth: 16, gridHeight: 16, snap: true,
+      layers: [{ id: "L", name: "Instances", kind: "instances", depth: 0, visible: true, locked: false }],
+      camera: { enabled: false, width: 320, height: 180, follow: null, smoothing: 1 },
+      instances: [{ id: "i1", object: "o1", layer: "L", x: 0, y: 0, scaleX: 1, scaleY: 1, angle: 0, code: "" }] }],
+  };
+  const zip = Buffer.from(zipSync({ "project.json": strToU8(JSON.stringify(project)), "assets/index.json": strToU8("{}") }));
+  const M = "mohawk.k12.pa.us";
+  const owner = await signedIn(browser, `tia@${M}`);
+  await owner.page.goto("/#/games");
+  await owner.page.getByTestId("import-file").setInputFiles({ name: "t.zip", mimeType: "application/zip", buffer: zip });
+  await owner.page.waitForURL(/#\/p\//, { timeout: 30_000 });
+  await expect(owner.page.getByTestId("save-status")).toHaveText("Saved", { timeout: 30_000 });
+  const url = await publish(owner.page, "Two boards", "unlisted");
+
+  const { ctx, page } = await signedIn(browser, `zoe@${M}`);
+  await page.goto(url);
+  await page.getByTestId("player-start").click({ timeout: 60_000 });
+  await page.waitForFunction(() => (window as any).__gameide.host.state === "running", null, { timeout: 30_000 });
+  const left = page.getByTestId("scores-left");
+  await expect(page.getByTestId("score-tab-main")).toHaveText("Daily");
+  await expect(page.getByTestId("score-tab-Unlimited")).toHaveText("Unlimited");
+  await expect(left).toContainText("5", { timeout: 15_000 });
+  // A score on the other board: kept there, and that board is shown.
+  await page.evaluate(() => (window as any).__gameide.host.evalPython('high_score(4321, "Unlimited")'));
+  await expect(page.getByTestId("score-tab-Unlimited")).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+  await expect(left).toContainText("4,321");
+  await expect(page.getByTestId("scores-right")).toContainText("4,321");
+  // Back to the daily board: its own score, not the other's.
+  await page.getByTestId("score-tab-main").click();
+  await expect(page.getByTestId("score-tab-main")).toHaveAttribute("aria-selected", "true");
+  await expect(left).not.toContainText("4,321");
+  await expect(left).toContainText("Zoe");
+  await Promise.all([owner.ctx, ctx].map((c) => c.close()));
+});
+
 test("a game that never calls high_score has no boards", async ({ browser }) => {
   const { ctx, page } = await signedIn(browser, "noboard@mohawk.k12.pa.us");
   await newGame(page);

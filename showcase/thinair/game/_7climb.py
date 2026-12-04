@@ -187,7 +187,10 @@ def draw_result(d):
         head(mid, CARD_Y1 + 196, f"+{r['points']} points", TIER_COLOURS[r["tier"]] if r["tier"] != "worn" else SOFT, 30, "center")
     else:
         head(mid, CARD_Y1 + 80, "Time's up!", BERRY, 46, "center")
-        text(mid, CARD_Y1 + 150, "No answer this time: Pip waits for the next one.", SOFT, 20, "center")
+        left = r.get("balloons")
+        words = ("No answer this time: Pip waits for the next one." if left is None
+                 else f"Pop! A balloon's gone: {left} left." if left else "Pop! That was your last balloon.")
+        text(mid, CARD_Y1 + 150, words, SOFT, 20, "center")
     y = CARD_Y1 + 262
     text(RX1 + 40, y, "Most people say", SOFT, 18, "left", None, HEAD)
     text(RX1 + 40, y + 26, ", ".join(r["common"]), INK, 22, "left", RX2 - RX1 - 80)

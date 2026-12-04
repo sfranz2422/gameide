@@ -272,6 +272,27 @@ describe("events", () => {
     expect(py(game, "instances('W')[0].seen")).toEqual([2, 0, -1]);
   });
 
+  it("high_score: the game's own board, or another by its name; only a change is sent, each board on its own", async () => {
+    const { game, scores } = await load({
+      code: {
+        S: one("S", `    def on_create(self):
+        high_score(5)
+        high_score(900, "Unlimited")
+    def on_step(self):
+        high_score(5)
+`),
+      },
+      instances: [{ object: "S", x: 0, y: 0 }],
+    });
+    run(game, 3);
+    expect(scores).toEqual([[5, ""], [900, "Unlimited"]]);
+    py(game, 'high_score(7, "Unlimited")');
+    run(game, 1);
+    expect(scores.at(-1)).toEqual([7, "Unlimited"]);
+    expect(() => py(game, 'high_score(1, "")')).toThrow(/A board is a name/);
+    expect(() => py(game, "high_score(1, 3)")).toThrow(/A board is a name/);
+  });
+
   it("keyboard_typed: the keys pressed this step in the order they came, repeats too, for that step only", async () => {
     const { game } = await load({
       code: {

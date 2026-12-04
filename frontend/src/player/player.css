@@ -85,6 +85,28 @@ body.player {
   margin: 0 0 10px;
   font-size: 14px;
 }
+/* A game with more than one board (high_score(n, "Unlimited")): a tab for each. */
+.score-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.score-tabs button {
+  flex: 1;
+  padding: 4px 6px;
+  border: 1px solid var(--panel-2, hsl(200, 30%, 30%));
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.score-tabs button.on {
+  background: var(--panel-2, hsl(200, 30%, 30%));
+  font-weight: 600;
+}
 /* XP a score just earned (a showcase game): a moment, in the actions' green. */
 .score-xp {
   margin: -4px 0 10px;

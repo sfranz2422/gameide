@@ -267,6 +267,7 @@ def make_sounds(P):
     for k in range(5):     # each tier a longer, higher run up the scale
         notes = [262, 330, 392, 523, 659, 784][: k + 2]
         P.sound(f"tier{k}", join(*[tone(0.09, f, f, "tri", 0.3) for f in notes[:-1]], tone(0.3 + 0.08 * k, notes[-1], notes[-1], "sine", 0.35)))
+    P.sound("pop", join(lowpass(tone(0.06, 0, 0, "noise", 0.5, seed=8), 0.9, 0.3), tone(0.12, 300, 120, "sine", 0.3)))
     P.sound("summit", join(*[tone(0.12, f, f, "tri", 0.3) for f in (392, 523, 659)],
                            mix_(tone(0.6, 784, 784, "sine", 0.3), tone(0.6, 1047, 1047, "sine", 0.12))))
 
@@ -290,7 +291,8 @@ def build(out):
             print("  " + b)
         sys.exit("Thin Air: the lists have problems; nothing was built.")
     P = ThinAir("Thin Air")
-    P.p["settings"]["scoreboard"] = {"unit": "points"}       # the best day's points
+    # Two boards (the kids' ask, 2026-12-04): the best day's points, and the best unlimited run's.
+    P.p["settings"]["scoreboard"] = {"unit": "points", "name": "Daily climb", "boards": [{"name": RULES["UNLIMITED_BOARD"]}]}
     P.p["settings"]["pixelScaling"] = False
     P.font("Fredoka", FONTS / "fredoka-latin-600-normal.woff2")
     P.font("FredokaBody", FONTS / "fredoka-latin-400-normal.woff2")
@@ -331,6 +333,7 @@ def build(out):
     room("Title", [("World", 0, 0), ("Pip", 0, 0), ("Title", 0, 0)])
     room("Climb", [("World", 0, 0), ("Pip", 0, 0), ("Climb", 0, 0)])
     room("End", [("World", 0, 0), ("Pip", 0, 0), ("End", 0, 0)])
+    room("Unlimited", [("World", 0, 0), ("Pip", 0, 0), ("Unlimited", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

@@ -8,7 +8,7 @@
 # === create
 # Worked out here, not read from global_vars: Pip is made before the screen's own object
 # sets the height, and read that way the title's Pip started mid-mountain, climbing.
-global_vars.height = 0 if room_name() == "Title" else total(climb())
+global_vars.height = 0 if room_name() in ("Title", "Unlimited") else total(climb())
 self.h = global_vars.height
 self.image_speed = 0
 self.visible = False         # drawn by its own draw event, bobbing

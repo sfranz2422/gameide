@@ -109,6 +109,8 @@ export interface FrameCommands {
   camera?: [string, number, number][];
   /** A better score from high_score(), for the board beside a published game. */
   score?: number;
+  /** Scores for the game's other boards (high_score(n, "Unlimited")), by board name. */
+  boardScores?: Record<string, number>;
   /** What net_send / net_shout / net_away asked the room for (player/net.ts). */
   net?: NetOut;
   raid?: RaidOrder[];

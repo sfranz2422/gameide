@@ -38,7 +38,7 @@ from sqlalchemy.exc import IntegrityError
 import accounts
 import gamestore
 from accounts import now
-from gamestore import ClassSettings, GameAsset, GameProject, GameSave, HighScore, Like, Published, PublishedAsset, Report
+from gamestore import BoardScore, ClassSettings, GameAsset, GameProject, GameSave, HighScore, Like, Published, PublishedAsset, Report
 
 bp = Blueprint("publishing", __name__)
 
@@ -210,6 +210,15 @@ def _merge(db, src, dst):
             h.published_id = dst.id
             continue
         if (h.score < d.score) if lowest else (h.score > d.score):
+            d.score, d.updated_at = h.score, h.updated_at
+        db.delete(h)
+    for h in db.query(BoardScore).filter_by(published_id=src.id).all():
+        lowest_b, _ = _score_rules(dst, h.board)
+        d = db.query(BoardScore).filter_by(published_id=dst.id, user_id=h.user_id, board=h.board).first()
+        if d is None:
+            h.published_id = dst.id
+            continue
+        if (h.score < d.score) if lowest_b else (h.score > d.score):
             d.score, d.updated_at = h.score, h.updated_at
         db.delete(h)
     import raids
@@ -385,7 +394,7 @@ def _delete(db, pub):
     raids.delete_for(db, pub.id)
     import alliances
     alliances.delete_for(db, pub.id)
-    for table in (PublishedAsset, Like, Report, HighScore, GameSave):
+    for table in (PublishedAsset, Like, Report, HighScore, BoardScore, GameSave):
         db.query(table).filter_by(published_id=pub.id).delete()
     db.delete(pub)
 
@@ -575,14 +584,37 @@ def school_domain(user):
     return None if domain in PERSONAL_DOMAINS else domain
 
 
-def _score_rules(pub):
+def _score_rules(pub, board=""):
     """
     How a game's scores rank, from the published game itself and never from what
     a page sends: if it came from the page, one student could turn a whole
-    board upside down. unit "time" keeps hundredths of a second.
+    board upside down. unit "time" keeps hundredths of a second. A named board
+    (`board`) has its own rules where it says, else the game's.
     """
     rules = (json.loads(pub.data).get("settings") or {}).get("scoreboard") or {}
+    if board:
+        own = next((b for b in rules.get("boards") or [] if isinstance(b, dict) and str(b.get("name") or "").strip() == board), {})
+        rules = {**rules, **{k: v for k, v in own.items() if k in ("lowest", "unit")}}
     return bool(rules.get("lowest")), str(rules.get("unit") or "")[:20]
+
+
+def _boards(pub):
+    """The game's boards: its own ("", called by its settings' name, or High scores) and the
+    other boards its settings name. Only these take scores."""
+    rules = (json.loads(pub.data).get("settings") or {}).get("scoreboard") or {}
+    out = [{"name": "", "label": str(rules.get("name") or "High scores")[:24]}]
+    for b in rules.get("boards") or []:
+        name = str(b.get("name") or "").strip()[:24] if isinstance(b, dict) else ""
+        if name and all(o["name"] != name for o in out):
+            out.append({"name": name, "label": name})
+    return out
+
+
+def _score_rows(db, pub, board):
+    """The query for one board's rows: the game's own board, or a named one."""
+    if board:
+        return db.query(BoardScore).filter(BoardScore.published_id == pub.id, BoardScore.board == board), BoardScore
+    return db.query(HighScore).filter(HighScore.published_id == pub.id), HighScore
 
 
 def _board_name(user) -> str:
@@ -607,24 +639,25 @@ BEST_XP = 3
 BEST_XP_DAY = 15
 
 
-def school_rank(db, pub, user, lowest):
+def school_rank(db, pub, user, lowest, board=""):
     """This player's place on their school's board for a game, or None (no school, no score)."""
     domain = school_domain(user)
     if domain is None:
         return None
-    rows = (db.query(HighScore.user_id).join(accounts.User, HighScore.user_id == accounts.User.id)
-            .filter(HighScore.published_id == pub.id,
-                    func.lower(accounts.User.email).endswith("@" + domain, autoescape=True))
-            .order_by(HighScore.score.asc() if lowest else HighScore.score.desc(), HighScore.updated_at.asc()).all())
+    q, T = _score_rows(db, pub, board)
+    rows = (q.with_entities(T.user_id).join(accounts.User, T.user_id == accounts.User.id)
+            .filter(func.lower(accounts.User.email).endswith("@" + domain, autoescape=True))
+            .order_by(T.score.asc() if lowest else T.score.desc(), T.updated_at.asc()).all())
     for rank, (uid,) in enumerate(rows, 1):
         if uid == user.id:
             return rank
     return None
 
 
-def score_xp(db, pub, user, lowest):
+def score_xp(db, pub, user, lowest, board=""):
     """XP for a new best just kept: the best's own (while today's allowance lasts) and any
-    place on the school's board reached for the first time. The XP given."""
+    place on the school's board reached for the first time. The XP given. A named board's
+    places pay on their own (`place:<pub>:<board>:<n>`)."""
     import rewards
     import xp
     if not pub.showcase or not rewards.earns_xp(user):
@@ -635,15 +668,17 @@ def score_xp(db, pub, user, lowest):
                   .filter(accounts.XpAward.user_id == user.id, accounts.XpAward.source.like(f"best:{day}:%")).scalar() or 0)
     if paid_today * BEST_XP < BEST_XP_DAY:
         got += xp.award(db, user.id, f"best:{day}:{paid_today}", BEST_XP, f"A new best in {pub.title}", rewards.APP_NAME)
-    rank = school_rank(db, pub, user, lowest)
+    rank = school_rank(db, pub, user, lowest, board)
+    where = f"{pub.id}:{board}" if board else f"{pub.id}"
     for place, amount, words in PLACE_XP:
         if rank is not None and rank <= place:
-            got += xp.award(db, user.id, f"place:{pub.id}:{place}", amount, f"Made {words} at your school in {pub.title}", rewards.APP_NAME)
+            got += xp.award(db, user.id, f"place:{where}:{place}", amount, f"Made {words} at your school in {pub.title}", rewards.APP_NAME)
     return got
 
 
 @bp.get("/api/play/<slug>/scores")
 def high_scores(slug):
+    """One board's scores (`?board=`, the game's own if none), and the game's boards."""
     db = _db()
     try:
         user = _current_user(db)
@@ -651,15 +686,20 @@ def high_scores(slug):
         why = _viewable(db, pub, user)
         if why:
             return err(*why)
+        boards = _boards(pub)
+        board = (request.args.get("board") or "").strip()
+        if all(b["name"] != board for b in boards):
+            return err("This game has no board called that.", 404)
         domain = school_domain(user)
-        lowest, unit = _score_rules(pub)
-        out = {"signedIn": user is not None, "school": domain is not None, "scores": [], "mine": None, "lowest": lowest, "unit": unit}
+        lowest, unit = _score_rules(pub, board)
+        out = {"signedIn": user is not None, "school": domain is not None, "scores": [], "mine": None, "lowest": lowest, "unit": unit,
+               "board": board, "boards": boards}
         if domain is None:
             return jsonify(out)
-        rows = (db.query(HighScore, accounts.User).join(accounts.User, HighScore.user_id == accounts.User.id)
-                .filter(HighScore.published_id == pub.id,
-                        func.lower(accounts.User.email).endswith("@" + domain, autoescape=True))
-                .order_by(HighScore.score.asc() if lowest else HighScore.score.desc(), HighScore.updated_at.asc()).all())
+        q, T = _score_rows(db, pub, board)
+        rows = (q.with_entities(T, accounts.User).join(accounts.User, T.user_id == accounts.User.id)
+                .filter(func.lower(accounts.User.email).endswith("@" + domain, autoescape=True))
+                .order_by(T.score.asc() if lowest else T.score.desc(), T.updated_at.asc()).all())
         for rank, (h, u) in enumerate(rows, 1):
             if u.id == user.id:
                 out["mine"] = {"score": h.score, "rank": rank}
@@ -673,9 +713,9 @@ def high_scores(slug):
 @bp.post("/api/play/<slug>/score")
 def post_score(slug):
     """
-    Keeps a student's best. The game runs in their browser, so as with XP a
-    student with browser tools could send any number: this board is for fun,
-    and nothing here touches a grade.
+    Keeps a student's best, on the game's own board or one its settings name (`board`). The
+    game runs in their browser, so as with XP a student with browser tools could send any
+    number: this board is for fun, and nothing here touches a grade.
     """
     db = _db()
     try:
@@ -684,15 +724,21 @@ def post_score(slug):
         why = _viewable(db, pub, user)
         if why:
             return err(*why)
-        score = (request.get_json(silent=True) or {}).get("score")
+        body = request.get_json(silent=True) or {}
+        score = body.get("score")
         # bool is an int to Python, and NaN and infinity fail the range check.
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 < score <= MAX_SCORE:
             return err("A score is a number above zero.", 400)
-        lowest, unit = _score_rules(pub)
+        board = body.get("board") or ""
+        if not isinstance(board, str) or all(b["name"] != board for b in _boards(pub)):
+            return err("This game has no board called that. Name it in Game settings, then publish again.", 400)
+        lowest, unit = _score_rules(pub, board)
         score = round(score * 100) if unit == "time" else round(score)
-        row = db.query(HighScore).filter_by(published_id=pub.id, user_id=user.id).first()
+        q, T = _score_rows(db, pub, board)
+        row = q.filter(T.user_id == user.id).first()
         if row is None:
-            db.add(HighScore(published_id=pub.id, user_id=user.id, score=score))
+            db.add(BoardScore(published_id=pub.id, user_id=user.id, board=board, score=score) if board
+                   else HighScore(published_id=pub.id, user_id=user.id, score=score))
         elif score < row.score if lowest else score > row.score:
             row.score, row.updated_at = score, now()
         else:
@@ -702,7 +748,7 @@ def post_score(slug):
         except IntegrityError:   # two tabs sending a first score at once: one row is enough
             db.rollback()
             return jsonify(kept=False)
-        return jsonify(kept=True, xp=score_xp(db, pub, user, lowest))
+        return jsonify(kept=True, xp=score_xp(db, pub, user, lowest, board))
     finally:
         db.close()
 

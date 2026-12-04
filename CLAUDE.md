@@ -712,6 +712,12 @@ games are untouched.
 - **How a game's scores rank is `settings.scoreboard`** (`lowest`, `unit`; set in Game settings or by a showcase build), and the server reads it from the published game, never from the page, or one student could turn a board upside down. Unit `time` is seconds, kept as hundredths.
 - Every showcase game reports (`src/showcase/scores.test.ts`). Thornwood and Greymire can't be built without their art, so `showcase/patch_zip.py` puts new code into a zip that already has the pictures, writing `-patched` files beside it. **Their runners can't test a sabotage here; a build that lacks art also overwrites `out/` with stand-ins for the games that allow that (mystery, football, baseball). Check `~/Downloads` before rebuilding those.**
 - It goes Python → `_commands` "score" → worker → `GameHost.events.score` → at most one POST per 2 s, because a game may call it every step.
+- **More than one board** (the kids' ask, 2026-12-04, for Thin Air's unlimited mode): `high_score(n, "Unlimited")`
+  goes out as `boardScores` beside `score`, and posts with its `board`. A board must be named in the published
+  game's `settings.scoreboard.boards` (Game settings, "Other boards"), or the server refuses it, as it decides the
+  rules from the game, never the page; each ranks as the game's own unless it says otherwise (`_score_rules(pub,
+  board)`). Named boards' rows are `BoardScore` (the game's own stays `HighScore`, untouched), merged and deleted
+  with the game. The play page shows a tab each and switches to the board just scored on; places pay XP per board.
 - **Scores pay XP in showcase games** (the kids' ask, 2026-11-20; the teacher's numbers): students
   only, `publishing.score_xp`. A place on the school's board pays once per game (`PLACE_XP`: 1st 40,
   top 3 20, top 10 10, sources `place:<pub>:<n>`); a new best 3, at most `BEST_XP_DAY` (15) a day
@@ -925,7 +931,13 @@ only in summer, winter's rain as snow); a summer saved before seasons keeps this
 (`season_from`, which `day_plan` learns through `set_season_from`). **Hot cocoa** (the urn) for the
 cold (`chill`); the cold crowd's floor went up (0.4 left winter empty). **Staff** trained a level at a
 time; **the stand itself** bought in turn (`STAND_TIERS`, frames 2-4 of "stand"); **trophies**
-(`GOALS`, bronze to gold, a prize each, in the ledger but never in the day's profit). The season's
+(`GOALS`, bronze to gold, a prize each, in the ledger but never in the day's profit).
+**A long summer's save stays small** (2026-12-04: a student's summer stopped saving on day 461, past
+the 1 MB a game may keep; an account keeps 512 KB): only the last `KEEP_DAYS` ledgers are kept
+(`prune`), and what the trophies count is added up day by day into `totals` and `best` (`tally`), which
+`goal_value` reads. An older save is counted once from its whole history, then cut, in
+`bring_up_to_date`. Six more upgrades the same day (tip jar, radio, misting fan, lemon tree, loyalty
+cards, bulk buying; Gemini sheet 18), and the evening lists only what isn't yours yet (`BUY_SLOTS`). The season's
 wash over the street is a stretched white picture (`Tint`): a rectangle drawn in the world goes
 under every picture.
 
@@ -1274,7 +1286,10 @@ answer twice or one way of saying it meaning two answers, or a prompt with fewer
 `FEWEST_ANSWERS`; the build writes `out/source.txt` as Rivet's does. More prompts are one `ask(...)`
 line each. A prompt counts from the moment it shows (`open_prompt` saves that): reload or leave by
 the Title button and it's lost, so nobody can peek and come back. The board is the best day.
-Questions only between prompts. Typing is `keyboard_typed()` plus an on-screen keyboard (Keys are
+**Unlimited** (the kids' ask, 2026-12-04, `_8unlimited.py`, the Unlimited room): random prompts, none twice until all
+have come, for as long as `UNLIMITED_LIVES` balloons last (time running out pops one); its points go on a board of
+its own, `UNLIMITED_BOARD` (`high_score(n, board)`), and Pip climbs a quarter as fast (`UNLIMITED_SCALE`). A run
+isn't saved. Questions only between prompts. Typing is `keyboard_typed()` plus an on-screen keyboard (Keys are
 Buttons, act "key"). The teacher's 9 Gemini pictures (PROMPTS.md, 2026-12-04) are cut by `cut_sheets.py`: eight
 zones stacked, the last `SEAM` rows of each eased into its neighbour's (each scene has its own sky
 and ground, so the meeting is a soft band); Pip's poses cut by shape, not by empty columns (the

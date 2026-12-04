@@ -1930,7 +1930,8 @@ def _board(c, slug=None):
     return c.get(f"/api/play/{slug or HS}/scores").get_json()
 _names = lambda c: [(r["name"], r["score"]) for r in _board(c)["scores"]]
 check("high scores: signing in comes first", _score(client(), 10).status_code == 401)
-check("high scores: signed out shows no names", _board(client()) == {"signedIn": False, "school": False, "scores": [], "mine": None, "lowest": False, "unit": ""})
+check("high scores: signed out shows no names", _board(client()) == {"signedIn": False, "school": False, "scores": [], "mine": None, "lowest": False, "unit": "",
+                                                               "board": "", "boards": [{"name": "", "label": "High scores"}]}, _board(client()))
 check("high scores: a score is a number above zero", all(_score(_amy, v).status_code == 400 for v in ("100", True, None, 0, -5, 10 ** 13, [1])))
 check("high scores: a first score counts (and pays no XP: not a showcase game)", _score(_amy, 100).get_json() == {"kept": True, "xp": 0})
 _score(_ben, 300)
@@ -2065,6 +2066,32 @@ put(_amy, "hs5", project("hs5", "Plain"), 0)
 PL = _amy.post("/api/projects/hs5/publish", json={"title": "Plain", "visibility": "unlisted"}).get_json()["published"]["id"]
 _bp = _board(_amy, PL)
 check("high scores: a game that says nothing is highest wins", _bp["lowest"] is False and _bp["unit"] == "", _bp)
+# More than one board (the kids' ask, 2026-12-04: Thin Air's unlimited mode beside its daily one):
+# each named in the game's settings; a score names its board; each board ranks on its own.
+put(_amy, "hs6", project("hs6", "Boards", settings={"stepsPerSecond": 60, "scoreboard": {"unit": "points", "name": "Daily",
+    "boards": [{"name": "Unlimited"}, {"name": "Fast", "lowest": True, "unit": "time"}]}}), 0)
+MB = _amy.post("/api/projects/hs6/publish", json={"title": "Boards", "visibility": "unlisted"}).get_json()["published"]["id"]
+_nb = lambda c, b: c.get(f"/api/play/{MB}/scores?board={b}").get_json()
+_ns = lambda c, n, b: c.post(f"/api/play/{MB}/score", json={"score": n, "board": b})
+check("boards: the game's boards are listed, its own first, by the names its settings give",
+      _board(_amy, MB)["boards"] == [{"name": "", "label": "Daily"}, {"name": "Unlimited", "label": "Unlimited"}, {"name": "Fast", "label": "Fast"}], _board(_amy, MB))
+check("boards: a score on a named board is kept there", _ns(_amy, 400, "Unlimited").get_json()["kept"] is True and _ns(_ben, 900, "Unlimited").get_json()["kept"] is True)
+_score(_amy, 70, MB)
+check("boards: …and the game's own board is separate", [r["score"] for r in _board(_pat, MB)["scores"]] == [70]
+      and [(r["name"], r["score"]) for r in _nb(_pat, "Unlimited")["scores"]] == [("Ben", 900), ("Amy", 400)], (_board(_pat, MB), _nb(_pat, "Unlimited")))
+check("boards: only your best stays on each", _ns(_amy, 300, "Unlimited").get_json() == {"kept": False} and _nb(_amy, "Unlimited")["mine"] == {"score": 400, "rank": 2})
+check("boards: a board the game doesn't name takes nothing", _ns(_amy, 5, "Made up").status_code == 400 and _ns(_amy, 5, 7).status_code == 400)
+check("boards: …and has nothing to show", _amy.get(f"/api/play/{MB}/scores?board=Made%20up").status_code == 404)
+_ns(_amy, 61.25, "Fast")
+_ns(_ben, 59.5, "Fast")
+_fb = _nb(_pat, "Fast")
+check("boards: a board's own rules (lowest wins, a time)", [r["score"] for r in _fb["scores"]] == [5950, 6125] and _fb["lowest"] is True and _fb["unit"] == "time" and _fb["board"] == "Fast", _fb)
+check("boards: …and the others keep the game's", _nb(_pat, "Unlimited")["lowest"] is False and _nb(_pat, "Unlimited")["unit"] == "points")
+_tnb = _pat.get(f"/api/play/{MB}/scores?board=Unlimited").get_data(as_text=True)
+check("boards: first names only, no email, on a named board too", "Yoder" not in _tnb and "Zebrowski" not in _tnb and "@" not in _tnb, _tnb)
+_mbid = _sdb.query(server.gamestore.Published).filter_by(slug=MB).first().id
+check("boards: unpublishing takes every board's scores with it", _amy.delete("/api/projects/hs6/publish").status_code == 200
+      and _sdb.query(server.gamestore.BoardScore).filter_by(published_id=_mbid).count() == 0)
 check("high scores: …and the game's gone", client(f"pat@{M}").get(f"/api/play/{HS}/scores").status_code == 404)
 _sdb.close()
 

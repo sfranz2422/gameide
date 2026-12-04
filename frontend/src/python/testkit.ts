@@ -36,6 +36,8 @@ export interface Loaded {
   questionOks: boolean[];
   /** What the game asked the server about raids, in order. */
   raids: RaidOrder[];
+  /** Scores sent to the boards: [score, board] ("" the game's own). */
+  scores: [number, string][];
 }
 
 export async function load(m: MiniGame): Promise<Loaded> {
@@ -44,6 +46,7 @@ export async function load(m: MiniGame): Promise<Loaded> {
   const nets: NetOut[] = [];
   const questionOks: boolean[] = [];
   const raids: RaidOrder[] = [];
+  const scores: [number, string][] = [];
   const code = m.code ?? {};
   const objects = m.objects ?? Object.keys(code).map((name) => ({ name, sprite: "box" }));
   const def: GameDefinition = {
@@ -62,8 +65,9 @@ export async function load(m: MiniGame): Promise<Loaded> {
     net: (n) => nets.push(n),
     questionOk: (ok) => questionOks.push(ok),
     raid: (o) => raids.push(...o),
+    score: (n, board) => scores.push([n, board ?? ""]),
   });
-  return { game, error, out, warnings, nets, questionOks, raids };
+  return { game, error, out, warnings, nets, questionOks, raids, scores };
 }
 
 /** Steps n times; throws if the game raised, so a test shows the Python error. */

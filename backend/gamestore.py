@@ -326,6 +326,20 @@ class HighScore(Base):
     updated_at = Column(DateTime, nullable=False, default=now)
 
 
+class BoardScore(Base):
+    """A student's best on one of a game's OTHER boards (high_score(n, "Unlimited"): the kids'
+    ask, 2026-12-04, Thin Air's unlimited mode beside its daily one). Each must be named in
+    the published game's settings.scoreboard.boards. The game's own board stays HighScore."""
+    __tablename__ = "gameide_board_scores"
+    __table_args__ = (UniqueConstraint("published_id", "user_id", "board", name="uq_gameide_board_score"),)
+
+    id = Column(Integer, primary_key=True)
+    published_id = Column(Integer, ForeignKey("gameide_published.id"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    board = Column(String(24), nullable=False)
+    score = Column(BigInteger, nullable=False, default=0)
+    updated_at = Column(DateTime, nullable=False, default=now)
+
 
 class RaidBase(Base):
     """A player's kingdom in a raid game (raid_share in a published game: raids.py), as

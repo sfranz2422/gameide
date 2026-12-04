@@ -204,6 +204,28 @@ export function SettingsEditor() {
         />
         <span className="muted small">Shown over the board beside your game. Type "time" and high_score(seconds) shows as a clock.</span>
       </label>
+      <label className="field">
+        Other boards
+        <input
+          value={(project.settings.scoreboard?.boards ?? []).map((b) => b.name).join(", ")}
+          maxLength={120}
+          placeholder="Unlimited, Speed run"
+          onChange={(e) =>
+            mutate(
+              (p) =>
+                void (p.settings.scoreboard = {
+                  ...p.settings.scoreboard,
+                  boards: e.target.value.split(",").map((n) => ({ name: n.trimStart().slice(0, 24) })).filter((b, i, all) => b.name || i === all.length - 1),
+                }),
+              { label: "scoreboard boards" },
+            )
+          }
+          data-testid="score-boards"
+        />
+        <span className="muted small">
+          Names of more boards, by commas: high_score(score, "Unlimited") puts a score on that one. Each ranks the way above. Takes effect when the game is published again.
+        </span>
+      </label>
       <SavedData gameId={project.id} />
     </div>
   );

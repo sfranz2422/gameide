@@ -83,7 +83,9 @@ export interface ProjectSettings {
   /** Whole-number scaling of the game window (crisp pixel art). Absent = on. */
   pixelScaling?: boolean;
   /** How high_score ranks on the play page. Absent = highest wins, plain numbers. unit "time" reads scores as seconds. */
-  scoreboard?: { lowest?: boolean; unit?: string };
+  /** The board beside a published game: how it ranks, what it's called, and any other boards
+   * (high_score(n, "Unlimited")), each ranking as the game's own unless it says otherwise. */
+  scoreboard?: { lowest?: boolean; unit?: string; name?: string; boards?: { name: string; lowest?: boolean; unit?: string }[] };
   /** How many players a multiplayer room of this game holds. Absent = 20; the server allows 2 to 25 (multiplayer.room_size). */
   netPlayers?: number;
 }

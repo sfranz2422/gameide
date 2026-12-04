@@ -2383,17 +2383,21 @@ _save_changed = False
 # The school's board. Only a changed score is sent, so calling this every step is
 # no matter; whether it's better is for the page and the server, which know if
 # lowest wins. Nothing happens outside a published game: there's no board to put it on.
-_score_last = None
-_score_new = None
+_score_last = {}        # board -> the score last sent ("" is the game's own board)
+_score_new = {}
 
 
-def high_score(score):
-    """Puts a score on the board beside a published game. Each player's best is what shows."""
-    global _score_last, _score_new
+def high_score(score, board=None):
+    """Puts a score on the board beside a published game. Each player's best is what shows.
+    board: another of the game's boards, by its name (named in Game settings), like
+    high_score(1200, "Unlimited"); None is the game's own."""
     if isinstance(score, bool) or not isinstance(score, (int, float)) or score != score or score in (float("inf"), float("-inf")):
         raise TypeError(f"high_score takes a number, like high_score(1200), not {score!r}.")
-    if score != _score_last:
-        _score_last = _score_new = score
+    if board is not None and (not isinstance(board, str) or not board.strip() or len(board) > 24):
+        raise TypeError(f'A board is a name of up to 24 letters, like high_score(1200, "Unlimited"), not {board!r}.')
+    key = (board or "").strip()
+    if score != _score_last.get(key):
+        _score_last[key] = _score_new[key] = score
 
 
 # ---------------------------------------------------------------- multiplayer
@@ -3249,9 +3253,12 @@ def _commands():
     if _camera_later:
         out["camera"] = list(_camera_later)
         _camera_later.clear()
-    if _score_new is not None:
-        out["score"] = _score_new
-        _score_new = None
+    if _score_new:
+        if "" in _score_new:
+            out["score"] = _score_new.pop("")
+        if _score_new:
+            out["boardScores"] = dict(_score_new)     # the game's other boards, by name
+        _score_new.clear()
     if _net_out:
         out["net"] = dict(_net_out)
         _net_out.clear()

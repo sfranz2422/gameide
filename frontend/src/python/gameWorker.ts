@@ -136,7 +136,7 @@ async function play(msg: Extract<ToWorker, { type: "play" }>) {
     warning: (t) => emit(t, "warn"),
     sounds: (orders) => post({ type: "sounds", orders }),
     save: (data) => post({ type: "save", data }),
-    score: (score) => post({ type: "score", score }),
+    score: (score, board) => post({ type: "score", score, board }),
     net: (out) => post({ type: "net", out }),
     raid: (orders) => post({ type: "raid", orders }),
     questionOk: (ok) => post({ type: "questionOk", ok }),
