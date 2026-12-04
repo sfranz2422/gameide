@@ -30,7 +30,7 @@ def town_cost(f, kind):
 
 def room_in_town(f):
     """How many people the town has room for: BASE_ROOM, and what each community building adds."""
-    return BASE_ROOM + sum(COMMUNITY[b["kind"]]["room"] for b in f["town"] if b["kind"] in COMMUNITY)
+    return BASE_ROOM + sum(room_of(b) for b in f["town"] if b["kind"] in COMMUNITY)
 
 
 def housing(f):
@@ -98,14 +98,20 @@ def rent_ready(f, i):
     return b["kind"] in HOUSES and i in lived_in(f) and rent_left(f, i) == 0
 
 
+def rent_now(f, i):
+    """What house i's rent comes to now: more for each level, less in thick smog."""
+    return max(1, round(rent_of(f["town"][i]) * (1 - smog_rent_cut(f))))
+
+
 def collect_rent(f, i):
     """The rent, if it's ready: coins in, the clock starts again. (coins, levels gained)."""
     if not rent_ready(f, i):
         return 0, []
     b = f["town"][i]
-    f["coins"] += HOUSES[b["kind"]]["rent"]
+    coins = rent_now(f, i)
+    f["coins"] += coins
     b["t"] = now()
-    return HOUSES[b["kind"]]["rent"], add_xp(f, RENT_XP)
+    return coins, add_xp(f, RENT_XP)
 
 
 # ---- roads
@@ -179,7 +185,7 @@ def send_away(f, i):
         f["visitors"][i] = {"wait": now() + VISITOR_WAIT}
 
 
-# ---- moving what you've built: ("fields" | "trees" | "homes" | "mills" | "town" | "roads", index)
+# ---- moving what you've built: ("fields" | "trees" | "decor" | "homes" | "mills" | "town" | "roads", index)
 
 def thing_at(f, gx, gy):
     """What on this tile can be moved, or None (the farmhouse, barn and the rest stay put)."""
@@ -191,7 +197,7 @@ def thing_at(f, gx, gy):
             # The dock and the mine came with their land and stay there.
             if b["kind"] not in SITES and (gx, gy) in footprint_tiles(b["kind"], b["gx"], b["gy"]):
                 return (name, i)
-    for name in ("fields", "trees"):
+    for name in ("fields", "trees", "decor"):
         for i, fl in enumerate(f[name]):
             if (fl["gx"], fl["gy"]) == (gx, gy):
                 return (name, i)

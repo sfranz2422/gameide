@@ -378,3 +378,99 @@ CHIMNEYS = {"feed_mill": (0.66, 0.12), "bakery": (0.72, 0.08), "dairy": (0.55, 0
 SMOKE_DEFAULT = (0.62, 0.08)
 SMOKE_EVERY = 10                            # steps between puffs
 SMOKE_SIZE = 0.8                            # the engine smoke's scale (0.45 was too faint to notice)
+
+# ---- industry, smog, decorations and upgrades (the teacher's ask, 2026-12-04: "more
+# factories and things that produce smoke and smog… more things to build and upgrade").
+# Industry is a Build tab of its own: what's dug, cut and burned, and what it makes. Its
+# bricks, roof tiles, iron and glass are what UPGRADES take, so it's worth building.
+GOODS.update({
+    "log":        {"name": "Logs",       "sell": 4,   "xp": 1},
+    "clay":       {"name": "Clay",       "sell": 4,   "xp": 1},
+    "sand":       {"name": "Sand",       "sell": 3,   "xp": 1},
+    "coal":       {"name": "Coal",       "sell": 8,   "xp": 2},
+    "iron_ore":   {"name": "Iron ore",   "sell": 10,  "xp": 2},
+    "chair":      {"name": "Chair",      "sell": 30,  "xp": 5},
+    "bricks":     {"name": "Bricks",     "sell": 28,  "xp": 5},
+    "roof_tiles": {"name": "Roof tiles", "sell": 36,  "xp": 6},
+    "iron_bar":   {"name": "Iron bars",  "sell": 44,  "xp": 7},
+    "glass":      {"name": "Glass",      "sell": 26,  "xp": 5},
+    "lantern":    {"name": "Lantern",    "sell": 96,  "xp": 12},
+    "battery":    {"name": "Battery",    "sell": 150, "xp": 16},
+})
+INDUSTRY = {
+    "lumber_camp": {"name": "Lumber camp", "level": 5,  "cost": 160, "makes": {
+        "log": {"needs": {}, "time": 180}}},
+    "clay_pit":    {"name": "Clay pit",    "level": 6,  "cost": 220, "makes": {
+        "clay": {"needs": {}, "time": 240},
+        "sand": {"needs": {}, "time": 240}}},
+    "coal_mine":   {"name": "Coal mine",   "level": 7,  "cost": 320, "makes": {
+        "coal":     {"needs": {"bread": 1}, "time": 300},           # the miners' lunch
+        "iron_ore": {"needs": {"bread": 1, "wheat": 2}, "time": 420}}},
+    "sawmill":     {"name": "Sawmill",     "level": 7,  "cost": 360, "makes": {
+        "planks": {"needs": {"log": 2}, "time": 300},               # into the kit, as the mine's nails
+        "chair":  {"needs": {"log": 3}, "time": 480}}},
+    "brickworks":  {"name": "Brickworks",  "level": 8,  "cost": 440, "makes": {
+        "bricks":     {"needs": {"clay": 2, "coal": 1}, "time": 420},
+        "roof_tiles": {"needs": {"clay": 3, "coal": 1}, "time": 600}}},
+    "foundry":     {"name": "Foundry",     "level": 10, "cost": 640, "makes": {
+        "iron_bar": {"needs": {"iron_ore": 2, "coal": 1}, "time": 480},
+        "nails":    {"needs": {"iron_bar": 1}, "time": 240}}},
+    "glassworks":  {"name": "Glassworks",  "level": 11, "cost": 720, "makes": {
+        "glass":   {"needs": {"sand": 2, "coal": 1}, "time": 420},
+        "lantern": {"needs": {"glass": 1, "iron_bar": 1}, "time": 720}}},
+    "power_plant": {"name": "Power plant", "level": 13, "cost": 1200, "makes": {
+        "battery": {"needs": {"coal": 3, "iron_bar": 1}, "time": 900}}},
+}
+# Industry is factories in every rule (queues, collecting, moving, smoke): only the Build
+# window lists them on a tab of their own.
+FACTORIES.update(INDUSTRY)
+FOOTPRINT.update({k: 2 for k in INDUSTRY})
+# (Measured on Gemini's sheet 22: the top of each chimney; the coal mine's is the little one, not the pit head.)
+CHIMNEYS.update({"lumber_camp": (0.378, 0.01), "clay_pit": (0.634, 0.01), "coal_mine": (0.813, 0.24), "sawmill": (0.684, 0.01),
+                 "brickworks": (0.757, 0.01), "foundry": (0.362, 0.01), "glassworks": (0.383, 0.01), "power_plant": (0.735, 0.01)})
+# Clearing a tree gives logs (as many as the barn has room for).
+CLEAR_GIVES = {"oak": {"log": 2}, "pine": {"log": 2}, "stump": {"log": 1}}
+
+# Smog: every factory at work makes some (SMOG, industry's much more; a factory not listed
+# SMOG_DEFAULT); trees, parks and decorations clean it (CLEAN_AIR, CLEAN_TREE a fruit tree).
+# What's left over, out of SMOG_FULL, is how thick the haze over the farm is (0 to 1), and
+# thick smog keeps people home: a house's rent is down by as much as SMOG_RENT.
+SMOG = {"lumber_camp": 0.5, "clay_pit": 0.5, "coal_mine": 1.5, "sawmill": 1, "brickworks": 2,
+        "foundry": 3, "glassworks": 2, "power_plant": 4}
+SMOG_DEFAULT = 0.3
+SMOG_FULL = 10
+SMOG_RENT = 0.3
+CLEAN_TREE = 0.2
+CLEAN_AIR = {"fountain": 0.5, "park": 2, "school": 0.3, "cafe": 0.3, "town_hall": 0.5, "library": 0.5}
+SMOG_COLOUR = "#6e6452"
+SMOG_ALPHA = 0.42                           # the haze at its thickest
+DARK_SMOKE = "#3f3a36"                      # industry's smoke: darker and bigger than a bakery's
+DARK_SMOKE_SIZE = 1.3
+
+# Decorations: as many as you like, a tile each, each of a kind dearer than the last. Some
+# clean the air (`clean`, taken off the smog); all of them are XP when placed.
+DECORATIONS = {
+    "flower_bed":   {"name": "Flower bed",   "level": 4,  "cost": 20,  "step": 4,  "clean": 0.3, "xp": 1},
+    "hedge":        {"name": "Hedge",        "level": 5,  "cost": 25,  "step": 5,  "clean": 0.4, "xp": 1},
+    "shade_tree":   {"name": "Shade tree",   "level": 6,  "cost": 40,  "step": 8,  "clean": 0.8, "xp": 2},
+    "bench":        {"name": "Bench",        "level": 7,  "cost": 30,  "step": 5,  "clean": 0,   "xp": 1},
+    "lamp_post":    {"name": "Lamp post",    "level": 9,  "cost": 60,  "step": 10, "clean": 0,   "xp": 2},
+    "wind_turbine": {"name": "Wind turbine", "level": 11, "cost": 400, "step": 80, "clean": 2.5, "xp": 10},
+    "statue":       {"name": "Statue",       "level": 12, "cost": 300, "step": 60, "clean": 0,   "xp": 10},
+}
+FOOTPRINT.update({k: 1 for k in DECORATIONS})
+
+# Upgrades: factories, animal homes, houses and the town's buildings, up to UPGRADE_MOST.
+# Level 2 takes UPGRADE_NEEDS[0] and UPGRADE_COINS[0] × what the building cost, and so on.
+# Nails, planks and paint come from the kit; bricks, roof tiles, iron and glass from the barn.
+UPGRADE_MOST = 4
+UPGRADE_COINS = [0.5, 1.0, 1.5]
+UPGRADE_NEEDS = [{"planks": 2, "nails": 2},
+                 {"bricks": 3, "roof_tiles": 1, "paint": 2},
+                 {"iron_bar": 3, "glass": 2, "paint": 2}]
+UPGRADE_XP = [10, 20, 40]
+FACTORY_FASTER = 0.85                       # each level: everything made takes this × as long…
+FACTORY_CLEANER = 0.2                       # …and its smog 20% less (cleaner chimneys)
+UPGRADE_RENT = 0.25                         # a house: 25% more rent a level
+UPGRADE_ROOM = 0.25                         # the town's buildings: 25% more room a level
+# An animal home: one more animal a level.

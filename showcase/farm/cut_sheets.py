@@ -342,6 +342,7 @@ def main():
     phase_4()
     phase_5()
     more_factories()
+    industry()
     print(f"{sum(1 for _ in ART.glob('*.png'))} pictures in {ART}")
 
 
@@ -377,6 +378,42 @@ def more_factories():
         for i, name in names.items():
             b = cells[i]
             save(_sw.own(im, b, cells).crop(b).resize((128, 128), Image.LANCZOS), f"icon_{name}")
+
+
+
+def raw_sheet(n):
+    for ext in ("jpeg", "jpg", "png"):
+        if (RAW / f"{n}.{ext}").exists():
+            return _sw.key_out(Image.open(RAW / f"{n}.{ext}"))
+    return None
+
+
+def industry():
+    """22: industry's eight buildings, two rows of four. 23: the decorations, a row of four
+    and a row of three. 24: what industry makes (2026-12-04)."""
+    im = raw_sheet(22)
+    if im is not None:
+        boxes, every = drawings(im, 2, 4)
+        for name, b in zip(["lumber_camp", "clay_pit", "coal_mine", "sawmill",
+                            "brickworks", "foundry", "glassworks", "power_plant"], boxes):
+            save(fitted(_sw.own(im, b, every).crop(b), 2), name)
+    im = raw_sheet(23)
+    if im is not None:
+        found = islands(im, 7)
+        found.sort(key=lambda b: (b[1] + b[3]) / 2)
+        rows = sorted(found[:4], key=lambda b: b[0]) + sorted(found[4:], key=lambda b: b[0])
+        for name, b in zip(["flower_bed", "hedge", "shade_tree", "bench", "lamp_post", "wind_turbine", "statue"], rows):
+            save(fitted(_sw.own(im, b, found).crop(b), 1), name)
+    im = raw_sheet(24)
+    if im is not None:
+        # Gemini drew four rows of six, extras included: ours are the first four of the
+        # first three rows, in order.
+        cells, every = drawings(im, 4, 6)
+        names = ["log", "clay", "sand", "coal", "iron_ore", "chair", "bricks", "roof_tiles",
+                 "iron_bar", "glass", "lantern", "battery"]
+        for i, name in enumerate(names):
+            b = cells[(i // 4) * 6 + i % 4]
+            save(_sw.own(im, b, every).crop(b).resize((128, 128), Image.LANCZOS), f"icon_{name}")
 
 
 if __name__ == "__main__":

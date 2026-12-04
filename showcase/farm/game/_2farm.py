@@ -16,6 +16,7 @@
 #   town, roads, visitors, met                         (phase 3: see the town script)
 #   land, cleared, kit, barn_level, drops, trees, train (phase 4: see the land and train scripts)
 #   stats, awards, event                                (phase 5: see the awards script)
+#   decor, and "lvl" on buildings                       (industry and upgrades: see the industry script)
 import math
 import random
 import time
@@ -34,7 +35,7 @@ def new_farm(seed=None):
          "homes": [], "mills": [], "town": [], "roads": [], "visitors": [], "met": 0,
          "land": [], "cleared": [], "kit": dict(START_KIT), "barn_level": 0, "drops": 0, "trees": [],
          "train": {"wagons": [], "back": 0, "left": 0, "trips": 0},
-         "stats": {}, "awards": {}, "event": None}
+         "stats": {}, "awards": {}, "event": None, "decor": []}
     fill_orders(f)
     return f
 
@@ -59,6 +60,8 @@ def load_farm():
     f.setdefault("stats", {})
     f.setdefault("awards", {})
     f.setdefault("event", None)
+    # Industry: no decorations yet (buildings without "lvl" are level 1).
+    f.setdefault("decor", [])
     return f
 
 
@@ -104,7 +107,7 @@ def opened_at(level):
     """What a level opens, in words, for the level-up note: crops, animal homes, factories,
     houses and the town's buildings (and roads, with the town)."""
     every = (list(CROPS.values()) + list(HOMES.values()) + list(FACTORIES.values()) + list(HOUSES.values())
-             + list(COMMUNITY.values()) + list(TREES.values()))
+             + list(COMMUNITY.values()) + list(TREES.values()) + list(DECORATIONS.values()))
     return ([c["name"] for c in every if c["level"] == level] + (["roads"] if level == ROAD_LEVEL else [])
             + (["the train"] if level == TRAIN_LEVEL else [])
             + [f"land: {p['name']}" for p in LAND if p["level"] == level])
@@ -211,6 +214,7 @@ def taken(f, skip=None):
     used.update(wild_left(f))
     used.update((fl["gx"], fl["gy"]) for i, fl in enumerate(f["fields"]) if skip != ("fields", i))
     used.update((t["gx"], t["gy"]) for i, t in enumerate(f["trees"]) if skip != ("trees", i))
+    used.update((d["gx"], d["gy"]) for i, d in enumerate(f["decor"]) if skip != ("decor", i))
     used.update((r[0], r[1]) for i, r in enumerate(f["roads"]) if skip != ("roads", i))
     for name in ("homes", "mills", "town"):
         for i, b in enumerate(f[name]):
@@ -256,6 +260,8 @@ def building_info(kind):
         return town_info(kind)
     if kind in TREES:
         return TREES[kind]
+    if kind in DECORATIONS:
+        return DECORATIONS[kind]
     return HOMES[kind] if kind in HOMES else (FACTORIES[kind] if kind in FACTORIES else SITES[kind])
 
 
@@ -369,9 +375,10 @@ def working(m):
 
 def make_in(f, m, item):
     """Starts making something: 'queued', or why not: 'full' (the queue), 'short' (the
-    barn hasn't what it needs). It starts when the one before it finishes."""
+    barn hasn't what it needs). It starts when the one before it finishes; an upgraded
+    factory holds more and works faster (queue_size, make_time)."""
     recipe = mill_info(m["kind"])["makes"][item]
-    if len(m["queue"]) >= FACTORY_QUEUE:
+    if len(m["queue"]) >= queue_size(m):
         return "full"
     if any(f["barn"].get(k, 0) < n for k, n in recipe["needs"].items()):
         return "short"
@@ -380,7 +387,7 @@ def make_in(f, m, item):
         if not f["barn"][k]:
             del f["barn"][k]
     start = max([now()] + [job["end"] for job in m["queue"]])
-    m["queue"].append({"item": item, "end": start + recipe["time"]})
+    m["queue"].append({"item": item, "end": start + make_time(m, recipe)})
     return "queued"
 
 
@@ -391,7 +398,8 @@ def collect_mill(f, m):
     while m["queue"] and now() >= m["queue"][0]["end"] and (m["queue"][0]["item"] in KIT or barn_free(f) > 0):
         item = m["queue"].pop(0)["item"]
         if item in KIT:
-            # The mine's nails and pickaxes go in the kit, which takes no room.
+            # The mine's nails and pickaxes, the sawmill's planks, the foundry's nails: into
+            # the kit, which takes no room.
             f["kit"][item] = f["kit"].get(item, 0) + 1
             gained += add_xp(f, MINE_XP)
         else:
@@ -416,7 +424,8 @@ def orderable(f):
         out.append(home_info(b["kind"])["makes"])
     for b in f["mills"]:
         if b["kind"] in FACTORIES:          # never the mine's: nails, pickaxes and gold aren't wanted
-            out += [k for k in FACTORIES[b["kind"]]["makes"] if not k.endswith("_feed")]
+            # (nor the sawmill's planks or the foundry's nails: the kit's things have no price)
+            out += [k for k in FACTORIES[b["kind"]]["makes"] if not k.endswith("_feed") and k not in KIT]
     for k, info in TREES.items():
         if any(t["kind"] == k for t in f["trees"]):
             out.append(info["fruit"])

@@ -393,7 +393,7 @@ export const GEMINI_PACKS: LibraryPack[] = [
         "name": "Things",
         "file": "library/gemini/farm/things.png",
         "tileWidth": 128,
-        "tileHeight": 158,
+        "tileHeight": 190,
         "use": "sprites"
       },
       {
@@ -406,7 +406,7 @@ export const GEMINI_PACKS: LibraryPack[] = [
       {
         "name": "Big things",
         "file": "library/gemini/farm/big-things.png",
-        "tileWidth": 197,
+        "tileWidth": 179,
         "tileHeight": 200,
         "use": "sprites"
       }

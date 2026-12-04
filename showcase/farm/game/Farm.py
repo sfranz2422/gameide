@@ -54,7 +54,7 @@ for k in range(TRAIN_WAGONS + 1):
     o = instance_create(0, 0, "Car")
     o.k = k
 self.fields = 0
-self.made = {"homes": 0, "mills": 0, "town": 0, "trees": 0}     # how many of each have a Thing on the map
+self.made = {"homes": 0, "mills": 0, "town": 0, "trees": 0, "decor": 0}     # how many of each have a Thing on the map
 self.walkers = []                   # townspeople out walking (Person objects)
 self.queue = []                     # townspeople at the farm stand, one a visitor's place
 self.orders_b = make_button(VIEW_W - 330, 8, 104, 36, "Orders", "orders", None, 15)
@@ -67,6 +67,7 @@ self.awards_b = make_button(VIEW_W - 384, 8, 46, 36, "", "awards", None, 15)
 self.awards_b.icon = "trophy"
 self.claims = to_claim(f)            # prizes waiting: a new one says so
 self.weather = "unset"               # what's falling now (set the first second)
+global_vars.smog = smog_now(f)       # the haze drawn: eases toward smog_now, never jumps
 self.stop = make_button(VIEW_W / 2 - 80, VIEW_H - 56, 160, 40, "Done", "stop_placing", None, 16)
 
 # === step
@@ -80,9 +81,9 @@ while self.fields < len(f["fields"]):
     o.i = self.fields
     o.depth = -tile_xy(fl["gx"], fl["gy"])[1]
     self.fields += 1
-# Animal homes, factories, the town's buildings and fruit trees built since: a Thing
-# each, which reads where it is from the farm (so moving one moves its Thing).
-for name in ("homes", "mills", "town", "trees"):
+# Animal homes, factories, the town's buildings, fruit trees and decorations built since:
+# a Thing each, which reads where it is from the farm (so moving one moves its Thing).
+for name in ("homes", "mills", "town", "trees", "decor"):
     while self.made[name] < len(f[name]):
         o = instance_create(0, 0, "Thing")
         o.of = (name, self.made[name])
@@ -142,6 +143,8 @@ if global_vars.t % FPS == 0:
     # An open home's, factory's or house's window keeps up with its clocks (its buttons too).
     if global_vars.panel in ("home", "mill", "house", "awards") or (global_vars.panel == "train" and not train_here(f)):
         open_panel(global_vars.panel, global_vars.panel_of)
+# The smog drifts in as factories start and clears as they stop (or trees go in).
+global_vars.smog += (smog_now(f) - global_vars.smog) * 0.01
 track_mouse()
 pointer()
 if global_vars.panel:
@@ -182,6 +185,11 @@ s = SEASONS[season_now()]
 draw_set_alpha(s["tint_alpha"])
 draw_set_color(s["tint"])
 draw_rect(view_x, view_y, view_x + VIEW_W, view_y + VIEW_H)
+# Smog: a brown-grey haze, as thick as what the factories make outruns what cleans it.
+if global_vars.smog > 0.01:
+    draw_set_alpha(SMOG_ALPHA * global_vars.smog)
+    draw_set_color(SMOG_COLOUR)
+    draw_rect(view_x, view_y, view_x + VIEW_W, view_y + VIEW_H)
 draw_set_alpha(1)
 if global_vars.placing:
     t = tile_at(mouse_x, mouse_y) if not keyed() else global_vars.cursor
@@ -334,24 +342,33 @@ if global_vars.panel and box:
     elif global_vars.panel == "shop":
         text(x1 + 20, y1 + 14, "Build", GOLD, 26)
         rows = shop_rows(f, global_vars.shop_tab)
+        if global_vars.shop_tab == "industry":
+            # Under the rows: what industry does to the air.
+            text(x1 + 20, global_vars.panel_box[3] - 26, f"Factories at work make smog; trees, parks and decorations clean it. The air: {smog_words(f)}.",
+                 DIM if smog_now(f) < 0.3 else GOLD, 12)
         for i, (k, name, cost, why) in enumerate(rows):
             at = shop_slot(i, len(rows), x1, y1)
             y = at["y"]
             x1_ = x1
             x1 = at["x"]
-            pic = {"field": "shovel", "road": "road"}.get(k, "barn" if k in HOMES else ("house" if k in HOUSES else ("people" if k in COMMUNITY else (TREES[k]["fruit"] if k in TREES else "hammer"))))
+            # A decoration's icon is its own picture (the build makes it); a factory's, the
+            # first thing it makes.
+            pic = {"field": "shovel", "road": "road"}.get(k, "barn" if k in HOMES else ("house" if k in HOUSES else ("people" if k in COMMUNITY else (
+                TREES[k]["fruit"] if k in TREES else (k if k in DECORATIONS else (next(iter(FACTORIES[k]["makes"])) if k in FACTORIES else "hammer"))))))
             icon(pic, x1 + 40, y + 18, 34)
             words = f"{name}  ({len(f['fields'])} of {most_fields(f)})" if k == "field" else name
             if k in HOMES:
                 words += f": {GOODS[HOMES[k]['makes']]['name'].lower()}"
             elif k in FACTORIES:
-                words += ": " + ", ".join(GOODS[g]["name"].lower() for g in FACTORIES[k]["makes"])
+                words += ": " + ", ".join(item_info(g)["name"].lower() for g in FACTORIES[k]["makes"])
             elif k in HOUSES:
                 words += f": {HOUSES[k]['people']} people, {HOUSES[k]['rent']} rent"
             elif k in COMMUNITY:
                 words += f": room for {COMMUNITY[k]['room']} people"
             elif k in TREES:
                 words += f": {GOODS[TREES[k]['fruit']]['name'].lower()} every {clock_words(TREES[k]['grow'])}"
+            elif k in DECORATIONS:
+                words += ": cleans the air" if DECORATIONS[k]["clean"] else ": for looks"
             text(x1 + 66, y + 9, words, INK if not why else DIM, 14, "left", at["words"])
             x1 = x1_
     elif global_vars.panel == "house":
@@ -361,7 +378,9 @@ if global_vars.panel and box:
         text(x1 + 20, y1 + 14, info["name"], GOLD, 26)
         if i in lived_in(f):
             text(x1 + 20, y1 + 60, f"{info['people']} people live here.", INK, 17)
-            text(x1 + 20, y1 + 92, f"Rent: {info['rent']} coins every {clock_words(info['every'])}.", DIM, 15)
+            cut = round(smog_rent_cut(f) * 100)
+            text(x1 + 20, y1 + 92, f"Rent: {rent_now(f, i)} coins every {clock_words(info['every'])}."
+                 + (f" (Smog: {cut}% less.)" if cut else ""), GOLD if cut else DIM, 15)
             left = rent_left(f, i)
             text(x1 + 20, y1 + 130, "The rent is ready!" if left == 0 else f"Next rent in {clock_words(left)}", MINT if left == 0 else INK, 17)
         else:
@@ -399,14 +418,17 @@ if global_vars.panel and box:
         else:
             text(x1 + 20, y1 + 52, f"Feed each {info['animal']} one {GOODS[info['feed']]['name'].lower()}; "
                  f"after {clock_words(info['time'])} it makes {GOODS[info['makes']]['name'].lower()}.", DIM, 14, "left", 560)
-        for i in range(ANIMALS_EACH):
-            ax = x1 + 100 + i * 180
+        n = len(home["animals"])
+        for i in range(n):
+            # One more animal each level: spread across the window.
+            ax = x1 + 60 + (i + 0.5) * 480 / n
             st = animal_state(home, i)
             if home["kind"] == "dock":
                 # A fishing line: a fish on it, the clock while it waits, corn for bait.
                 icon({"hungry": "corn", "eating": "clock", "ready": "fish"}[st], ax, y1 + 140, 64, 0.45 if st == "hungry" else 1)
             else:
-                draw_sprite_ext(f"animal_{info['animal']}_{ {'hungry': 'stand', 'eating': 'eat', 'ready': 'ready'}[st] }", 0, ax, y1 + 170, 1.3, 1.3, 0, "white", 1)
+                k = 1.3 if n <= 4 else 1.0
+                draw_sprite_ext(f"animal_{info['animal']}_{ {'hungry': 'stand', 'eating': 'eat', 'ready': 'ready'}[st] }", 0, ax, y1 + 170, k, k, 0, "white", 1)
             words = {"hungry": "No bait" if home["kind"] == "dock" else "Hungry", "eating": clock_words(animal_left(home, i)), "ready": "Ready!"}[st]
             text(ax, y1 + 196, words, MINT if st == "ready" else INK, 15, "center")
     elif global_vars.panel == "mill":
@@ -414,25 +436,48 @@ if global_vars.panel and box:
         info = mill_info(mill["kind"])
         text(x1 + 20, y1 + 14, info["name"], GOLD, 26)
         # The queue: making first, then waiting; finished ones wait to be collected.
-        for i in range(FACTORY_QUEUE):
-            qx = x1 + 40 + i * 120
+        # (Narrower slots than the first three had: an upgraded factory holds six.)
+        for i in range(queue_size(mill)):
+            qx = x1 + 30 + i * 84
             draw_set_color("#3a2410")
-            draw_rect(qx - 4, y1 + 60, qx + 100, y1 + 140)
+            draw_rect(qx - 4, y1 + 60, qx + 76, y1 + 140)
             if i < len(mill["queue"]):
                 job = mill["queue"][i]
-                icon(job["item"], qx + 48, y1 + 92, 52)
+                icon(job["item"], qx + 36, y1 + 92, 52)
                 left = job["end"] - now()
-                text(qx + 48, y1 + 120, "Done!" if left <= 0 else clock_words(left), MINT if left <= 0 else INK, 13, "center")
+                text(qx + 36, y1 + 120, "Done!" if left <= 0 else clock_words(left), MINT if left <= 0 else INK, 13, "center")
         for i, (item, recipe) in enumerate(info["makes"].items()):
             y = y1 + 176 + i * 70
             icon(item, x1 + 46, y + 22, 52)
             text(x1 + 80, y + 2, item_info(item)["name"], INK, 16)
-            text(x1 + 80, y + 24, clock_words(recipe["time"]), DIM, 13)
+            text(x1 + 80, y + 24, clock_words(make_time(mill, recipe)), DIM, 13)
             for j, (k, n) in enumerate(recipe["needs"].items()):
                 nx = x1 + 250 + j * 96
                 icon(k, nx, y + 20, 40)
                 have = f["barn"].get(k, 0)
                 text(nx + 24, y + 10, f"{min(have, n)}/{n}", MINT if have >= n else RED, 14)
+    elif global_vars.panel == "upgrade":
+        b = f[global_vars.panel_of[0]][global_vars.panel_of[1]]
+        info = building_info(b["kind"])
+        text(x1 + 20, y1 + 14, info["name"], GOLD, 26)
+        for j in range(UPGRADE_MOST):
+            icon("star", x1 + 34 + j * 30, y1 + 66, 26, 1 if j < lvl(b) else 0.25)
+        text(x1 + 160, y1 + 56, f"Level {lvl(b)} of {UPGRADE_MOST}", INK, 17)
+        if b["kind"] in COMMUNITY:
+            text(x1 + 20, y1 + 92, f"It makes room in town for {room_of(b)} people"
+                 + (" and cleans the air." if CLEAN_AIR.get(b["kind"]) else "."), DIM, 14, "left", 600)
+        if lvl(b) >= UPGRADE_MOST:
+            text(x1 + 20, y1 + 140, "Upgraded as far as it goes!", MINT, 20)
+        else:
+            text(x1 + 20, y1 + 120, f"Level {lvl(b) + 1}: " + upgrade_words(b), INK, 15, "left", 600)
+            text(x1 + 20, y1 + 170, "It takes:", DIM, 14)
+            needs = [("coin", upgrade_coins(b), f["coins"])] + [(k, n, stock(f, k)) for k, n in upgrade_needs(b).items()]
+            for j, (k, n, got) in enumerate(needs):
+                nx = x1 + 50 + j * 120
+                icon(k, nx, y1 + 216, 44)
+                text(nx + 28, y1 + 206, f"{min(got, n)}/{n}" if k != "coin" else str(n), MINT if got >= n else RED, 14)
+            if upgrade_why(f, b) == "short":
+                text(x1 + 20, y1 + 246, "Nails, planks and paint come by train; bricks, roof tiles, iron and glass from Industry.", DIM, 12)
     elif global_vars.panel == "land":
         p = LAND[global_vars.panel_of]
         i = global_vars.panel_of
@@ -550,7 +595,9 @@ if global_vars.levelup is not None:
     opened = opened_at(level)
     # Two lines: what's new could be five things long, and one line ran off the panel.
     if opened:
-        text(VIEW_W / 2, 136, f"New: {', '.join(opened)}.", MINT, 15, "center")
+        new = f"New: {', '.join(opened)}."
+        # Smaller when a level opens a lot (level 5: eight things since industry came).
+        text(VIEW_W / 2, 136, new, MINT, 15 if len(new) < 72 else 12, "center")
     text(VIEW_W / 2, 162, f"+{LEVEL_COINS} coins, room for {FIELDS_PER_LEVEL} more fields.", INK, 15, "center")
     draw_set_alpha(1)
 if global_vars.said is not None:

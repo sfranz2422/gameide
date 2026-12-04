@@ -1068,6 +1068,22 @@ opens, and every good sells for more than its makings (cookies were less: raised
 work smokes from its chimney: `CHIMNEYS` (shares of its picture) in the rules, turned by the build
 into the generated `SMOKE_AT` script, since a game can't measure a picture. The Factories tab goes
 to two columns past ten rows (`shop_layout`), the barn to five past 32 kinds.
+**Industry, smog, decorations and upgrades** (2026-12-04, the teacher's ask: "more factories and things
+that produce smoke and smog… more things to build and upgrade"; `_2industry.py`): eight `INDUSTRY`
+buildings (lumber camp to power plant) are factories in every rule, merged into `FACTORIES`, only listed
+on a Build tab of their own; extractors' recipes need nothing (`needs: {}`), and the sawmill's planks and
+the foundry's nails go into the kit, so `orderable` leaves kit things out (they have no price). Clearing a
+tree gives logs (`CLEAR_GIVES`). **Smog** is worked out from the farm, never stored: what factories at
+work make (`SMOG`, industry's much more) less what trees, town buildings and decorations clean
+(`smog_now`, 0-1); it hazes the view (eased in `global_vars.smog`, never jumping), cuts rent by up to
+`SMOG_RENT` (`rent_now`), and industry puffs darker, bigger smoke. **Decorations** (`DECORATIONS`,
+`f["decor"]`) are 1-tile Things like fruit trees, as many as you like, on the Town tab; their icons are
+their own pictures, made by the build. **Upgrades** to level `UPGRADE_MOST` (4) for factories, animal
+homes, houses and town buildings (never the dock or mine): a building's `lvl` (missing = 1, so old saves
+need nothing), coins and `UPGRADE_NEEDS` from kit or barn (`stock`), and each level's effect read through
+`queue_size`, `make_time`, `rent_of`, `room_of` and one more animal appended. Upgrades are opened from a
+building's window (a town building's tap opens it); stars along a building's front show its level. Gemini
+sheets 22-24 (PROMPTS.md) are cut in by `cut_sheets.industry` (sheet 24 came back as four rows of six with extras: ours are the first four columns of the first three rows); `CHIMNEYS` for industry were measured on sheet 22.
 
 ## Highmoor
 

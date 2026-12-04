@@ -195,7 +195,7 @@ out`);
     expect(py(g, 'add_xp(global_vars.farm, 26)')).toEqual([2, 3]);
     expect(py(g, 'global_vars.farm["coins"]')).toBe(coins + 2 * py<number>(g, "LEVEL_COINS"));
     expect(py(g, "crops_open(global_vars.farm)")).toEqual(["wheat", "corn", "carrot"]);
-    expect(py(g, "opened_at(5)")).toEqual(["Pumpkins", "Popcorn stand", "Cottage", "Fountain", "roads", "land: Pine Wood"]);
+    expect(py(g, "opened_at(5)")).toEqual(["Pumpkins", "Popcorn stand", "Lumber camp", "Cottage", "Fountain", "Hedge", "roads", "land: Pine Wood"]);
     step(g);
     expect(g.scores.at(-1)).toBe(3);
     expect(g.project.settings.scoreboard).toEqual({ unit: "level" });
@@ -903,12 +903,13 @@ f["kit"] = {k: 2 for k in KIT}`);
     step(g, 3);
     py(g, 'do_act("barn", None)');
     step(g, 3);
-    expect(py(g, "barn_grid(f)[0]")).toBe(5);
+    // Everything at once: six columns since industry's goods (2026-12-04).
+    expect(py(g, "barn_grid(f)[0]")).toBe(6);
     expect(py<number>(g, "global_vars.panel_box[3]")).toBeLessThanOrEqual(py<number>(g, "VIEW_H"));
     for (let i = 0; i < 9; i++) py(g, `buy_land(f, ${i})`);
     py(g, 'f["level"] = 14\nf["coins"] = 9999');
     step(g, 62);
-    for (const tab of ["farm", "factories", "houses", "town"]) {
+    for (const tab of ["farm", "factories", "industry", "houses", "town"]) {
       py(g, `do_act("shop", None) if global_vars.panel != "shop" else None\ndo_act("shop_tab", "${tab}")`);
       step(g, 3);
       expect(py<number>(g, "global_vars.panel_box[3]")).toBeLessThanOrEqual(py<number>(g, "VIEW_H"));
@@ -1131,9 +1132,9 @@ while changed:
     const cheap = py<string[]>(g, `def worth(k):
     return CROPS[k]["sell"] if k in CROPS else GOODS[k]["sell"]
 [item for fac in FACTORIES.values() for item, r in fac["makes"].items()
- if not item.endswith("_feed") and worth(item) <= sum(worth(n) * c for n, c in r["needs"].items())]`);
+ if not item.endswith("_feed") and item not in KIT and worth(item) <= sum(worth(n) * c for n, c in r["needs"].items())]`);
     expect(cheap).toEqual([]);
-    expect(py<number>(g, "len(FACTORIES)")).toBe(13);
+    expect(py<number>(g, "len(FACTORIES)")).toBe(21);   // thirteen, and industry's eight
   });
 
   it("a factory at work smokes from its chimney; idle, or with only finished things waiting, it doesn't", async () => {
@@ -1186,5 +1187,258 @@ def effect(name, x, y, colour=None, scale=1):
       void by1;
     }
     expect(new Set(buttons.map((b) => b[0])).size).toBe(2);
+  });
+
+  // ---- industry, smog, decorations and upgrades (2026-12-04)
+
+  it("industry: its own Build tab; the lumber camp cuts logs from nothing, the sawmill's planks go in the kit, and a cleared tree gives logs", async () => {
+    const g = await start();
+    await farmOf(g);
+    py(g, 'f = global_vars.farm\nf["level"] = 14\nf["coins"] = 9999\nglobal_vars.shop_tab = "industry"\nopen_panel("shop")');
+    step(g, 2);
+    const box = py<number[]>(g, "list(global_vars.panel_box)");
+    expect(box[3]).toBeLessThanOrEqual(py<number>(g, "VIEW_H"));
+    expect(py<string[]>(g, '[b.arg for b in instances("Button") if b.act == "build"]')).toEqual(py(g, "list(INDUSTRY)"));
+    // Factories' tab keeps its thirteen.
+    expect(py<string[]>(g, '[r[0] for r in shop_rows(f, "factories")]').some((k) => k === "foundry")).toBe(false);
+    py(g, 'close_panel()\nassert build(f, "lumber_camp", 11, 7) == "built"\nassert build(f, "sawmill", 11, 10) == "built"');
+    const camp = "mill_of(f, 11, 7)", saw = "mill_of(f, 11, 10)";
+    expect(py(g, `make_in(f, ${camp}, "log")`)).toBe("queued");
+    later(g, 200);
+    expect(py(g, `collect_mill(f, ${camp})[0]`)).toBe(1);
+    expect(py(g, 'f["barn"].get("log")')).toBe(1);
+    py(g, 'f["barn"]["log"] = 4');
+    const planks = py<number>(g, 'f["kit"].get("planks", 0)');
+    expect(py(g, `make_in(f, ${saw}, "planks")`)).toBe("queued");
+    later(g, 400);
+    const used = py<number>(g, "barn_used(f)");
+    expect(py(g, `collect_mill(f, ${saw})[0]`)).toBe(1);
+    expect(py(g, 'f["kit"]["planks"]')).toBe(planks + 1);
+    expect(py(g, "barn_used(f)")).toBe(used);              // the kit takes no room
+    // Planks and nails are never wanted by an order or a visitor (they have no price).
+    py(g, 'assert build(f, "foundry", 14, 7) == "built"');
+    expect(py<string[]>(g, "orderable(f)").filter((k) => ["planks", "nails"].includes(k))).toEqual([]);
+    // A tree cleared: its logs into the barn.
+    const tree = py<[number, number]>(g, 'next([gx, gy] for kind, gx, gy in DECOR if kind == "oak")');
+    py(g, 'f["kit"]["axe"] = 3');
+    const logs = py<number>(g, 'f["barn"].get("log", 0)');
+    expect(py(g, `clear_wild(f, ${tree[0]}, ${tree[1]})[0]`)).toBe("cleared");
+    expect(py(g, 'f["barn"].get("log", 0)')).toBe(logs + 2);
+  });
+
+  it("smog: factories at work make it, industry most; trees, parks and decorations clean it; thick smog cuts rent and hazes the farm", async () => {
+    const g = await start();
+    await farmOf(g);
+    py(g, `f = global_vars.farm
+f["level"] = 14
+f["coins"] = 99999
+f["barn"] = {"iron_ore": 20, "coal": 20, "sand": 20, "corn": 20, "clay": 20}
+for k, x, y in (("foundry", 11, 7), ("glassworks", 11, 10), ("brickworks", 14, 7), ("popcorn_stand", 14, 10)):
+    assert build(f, k, x, y) == "built"`);
+    expect(py(g, "smog_now(f)")).toBe(0);
+    expect(py(g, 'smog_words(f)')).toBe("clean");
+    // A bakery-sized factory alone hardly shows.
+    py(g, 'make_in(f, mill_of(f, 14, 10), "popcorn")');
+    const small = py<number>(g, "smog_now(f)");
+    expect(small).toBeGreaterThan(0);
+    expect(small).toBeLessThan(0.05);
+    // Three each: still at work when the rent comes.
+    py(g, `for _ in range(3):
+    make_in(f, mill_of(f, 11, 7), "iron_bar")
+    make_in(f, mill_of(f, 11, 10), "glass")
+    make_in(f, mill_of(f, 14, 7), "bricks")`);
+    const thick = py<number>(g, "smog_now(f)");
+    expect(thick).toBeGreaterThan(0.6);
+    // The haze drifts in as it's drawn, never at once.
+    py(g, "global_vars.smog = 0");
+    step(g, 10);
+    const drift = py<number>(g, "global_vars.smog");
+    expect(drift).toBeGreaterThan(0);
+    expect(drift).toBeLessThan(thick / 2);
+    step(g, 400);
+    expect(py<number>(g, "global_vars.smog")).toBeCloseTo(thick, 1);
+    // Rent: a cottage lived in, the smog takes its share.
+    py(g, 'assert build_town(f, "cottage", 3, 12)[0] == "built"\ni = len(f["town"]) - 1');
+    later(g, 700);
+    const rent = py<number>(g, 'HOUSES["cottage"]["rent"]');
+    const now = py<number>(g, "smog_now(f)");
+    expect(now).toBeGreaterThan(0.5);
+    expect(py(g, "rent_now(f, i)")).toBe(Math.round(rent * (1 - 0.3 * now)));
+    expect(py<number>(g, "rent_now(f, i)")).toBeLessThan(rent);
+    // A park, a wind turbine and some shade trees clean the air.
+    py(g, `assert build_town(f, "park", 2, 14)[0] == "built"
+assert buy_decor(f, "wind_turbine", 9, 12)[0] == "placed"
+for x in (10, 11, 12):
+    assert buy_decor(f, "shade_tree", x, 16)[0] == "placed"`);
+    expect(py<number>(g, "smog_now(f)")).toBeLessThan(thick - 0.5);
+    // Their work done, the air clears.
+    later(g, 2000);
+    expect(py(g, "smog_now(f)")).toBe(0);
+    expect(py(g, "rent_now(f, i)")).toBe(rent);
+  });
+
+  it("industry smokes dark from its chimney, bigger than a bakery's", async () => {
+    const g = await start();
+    await farmOf(g);
+    py(g, `f = global_vars.farm
+f["level"] = 14
+f["coins"] = 9999
+assert build(f, "clay_pit", 11, 7) == "built"
+_puffs = []
+_real_effect = effect
+def effect(name, x, y, colour=None, scale=1):
+    _puffs.append((name, colour, scale))
+    _real_effect(name, x, y, colour, scale)`);
+    step(g, 3);
+    py(g, 'make_in(f, mill_of(f, 11, 7), "clay")\n_puffs.clear()');
+    step(g, 30);
+    const puffs = py<[string, string, number][]>(g, '[list(p) for p in _puffs if p[0] == "smoke"]');
+    expect(puffs.length).toBeGreaterThan(0);
+    expect(puffs[0]![1]).toBe(py(g, "DARK_SMOKE"));
+    expect(puffs[0]![2]).toBeGreaterThan(py<number>(g, "SMOKE_SIZE"));
+  });
+
+  it("upgrades: coins and materials take a factory up a level, to four at most: faster, a longer queue, less smog; a home gets an animal, a house more rent, a town building more room", async () => {
+    const g = await start();
+    await farmOf(g);
+    py(g, `f = global_vars.farm
+f["level"] = 14
+f["coins"] = 99999
+f["kit"].update({"planks": 10, "nails": 10, "paint": 10})
+f["barn"] = {"bricks": 10, "roof_tiles": 10, "iron_bar": 10, "glass": 10, "wheat": 30, "chicken_feed": 9}
+assert build(f, "bakery", 11, 7) == "built"
+i = f["mills"].index(mill_of(f, 11, 7))
+m = f["mills"][i]`);
+    expect(py(g, "lvl(m)")).toBe(1);                       // built before upgrades, or new: level 1
+    expect(py(g, "queue_size(m)")).toBe(3);
+    py(g, 'f["kit"]["planks"] = 1');
+    expect(py(g, 'upgrade(f, ("mills", i))[0]')).toBe("short");
+    py(g, 'f["kit"]["planks"] = 10\ncoins = f["coins"]');
+    expect(py(g, 'upgrade(f, ("mills", i))[0]')).toBe("upgraded");
+    expect(py(g, 'coins - f["coins"]')).toBe(py(g, 'round(FACTORIES["bakery"]["cost"] * UPGRADE_COINS[0])'));
+    expect(py(g, '[f["kit"]["planks"], f["kit"]["nails"]]')).toEqual([8, 8]);
+    expect(py(g, "[lvl(m), queue_size(m)]")).toEqual([2, 4]);
+    expect(py(g, 'f["stats"]["upgrades"]')).toBe(1);
+    // Faster: bread at level 2 takes 85% as long.
+    expect(py(g, 'make_in(f, m, "bread")')).toBe("queued");
+    expect(py<number>(g, 'round(m["queue"][0]["end"] - now())')).toBe(Math.round(180 * 0.85));
+    for (let k = 0; k < 3; k++) expect(py(g, 'make_in(f, m, "bread")')).toBe("queued");   // four in the queue
+    expect(py(g, 'make_in(f, m, "bread")')).toBe("full");
+    // Cleaner: less smog than a level-1 one.
+    expect(py<number>(g, "smog_made(f)")).toBeCloseTo(0.3 * 0.8, 5);
+    expect(py(g, 'upgrade(f, ("mills", i))[0]')).toBe("upgraded");
+    expect(py(g, 'f["barn"]["bricks"]')).toBe(7);           // level 3 takes bricks from the barn
+    expect(py(g, 'upgrade(f, ("mills", i))[0]')).toBe("upgraded");
+    expect(py(g, 'upgrade(f, ("mills", i))[0]')).toBe("most");
+    expect(py(g, "lvl(m)")).toBe(4);
+    // An animal home: one more animal, hungry, fed like the rest.
+    py(g, 'assert build(f, "coop", 14, 7) == "built"\nh = home_of(f, 14, 7)\nj = f["homes"].index(h)');
+    expect(py(g, 'upgrade(f, ("homes", j))[0]')).toBe("upgraded");
+    expect(py(g, 'len(h["animals"])')).toBe(4);
+    expect(py(g, "feed_home(f, h)")).toBe(4);
+    // A house: more rent. A town building: more room.
+    py(g, 'assert build_town(f, "cottage", 3, 12)[0] == "built"\nassert build_town(f, "fountain", 2, 14)[0] == "built"\nk = len(f["town"]) - 1');
+    const room = py<number>(g, "room_in_town(f)");
+    expect(py(g, 'upgrade(f, ("town", k))[0]')).toBe("upgraded");
+    expect(py(g, "room_in_town(f)")).toBe(room + 5);
+    expect(py(g, 'upgrade(f, ("town", k - 1))[0]')).toBe("upgraded");
+    later(g, 700);
+    expect(py(g, "rent_now(f, k - 1)")).toBe(Math.round(py<number>(g, 'HOUSES["cottage"]["rent"]') * 1.25));
+    // Never the dock or the mine.
+    expect(py(g, 'upgradable({"kind": "mine"}) or upgradable({"kind": "dock"})')).toBe(false);
+  });
+
+  it("upgrades from the windows: a factory's, a home's, a house's, and a town building's own; done, it celebrates and wears a star", async () => {
+    const g = await start();
+    await farmOf(g);
+    py(g, `f = global_vars.farm
+f["level"] = 14
+f["coins"] = 99999
+f["kit"].update({"planks": 10, "nails": 10, "paint": 10})
+assert build(f, "feed_mill", 11, 7) == "built"
+assert build(f, "coop", 14, 7) == "built"
+assert build_town(f, "cottage", 3, 12)[0] == "built"
+assert build_town(f, "park", 2, 14)[0] == "built"`);
+    step(g, 3);
+    const ups = () => py<string[][]>(g, '[[b.act, str(b.arg)] for b in instances("Button") if b.act.startswith("upgrade")]');
+    for (const [win, of, ref] of [["mill", 0, "('mills', 0)"], ["home", 0, "('homes', 0)"], ["house", 0, "('town', 0)"]] as const) {
+      py(g, `open_panel("${win}", ${of})`);
+      step(g, 2);
+      expect(ups()).toEqual([["upgrade_open", ref]]);
+      py(g, `do_act("upgrade_open", ${ref})`);
+      step(g, 2);
+      expect(py(g, "global_vars.panel")).toBe("upgrade");
+      expect(ups().map((u) => u[0])).toEqual(["upgrade", "upgrade_back"]);
+      py(g, `do_act("upgrade_back", ${ref})`);
+      step(g, 2);
+      expect(py(g, "global_vars.panel")).toBe(win);
+    }
+    // A park has no window but its upgrade: a tap opens it.
+    py(g, 'close_panel()\ntap_tile((2, 14))');
+    step(g, 2);
+    expect(py(g, "[global_vars.panel, list(global_vars.panel_of)]")).toEqual(["upgrade", ["town", 1]]);
+    py(g, 'do_act("upgrade", ("town", 1))');
+    step(g, 2);
+    expect(py(g, 'lvl(f["town"][1])')).toBe(2);
+    expect(py<string>(g, "global_vars.said[0]")).toContain("level 2");
+    // Its star, on the map: drawn by its Thing.
+    py(g, `_stars = []
+_real_icon = icon
+def icon(name, x, y, size=40, alpha=1):
+    if name == "star":
+        _stars.append((x, y))
+    _real_icon(name, x, y, size, alpha)`);
+    step(g, 2);
+    // (Only those along the park's front: the bar's level is a star too.)
+    expect(py<number>(g, 'bx, by = building_xy("park", 2, 14)\nlen([1 for x, y in _stars if abs(x - bx) < 40 and abs(y - by - 34) < 2])')).toBeGreaterThan(0);
+    // Every level's window draws, the last one too.
+    for (let n = 0; n < 3; n++) {
+      py(g, 'f["barn"].update({"bricks": 9, "roof_tiles": 9, "iron_bar": 9, "glass": 9})\nopen_panel("upgrade", ("mills", 0))');
+      step(g, 2);
+      py(g, 'do_act("upgrade", ("mills", 0))');
+      step(g, 2);
+    }
+    expect(py(g, 'lvl(f["mills"][0])')).toBe(4);
+    expect(ups().map((u) => u[0])).toEqual(["upgrade_back"]);
+    py(g, 'open_panel("mill", 0)');
+    step(g, 2);
+    // Its six queue places fit the window.
+    expect(py(g, "queue_size(f['mills'][0])")).toBe(6);
+  });
+
+  it("decorations: placed a tile at a time, each dearer, on free grass only, moved, saved; the Town tab shows them all on the screen", async () => {
+    const g = await start();
+    await farmOf(g);
+    py(g, 'f = global_vars.farm\nf["level"] = 14\nf["coins"] = 9999');
+    py(g, 'do_act("build", "flower_bed")');
+    step(g, 2);
+    expect(py(g, "global_vars.placing")).toBe("flower_bed");
+    const coins = py<number>(g, 'f["coins"]');
+    const [x, y] = onScreen(g, 10, 12);
+    click(g, x, y);
+    expect(py(g, 'f["decor"]')).toEqual([{ kind: "flower_bed", gx: 10, gy: 12 }]);
+    expect(coins - py<number>(g, 'f["coins"]')).toBe(20);
+    expect(py(g, 'decor_cost(f, "flower_bed")')).toBe(24);
+    click(g, x, y);                                          // taken now
+    expect(py<number>(g, 'len(f["decor"])')).toBe(1);
+    expect(py(g, 'can_place(f, 10, 12)')).toBe(false);
+    expect(py(g, 'thing_at(f, 10, 12)')).toEqual(["decor", 0]);
+    expect(py(g, 'move(f, ("decor", 0), 12, 12)')).toBe("moved");
+    step(g, 2);
+    expect(py(g, 'len([o for o in instances("Thing") if o.of == ("decor", 0)])')).toBe(1);
+    expect(py(g, 'buy_decor(f, "statue", 1, 1)[0]')).toBe("taken");  // an oak stands there
+    py(g, 'f["level"] = 3');
+    expect(py(g, 'buy_decor(f, "hedge", 13, 12)[0]')).toBe("level");
+    py(g, 'f["level"] = 14');
+    py(g, 'keep(f)');
+    const saved = g.saved() as { farm: { decor: unknown[] } };
+    expect(saved.farm.decor.length).toBe(1);
+    // An old save: no decorations, and plays on.
+    expect(py(g, 'g = dict(f)\ndel g["decor"]\nsave_set("farm", g)\nload_farm()["decor"]')).toEqual([]);
+    py(g, 'global_vars.shop_tab = "town"\nopen_panel("shop")');
+    step(g, 2);
+    const box = py<number[]>(g, "list(global_vars.panel_box)");
+    expect(box[3]).toBeLessThanOrEqual(py<number>(g, "VIEW_H"));
+    expect(py<number>(g, 'len([b for b in instances("Button") if b.act == "build"])')).toBe(13);
   });
 });

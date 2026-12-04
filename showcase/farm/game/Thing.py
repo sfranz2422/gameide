@@ -15,12 +15,16 @@ if self.of is not None:
     b = farm()[self.of[0]][self.of[1]]
     self.gx, self.gy = b["gx"], b["gy"]
 self.depth = -(building_xy(self.kind, self.gx, self.gy)[1] if self.kind in FOOTPRINT else tile_xy(self.gx, self.gy)[1])
-# A factory at work smokes from its chimney (the teacher's ask: you see it's busy).
+# A factory at work smokes from its chimney (the teacher's ask: you see it's busy);
+# industry's smoke is darker and bigger (it's what makes the smog).
 if self.kind in FACTORIES and self.of is not None and global_vars.t % SMOKE_EVERY == (self.gx * 3 + self.gy) % SMOKE_EVERY:
     if working(mill_of(farm(), self.gx, self.gy)):
         x, y = building_xy(self.kind, self.gx, self.gy)
         dx, dy = SMOKE_AT.get(self.kind, (0, -100))
-        effect("smoke", x + dx, y + dy, None, SMOKE_SIZE)
+        if self.kind in INDUSTRY:
+            effect("smoke", x + dx, y + dy, DARK_SMOKE, DARK_SMOKE_SIZE)
+        else:
+            effect("smoke", x + dx, y + dy, None, SMOKE_SIZE)
 
 # === draw
 pic_x, pic_y = building_xy(self.kind, self.gx, self.gy) if self.kind in FOOTPRINT else tile_xy(self.gx, self.gy)
@@ -39,7 +43,7 @@ if self.kind == "station":
         icon("train", pic_x, bubble_y, 34)
 elif self.kind == "dock":
     home = home_of(f, self.gx, self.gy)
-    if home is not None and any(animal_state(home, i) == "ready" for i in range(ANIMALS_EACH)):
+    if home is not None and any(animal_state(home, i) == "ready" for i in range(len(home["animals"]))):
         bubble_y = pic_y - 100 + math.sin(global_vars.t * 0.08) * 4
         diamond(pic_x, bubble_y, "#fff4dc", 0.95, 0.5)
         icon("fish", pic_x, bubble_y, 34)
@@ -48,11 +52,13 @@ elif self.kind in HOMES:
     if home is not None:
         info = HOMES[self.kind]
         ready_ = False
-        for i in range(ANIMALS_EACH):
+        n = len(home["animals"])
+        for i in range(n):
             st = animal_state(home, i)
             ready_ = ready_ or st == "ready"
             wander = math.sin(global_vars.t * 0.02 + i * 2.1) * 10 if st == "hungry" else 0
-            ax = pic_x - 40 + i * 34 + wander
+            # Three across the yard as before; an upgraded home's more squeeze in.
+            ax = pic_x - 40 + i * (34 if n <= 3 else 102 / (n - 1)) + wander
             ay = pic_y + 6 + (i % 2) * 14
             pose = {"hungry": "walk" if (global_vars.t // 20 + i) % 2 else "stand", "eating": "eat", "ready": "ready"}[st]
             draw_sprite_ext(f"animal_{info['animal']}_{pose}", 0, ax, ay, -1 if wander < 0 else 1, 1, 0, "white", 1)
@@ -78,3 +84,8 @@ elif self.kind in FACTORIES or self.kind == "mine":
             icon(mill["queue"][0]["item"], pic_x, bubble_y, 34)
         elif global_vars.t % 40 < 30:
             icon("clock", pic_x, bubble_y, 26, 0.9)
+# An upgraded building: a gold star for each level past the first, along its front.
+if self.of is not None and self.of[0] in ("homes", "mills", "town"):
+    up = lvl(f[self.of[0]][self.of[1]]) - 1
+    for j in range(up):
+        icon("star", pic_x + (j - (up - 1) / 2) * 20, pic_y + 34, 20, 0.95)

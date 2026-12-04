@@ -52,7 +52,9 @@ ICONS = ["wheat", "corn", "carrot", "pumpkin", "seeds", "coin", "star", "level",
          "trophy", "ribbon", "gift", "calendar", "spring", "summer", "autumn", "winter",
          # more factories (2026-11-19): what they make
          "popcorn", "caramel_corn", "smoked_fish", "fish_pie", "pizza", "toffee", "candy_apple", "scarf", "wool_hat",
-         "ice_cream", "berry_ice_cream"]
+         "ice_cream", "berry_ice_cream",
+         # industry (2026-12-04): what's dug, cut and burned, and what it makes
+         "log", "clay", "sand", "coal", "iron_ore", "chair", "bricks", "roof_tiles", "iron_bar", "glass", "lantern", "battery"]
 ANIMALS = {"chicken": (250, 250, 245), "cow": (240, 240, 240), "sheep": (245, 245, 235)}
 POSES = ["stand", "walk", "eat", "ready"]
 BUILT_COLOURS = {"coop": (200, 150, 90), "cowshed": (190, 70, 60), "sheep_pen": (170, 140, 110), "feed_mill": (200, 170, 110),
@@ -63,7 +65,13 @@ BUILT_COLOURS = {"coop": (200, 150, 90), "cowshed": (190, 70, 60), "sheep_pen": 
                  "town_hall": (220, 220, 230), "library": (160, 110, 80),
                  "station": (200, 90, 70), "dock": (170, 130, 90), "mine": (120, 110, 100), "juice_press": (240, 170, 60),
                  "popcorn_stand": (230, 70, 60), "smokehouse": (110, 90, 80), "pizza_oven": (200, 110, 70),
-                 "candy_shop": (240, 140, 190), "tailor": (130, 110, 170), "ice_cream_parlor": (150, 210, 230)}
+                 "candy_shop": (240, 140, 190), "tailor": (130, 110, 170), "ice_cream_parlor": (150, 210, 230),
+                 "lumber_camp": (150, 100, 60), "clay_pit": (190, 120, 80), "coal_mine": (70, 70, 75), "sawmill": (170, 130, 80),
+                 "brickworks": (180, 80, 60), "foundry": (90, 85, 95), "glassworks": (140, 190, 200), "power_plant": (150, 150, 160)}
+# Decorations not drawn yet: (what, colour).
+DECOR_STAND_INS = {"flower_bed": ("bed", (230, 90, 150)), "hedge": ("box", (60, 130, 60)), "shade_tree": ("tree", (70, 150, 60)),
+                   "bench": ("bench", (150, 100, 60)), "lamp_post": ("post", (60, 60, 70)), "wind_turbine": ("turbine", (240, 240, 245)),
+                   "statue": ("statue", (190, 190, 180))}
 TREE_FRUIT = {"apple_tree": (220, 40, 40), "cherry_tree": (150, 20, 50)}
 PEOPLE_COLOURS = {"girl": (230, 90, 140), "boy": (70, 130, 220), "woman": (120, 180, 90), "grandpa": (150, 120, 90)}
 NATURE = ["soil", "soil_wet", "grass_flowers", "path", "fence", "gate", "boulder", "bush", "oak", "pine", "stump", "pond"]
@@ -171,6 +179,59 @@ def stand_in_tree(kind, fruit):
         for _ in range(9):
             x, y = cx + rng.uniform(-30, 30), cy + rng.uniform(-104, -50)
             d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=TREE_FRUIT[kind], outline=(70, 20, 20))
+    return im
+
+
+def stand_in_decor(kind):
+    """A decoration on its grass diamond, for a picture not cut yet."""
+    what, col = DECOR_STAND_INS[kind]
+    top = 150 if what == "turbine" else 90
+    im = Image.new("RGBA", (TW, TH + top), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx, cy = TW / 2, top + TH / 2
+    d.polygon([(cx, top), (TW, cy), (cx, top + TH), (0, cy)], fill=(110, 170, 80), outline=(50, 80, 40))
+    dark = tuple(int(c * 0.7) for c in col)
+    if what == "bed":
+        d.ellipse((cx - 40, cy - 16, cx + 40, cy + 16), fill=(110, 70, 40), outline=(60, 40, 20))
+        rng = random.Random(kind)
+        for _ in range(12):
+            x, y = cx + rng.uniform(-30, 30), cy + rng.uniform(-10, 8)
+            d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=col)
+    elif what == "box":
+        d.rounded_rectangle((cx - 40, cy - 40, cx + 40, cy + 10), radius=14, fill=col, outline=dark)
+    elif what == "tree":
+        d.rectangle((cx - 6, cy - 50, cx + 6, cy + 4), fill=(110, 70, 40))
+        d.ellipse((cx - 46, cy - 120, cx + 46, cy - 34), fill=col, outline=dark)
+    elif what == "bench":
+        d.rectangle((cx - 36, cy - 22, cx + 36, cy - 12), fill=col, outline=dark)
+        d.rectangle((cx - 36, cy - 40, cx + 36, cy - 30), fill=col, outline=dark)
+        for x in (cx - 30, cx + 26):
+            d.rectangle((x, cy - 12, x + 4, cy + 2), fill=dark)
+    elif what == "post":
+        d.rectangle((cx - 4, cy - 80, cx + 4, cy), fill=col)
+        d.ellipse((cx - 12, cy - 96, cx + 12, cy - 72), fill=(255, 230, 140), outline=col)
+    elif what == "turbine":
+        d.polygon([(cx - 5, cy), (cx + 5, cy), (cx + 2, cy - 130), (cx - 2, cy - 130)], fill=col, outline=(120, 120, 130))
+        for a in (90, 210, 330):
+            import math
+            ex, ey = cx + 60 * math.cos(math.radians(a)), cy - 130 - 60 * math.sin(math.radians(a))
+            d.line([(cx, cy - 130), (ex, ey)], fill=col, width=7)
+        d.ellipse((cx - 7, cy - 137, cx + 7, cy - 123), fill=(200, 200, 210))
+    else:
+        d.rectangle((cx - 22, cy - 20, cx + 22, cy + 4), fill=dark)
+        d.ellipse((cx - 14, cy - 80, cx + 14, cy - 52), fill=col)
+        d.rectangle((cx - 12, cy - 56, cx + 12, cy - 20), fill=col)
+    return im
+
+
+def decor_icon(P, kind):
+    pic = half(kind) if (ART / f"{kind}.png").exists() else stand_in_decor(kind)
+    pic = pic.crop(pic.getbbox())
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle((2, 2, 62, 62), radius=12, fill=(250, 240, 215), outline=(90, 60, 40), width=2)
+    k = min(52 / pic.width, 52 / pic.height)
+    pic = pic.resize((max(1, round(pic.width * k)), max(1, round(pic.height * k))), Image.LANCZOS)
+    im.alpha_composite(pic, ((64 - pic.width) // 2, (64 - pic.height) // 2))
     return im
 
 
@@ -363,6 +424,9 @@ def build(out):
             continue
         if (ART / f"{kind}.png").exists():
             im, origin = standing(kind, tiles)
+        elif kind in G["DECORATIONS"]:
+            im = stand_in_decor(kind)
+            origin = (im.width // 2, im.height - TH // 2)
         else:
             im = stand_in_building(kind)
             origin = (im.width // 2, im.height - TH * tiles // 2)
@@ -390,6 +454,9 @@ def build(out):
     for name in ICONS:
         pic = half(f"icon_{name}") if (ART / f"icon_{name}.png").exists() else stand_in_icon(name)
         P.sprite(f"icon_{name}", [pic], (32, 32))
+    # A decoration's icon (the Build window's row) is its own picture on a cream tile.
+    for kind in G["DECORATIONS"]:
+        P.sprite(f"icon_{kind}", [decor_icon(P, kind)], (32, 32))
     title = half("title") if (ART / "title.png").exists() else Image.new("RGBA", (VIEW_W, VIEW_H), (120, 190, 240, 255))
     P.sprite("title", [title], (0, 0))
     P.sprite("ground", [make_ground()], (0, 0))

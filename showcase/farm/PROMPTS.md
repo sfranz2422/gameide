@@ -244,3 +244,36 @@ seasons' snow and leaves are drawn by the game.
 > a smoked fish; a fish pie; a pizza; a block of toffee; a red candy apple on a stick;
 > a knitted scarf; a woolly hat with a bobble; a cone of vanilla ice cream; a cone of
 > pink strawberry ice cream. Flat magenta background.
+
+## Industry, decorations and upgrades (2026-12-04)
+
+Smoke, smog, and more to build: industry's buildings, decorations that clean the air, and
+the things industry makes (the bricks, iron and glass that upgrades take). Until these
+come, the game draws plain stand-ins, and plays the same.
+
+**22. Industry.** MAGENTA. (Attach picture 8, the first factories, for the style.)
+> [the style] In exactly the same isometric style, size and ground as the attached
+> factories: eight small industrial buildings for a farm town, each on its own square
+> patch of grass the size of 2 × 2 ground diamonds, two rows of four, clear space between
+> them. **Every one has a tall chimney or smokestack.** Row 1: a lumber camp, a log cabin
+> with stacked logs and an axe in a stump; a clay pit, a dug pit of orange clay with a
+> little shed and a wheelbarrow; a coal mine, a wooden mine head with a cart of black coal;
+> a sawmill with a big round saw blade and piles of planks. Row 2: a brickworks with a
+> round brick kiln and stacks of red bricks; an iron foundry glowing orange inside, with
+> iron bars; a glassworks with a round furnace and shiny glass bottles; a power plant with
+> two big cooling towers. No smoke drawn (the game puffs it). Flat magenta background.
+
+**23. Decorations.** MAGENTA. (Attach picture 1, the crops, for the size of a tile.)
+> [the style] Isometric. Seven small decorations, each standing on its own small grass
+> diamond the same size as one field in the attached crops picture, clear space between
+> them, a row of four and a row of three. Row 1: a round flower bed full of pink and
+> yellow flowers; a neatly trimmed green hedge; a young leafy shade tree; a wooden park
+> bench. Row 2: an old-fashioned street lamp; a tall white wind turbine with three
+> blades; a stone statue of a farmer on a plinth. Flat magenta background.
+
+**24. What industry makes.** MAGENTA. (Attach picture 4, the icons.)
+> [the style] In the style and size of the attached icons, twelve icons, evenly spaced in
+> three rows of four: a stack of logs; a lump of orange clay; a pile of sand; black lumps
+> of coal; a rusty lump of iron ore; a wooden chair; a stack of red bricks; a stack of
+> red roof tiles; three grey iron bars; a sheet of clear blue glass; a glass lantern with
+> a candle; a big battery with a lightning bolt. Flat magenta background.

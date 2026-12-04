@@ -151,6 +151,11 @@ def clear_wild(f, gx, gy):
     f["kit"][tool] -= 1
     f["cleared"].append([gx, gy])
     f["coins"] += CLEAR_COINS
+    # A tree's logs, as many as the barn has room for.
+    for k, n in CLEAR_GIVES.get(kind, {}).items():
+        n = min(n, barn_free(f))
+        if n > 0:
+            f["barn"][k] = f["barn"].get(k, 0) + n
     tally(f, "cleared")
     return "cleared", add_xp(f, CLEAR_XP)
 

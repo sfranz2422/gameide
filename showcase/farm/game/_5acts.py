@@ -10,7 +10,8 @@
 #   Tap an animal home   collect what's ready and feed the hungry; nothing to do: its window
 #   Tap a factory        collect what's finished; nothing finished: its window, to make more
 #   Tap a house          collect its rent; not ready: its window. The farm stand: its visitors
-#   Build window         Farm, Factories, Houses and Town tabs; Move picks up something built and puts it down
+#   Build window         Farm, Factories, Industry, Houses and Town tabs; Move picks up something built and puts it down
+#   Upgrade              in a factory's, an animal home's or a house's window (a town building: tap it)
 #   Tap a tree or rock   cleared with its tool from the kit; on land not bought yet: the land's window
 #   Tap a fruit tree     its fruit picked; the station: the train's window
 #   The trophy           the Awards window: this week's event, the season, the achievements
@@ -150,7 +151,6 @@ BUILDING_WORDS = {
     "truck": "The farm truck: it takes your orders to town.",
 }
 TOOL_WORDS = {"axe": "an axe", "pickaxe": "a pickaxe", "shovel": "a shovel"}
-COMMUNITY_WORDS = "The {name}: room in town for {room} more people."
 
 
 def tap_tile(t):
@@ -187,6 +187,11 @@ def tap_tile(t):
     i = tree_at(f, *t)
     if i is not None:
         tap_tree(i)
+        return
+    i = decor_at(f, *t)
+    if i is not None:
+        info = DECORATIONS[f["decor"][i]["kind"]]
+        say(f"A {info['name'].lower()}" + (": it cleans the air." if info["clean"] else ". Pretty!"), DIM)
         return
     if kind == "stand":
         if not f["visitors"]:
@@ -282,7 +287,7 @@ def tap_home(home):
         sound_play("plant", volume=0.5)
     if got or fed:
         keep(f)
-        if any(animal_state(home, i) == "ready" for i in range(ANIMALS_EACH)) and barn_free(f) == 0:
+        if any(animal_state(home, i) == "ready" for i in range(len(home["animals"]))) and barn_free(f) == 0:
             say("The barn is full! Sell something, or fill an order.", RED)
         return
     open_panel("home", f["homes"].index(home))
@@ -312,8 +317,8 @@ def tap_town(i):
     f = farm()
     b = f["town"][i]
     if b["kind"] in COMMUNITY:
-        info = COMMUNITY[b["kind"]]
-        say(COMMUNITY_WORDS.format(name=info["name"].lower(), room=info["room"]), DIM)
+        # What it does, and its upgrade (it has no other window).
+        open_panel("upgrade", ("town", i))
         return
     coins, gained = collect_rent(f, i)
     if coins:
@@ -546,6 +551,8 @@ def place_at(t):
         place_town(global_vars.placing, t)
     elif global_vars.placing in TREES:
         place_tree(global_vars.placing, t)
+    elif global_vars.placing in DECORATIONS:
+        place_decor(global_vars.placing, t)
     elif global_vars.placing:
         place_building(global_vars.placing, t)
 
@@ -607,6 +614,29 @@ def place_tree(kind, t):
     else:
         sound_play("nope", volume=0.5)
         say(f"Another {TREES[kind]['name'].lower()} costs {tree_cost(f, kind)} coins.", RED)
+        global_vars.placing = False
+
+
+def place_decor(kind, t):
+    """A decoration where it's tapped; more can follow, as with fruit trees."""
+    f = farm()
+    if t is None:
+        return
+    res, gained = buy_decor(f, kind, *t)
+    if res == "placed":
+        sound_play("plant", volume=0.6)
+        x, y = tile_xy(*t)
+        effect("sparkle", x, y - 20, None, 0.8)
+        level_up(gained)
+        keep(f)
+        if f["coins"] < decor_cost(f, kind):
+            global_vars.placing = False
+    elif res == "taken":
+        sound_play("nope", volume=0.5)
+        say("Something's already there.", RED)
+    else:
+        sound_play("nope", volume=0.5)
+        say(f"Another {DECORATIONS[kind]['name'].lower()} costs {decor_cost(f, kind)} coins.", RED)
         global_vars.placing = False
 
 
@@ -723,6 +753,9 @@ def open_panel(kind, of=None):
             if cols <= 2:
                 make_button(x + cell - 196, y, 92, 36, f"Sell 1 (+{item_info(k)['sell']})", "sell", (k, 1), 12, True)
                 make_button(x + cell - 98, y, 88, 36, "Sell all", "sell", (k, f["barn"][k]), 12, True)
+            elif cols == 6:
+                make_button(x + cell - 86, y, 46, 32, f"+{item_info(k)['sell']}", "sell", (k, 1), 11, True)
+                make_button(x + cell - 38, y, 34, 32, "All", "sell", (k, f["barn"][k]), 11, True)
             else:
                 make_button(x + cell - 106, y, 54, 36, f"+{item_info(k)['sell']}", "sell", (k, 1), 12, True)
                 make_button(x + cell - 48, y, 42, 36, "All", "sell", (k, f["barn"][k]), 12, True)
@@ -743,11 +776,13 @@ def open_panel(kind, of=None):
         rows = shop_rows(f, tab)
         w, cols = shop_layout(len(rows))
         x1, y1 = VIEW_W / 2 - w / 2, HUD_H + 12
-        global_vars.panel_box = (x1, y1, x1 + w, y1 + 64 + max(-(-len(rows) // cols), 3) * SHOP_ROW)
+        # (Industry's has a line under its rows about the smog.)
+        global_vars.panel_box = (x1, y1, x1 + w, y1 + 64 + max(-(-len(rows) // cols), 3) * SHOP_ROW + (28 if tab == "industry" else 0))
+        # Five tabs and Move fit the narrowest window (660).
         for j, (t, words) in enumerate(SHOP_TABS):
-            b = make_button(x1 + 96 + j * 94, y1 + 10, 88, 36, words, "shop_tab", t, 13, True)
+            b = make_button(x1 + 96 + j * 82, y1 + 10, 78, 36, words, "shop_tab", t, 12, True)
             b.picked = t == tab
-        b = make_button(x1 + 476, y1 + 10, 130, 36, "Move things", "move", None, 13, True)
+        b = make_button(x1 + 512, y1 + 10, 104, 36, "Move", "move", None, 13, True)
         b.icon = "move"
         for i, (k, name, cost, why) in enumerate(rows):
             at = shop_slot(i, len(rows), x1, y1)
@@ -760,6 +795,7 @@ def open_panel(kind, of=None):
         b = make_button(x1 + 30, y1 + 190, 260, 46, f"Collect the rent", "collect_rent", of, 16, True)
         b.off = not rent_ready(f, of)
         b.hot = not b.off
+        upgrade_button(f, ("town", of), x1 + 310, y1 + 190, 220, 46)
     elif kind == "visitors":
         n = len(f["visitors"])
         w = 40 + n * 232
@@ -779,11 +815,13 @@ def open_panel(kind, of=None):
         info = home_info(home["kind"])
         words = f"Bait them ({f['barn'].get(info['feed'], 0)} corn)" if home["kind"] == "dock" else f"Feed them ({f['barn'].get(info['feed'], 0)} feed)"
         b = make_button(x1 + 30, y1 + 250, 250, 46, words, "feed", of, 16, True)
-        b.off = not any(animal_state(home, i) == "hungry" for i in range(ANIMALS_EACH)) or not f["barn"].get(info["feed"])
+        b.off = not any(animal_state(home, i) == "hungry" for i in range(len(home["animals"]))) or not f["barn"].get(info["feed"])
         b.hot = not b.off
         b = make_button(x1 + 310, y1 + 250, 260, 46, f"Collect the {GOODS[info['makes']]['name'].lower()}", "collect_home", of, 16, True)
-        b.off = not any(animal_state(home, i) == "ready" for i in range(ANIMALS_EACH))
+        b.off = not any(animal_state(home, i) == "ready" for i in range(len(home["animals"])))
         b.hot = not b.off
+        if home["kind"] in HOMES:
+            upgrade_button(f, ("homes", of), x1 + 330, y1 + 12, 210, 36)
     elif kind == "mill":
         mill = f["mills"][of]
         makes = list(mill_info(mill["kind"])["makes"])
@@ -792,11 +830,25 @@ def open_panel(kind, of=None):
         for i, item in enumerate(makes):
             recipe = mill_info(mill["kind"])["makes"][item]
             b = make_button(x1 + 560, y1 + 176 + i * 70, 130, 44, "Dig" if mill["kind"] == "mine" else "Make", "make", (of, item), 16, True)
-            b.off = len(mill["queue"]) >= FACTORY_QUEUE or any(f["barn"].get(k, 0) < n for k, n in recipe["needs"].items())
+            b.off = len(mill["queue"]) >= queue_size(mill) or any(f["barn"].get(k, 0) < n for k, n in recipe["needs"].items())
             b.hot = not b.off
         b = make_button(x1 + 540, y1 + 64, 150, 44, "Collect", "collect_mill", of, 16, True)
         b.off = mill_done(mill) == 0
         b.hot = not b.off
+        if mill["kind"] in FACTORIES:
+            upgrade_button(f, ("mills", of), x1 + 330, y1 + 12, 210, 36)
+    elif kind == "upgrade":
+        b = f[of[0]][of[1]]
+        x1, y1 = VIEW_W / 2 - 320, VIEW_H / 2 - 170
+        global_vars.panel_box = (x1, y1, x1 + 640, y1 + 340)
+        if lvl(b) < UPGRADE_MOST:
+            why = upgrade_why(f, b)
+            ub = make_button(x1 + 30, y1 + 274, 280, 46, f"Upgrade to level {lvl(b) + 1}", "upgrade", of, 16, True)
+            ub.off = bool(why)
+            ub.hot = not ub.off
+        if b["kind"] not in COMMUNITY:
+            # Back to the building's own window.
+            make_button(x1 + 330, y1 + 274, 150, 46, "Back", "upgrade_back", of, 16, True)
     elif kind == "land":
         p = LAND[of]
         x1, y1 = VIEW_W / 2 - 290, VIEW_H / 2 - 150
@@ -837,6 +889,18 @@ def open_panel(kind, of=None):
         global_vars.focus = next((b for b in instances("Button") if b.in_panel and (b.act, b.arg) == was), None)
 
 
+def upgrade_button(f, ref, x, y, w, h):
+    """A building window's way to its upgrade: its level, and whether one can be afforded."""
+    b = f[ref[0]][ref[1]]
+    if lvl(b) >= UPGRADE_MOST:
+        ub = make_button(x, y, w, h, f"Level {lvl(b)}: the best", "upgrade_open", ref, 13, True)
+    else:
+        ub = make_button(x, y, w, h, f"Level {lvl(b)}: upgrade", "upgrade_open", ref, 13, True)
+        ub.hot = not upgrade_why(f, b)
+    ub.icon = "up"
+    return ub
+
+
 def barn_items(f):
     return [k for k in list(CROPS) + list(GOODS) if f["barn"].get(k)]
 
@@ -852,10 +916,10 @@ def barn_grid(f):
     (two columns of five-plus ran off the bottom once the goods came)."""
     n = len(barn_items(f))
     # Five, on shorter rows, past 32 kinds (2026-11-19: the six new factories' goods ran
-    # four columns off the bottom of the screen).
-    cols = 1 if n <= 4 else (2 if n <= 12 else (3 if n <= 21 else (4 if n <= 32 else 5)))
+    # four columns off the bottom of the screen), and six past 45 (industry's goods, 2026-12-04).
+    cols = 1 if n <= 4 else (2 if n <= 12 else (3 if n <= 21 else (4 if n <= 32 else (5 if n <= 45 else 6))))
     rows = max(1, (n + cols - 1) // cols)
-    w = 560 if cols == 1 else 960
+    w = 560 if cols == 1 else (960 if cols < 6 else 1000)
     return cols, rows, w, BARN_TOP + rows * barn_row(cols) + 16, (w - 40) / cols
 
 
@@ -878,7 +942,7 @@ def award_slot(i, x1, y1):
     return x1 + 330 + (i // 6) * (AWARD_W + 8), y1 + 56 + (i % 6) * AWARD_ROW
 
 
-SHOP_TABS = [("farm", "Farm"), ("factories", "Factories"), ("houses", "Houses"), ("town", "Town")]
+SHOP_TABS = [("farm", "Farm"), ("factories", "Factories"), ("industry", "Industry"), ("houses", "Houses"), ("town", "Town")]
 
 
 def shop_rows(f, tab="farm"):
@@ -896,10 +960,14 @@ def shop_rows(f, tab="farm"):
         for k, info in COMMUNITY.items():
             why = "Built" if any(b["kind"] == k for b in f["town"]) else (f"Level {info['level']}" if f["level"] < info["level"] else "")
             rows.append((k, info["name"], info["cost"], why))
+        # Decorations, as many as you like.
+        for k, info in DECORATIONS.items():
+            rows.append((k, info["name"], decor_cost(f, k), f"Level {info['level']}" if f["level"] < info["level"] else ""))
         return rows
-    rows = [] if tab == "factories" else [("field", "A field", field_cost(f),
+    rows = [] if tab in ("factories", "industry") else [("field", "A field", field_cost(f),
              "" if len(f["fields"]) < most_fields(f) else f"{most_fields(f)} at most now")]
-    kinds = list(FACTORIES) if tab == "factories" else list(HOMES) + list(TREES)
+    kinds = ([k for k in FACTORIES if k not in INDUSTRY] if tab == "factories" else
+             list(INDUSTRY) if tab == "industry" else list(HOMES) + list(TREES))
     for k in sorted(kinds, key=lambda k: building_info(k)["level"]):
         info = building_info(k)
         if k in TREES:
@@ -951,6 +1019,10 @@ def do_act(what, arg):
         close_panel()
         global_vars.placing = arg
         say(f"Tap grass for the {TREES[arg]['name'].lower()}. Done when you're finished.", MINT)
+    elif what == "build" and arg in DECORATIONS:
+        close_panel()
+        global_vars.placing = arg
+        say(f"Tap grass for the {DECORATIONS[arg]['name'].lower()}. Done when you're finished.", MINT)
     elif what == "build":
         close_panel()
         global_vars.placing = arg
@@ -1065,6 +1137,24 @@ def do_act(what, arg):
             level_up(gained)
             keep(f)
         open_panel("awards")
+    elif what == "upgrade_open":
+        open_panel("upgrade", arg)
+    elif what == "upgrade_back":
+        open_panel({"mills": "mill", "homes": "home", "town": "house"}[arg[0]], arg[1])
+    elif what == "upgrade":
+        b = f[arg[0]][arg[1]]
+        res, gained = upgrade(f, arg)
+        if res == "upgraded":
+            sound_play("levelup", volume=0.6)
+            x, y = building_xy(b["kind"], b["gx"], b["gy"])
+            effect("confetti", x, y - 60, None, 1.5)
+            effect("sparkle", x, y - 30, None, 1.5)
+            say(f"Your {building_info(b['kind'])['name'].lower()} is level {lvl(b)}!", GOLD)
+            level_up(gained)
+            keep(f)
+        else:
+            sound_play("nope", volume=0.5)
+        open_panel("upgrade", arg)
     elif what == "stop_placing":
         global_vars.placing = False
         global_vars.moving = None
