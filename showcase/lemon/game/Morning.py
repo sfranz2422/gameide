@@ -81,7 +81,7 @@ if c is not None:
         text(40, y, f"Short: {short}!", RED, 13)
         y += 18
 news = s["news"] or {}
-if news.get("soft") or news.get("melted") or news.get("made_ice"):
+if news.get("soft") or news.get("melted") or news.get("made_ice") or news.get("grown"):
     text(30, y + 4, "Overnight:", DIM, 14)
     y += 24
     if news.get("soft"):
@@ -92,6 +92,9 @@ if news.get("soft") or news.get("melted") or news.get("made_ice"):
         y += 20
 if news.get("made_ice"):
     text(40, y, f"The ice maker made {news['made_ice']} cubes", MINT, 14)
+    y += 20
+if news.get("grown"):
+    text(40, y, f"The lemon tree gave {news['grown']} fresh lemons", MINT, 14)
     y += 20
 text(30, 330, "On the shelf", GOLD, 20)
 soon = sum(n for d, n in s["lemons"] if d <= s["day"] - lemon_days(s) + 1)

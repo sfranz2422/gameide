@@ -168,3 +168,12 @@ side on the same pavement. Attach picture 1 (the stand) as well as the style pic
 > others), a box of cocoa mix, a mug of hot cocoa with marshmallows, a bright sun, an
 > orange autumn leaf. Row 2: a snowflake, a pink spring blossom, a gold trophy cup, a
 > silver trophy cup, a bronze trophy cup. Flat magenta background.
+
+**18. More things for the stand.** MAGENTA. (Attach picture 14, the things for the stand.)
+> In the style and scale of the attached things, evenly spaced in two rows of three: Row 1,
+> things that stand on the ground beside the stand: a tall standing misting fan on a pole
+> with a round white face, a wooden crate brimming with lemons, and a small lemon tree in
+> full leaf with yellow lemons on it (as tall as a ten-year-old). Row 2, small things: a
+> glass tip jar with a few coins and bills in it, a little red retro radio with an aerial,
+> and a small cream loyalty-card board with a row of stamps on it (no words). Flat magenta
+> background.

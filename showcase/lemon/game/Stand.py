@@ -84,7 +84,9 @@ def put(name, frame=0, shake=0):
             return                    # the kiosk: its lemon is its sign
         up += TIER_SIGN[tier]
     draw_sprite(name, frame, self.x + dx + shake, self.y - up)
-for k in ("cooler", "fridge", "icemaker"):
+if has(s, "tree"):
+    put("tree")                      # behind the things on the ground
+for k in ("cooler", "fridge", "icemaker", "fan", "bulk"):
     if has(s, k):
         put(k)
 if has(s, "popcorn"):
@@ -101,7 +103,7 @@ draw_self()
 if has(s, "sign"):
     put("sign")
 put("pitcher", 1 if global_vars.t["pink"] else 0)
-for k in ("register", "cocoa", "juicer", "blender"):
+for k in ("register", "cocoa", "juicer", "blender", "tipjar", "radio", "loyalty"):
     if has(s, k):
         put(k)
 if self.out:

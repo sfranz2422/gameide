@@ -8,6 +8,10 @@ VIEW_W, VIEW_H = 1024, 576
 # weather follows a summer's arc every MONTH days, each with its own heat wave, rainy
 # spell and parade, for as long as the stand stays open.
 MONTH = 30
+# Days whose whole ledger the save keeps (2026-12-04: a student's summer stopped saving on day
+# 461, its save over the 1 MB a game may keep, from every day's ledger kept for ever). Older days
+# live on only in `totals` and `best`, which the trophies and the best day read.
+KEEP_DAYS = 60
 START_MONEY = 2000           # $20.00 to start
 START_REP = 0.3              # reputation, 0 (nobody trusts you) to 1 (the best on the block)
 
@@ -257,6 +261,25 @@ COCOA_WANT = 1.0             # times chill: the chance someone who notices you w
 COCOA_PAY = (0.45, 0.85)     # budget × (first + second × chill)
 COCOA_STEPS = 30             # pouring a mug
 UPGRADES.insert(4, ("cocoa", "Hot cocoa urn", 2000, "Sell hot cocoa: the colder, the more it sells"))
+
+# ---- more upgrades (2026-12-04, the teacher's ask: a long summer had bought everything)
+UPGRADES += [
+    ("tipjar",  "Tip jar",        4500,  "Customers who love it leave a tip"),
+    ("radio",   "Radio",          6000,  "Music: more passers-by notice you"),
+    ("fan",     "Misting fan",    8000,  "Hot days (85°F+) bring a bigger crowd"),
+    ("tree",    "Lemon tree",     9000,  "Grows a dozen fresh lemons every night"),
+    ("loyalty", "Loyalty cards",  10000, "Praise lifts your reputation more, complaints dent it less"),
+    ("bulk",    "Bulk buying",    12000, "Every morning's shopping costs a fifth less"),
+]
+BUY_SLOTS = 16                         # the evening lists this many things to buy, at most
+TIPS = {"perfect": 10, "love": 25}     # cents a happy customer leaves in the tip jar
+NOTICE_RADIO = 0.08                    # the radio: this much likelier to be noticed
+FAN_FROM, FAN_CROWD = 85, 1.2          # °F: a misting fan brings this many times the crowd
+TREE_LEMONS = 12                       # the lemon tree's night's crop
+LOYAL_GOOD, LOYAL_BAD = 1.5, 0.5       # loyalty cards: good words count this much, bad ones this much
+BULK_OFF = 0.2                         # bulk buying: the shopping's this much cheaper
+STAND_SPOTS.update({"tipjar": (10, COUNTER_Y), "tree": (262, 0), "fan": (436, 0), "bulk": (500, 0),
+                    "radio": (-104, 150), "loyalty": (-104, 96)})
 
 # ---- part 2: staff. Your helper (the Helper upgrade) and the second stand's are trained
 # a level at a time, for good: yours serves faster each level; the second stand's pours

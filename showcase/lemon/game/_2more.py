@@ -52,7 +52,8 @@ def sell_cocoa(s, t):
 # ---- noticing the stand (the stand's own upgrades make it easier)
 
 def notice_chance(s):
-    return NOTICE + (NOTICE_SIGN if has(s, "sign") else 0) + NOTICE_REP * s["rep"] + STAND_TIERS[s.get("tier", 0)]["notice"]
+    return (NOTICE + (NOTICE_SIGN if has(s, "sign") else 0) + (NOTICE_RADIO if has(s, "radio") else 0)
+            + NOTICE_REP * s["rep"] + STAND_TIERS[s.get("tier", 0)]["notice"])
 
 
 # ---- staff
@@ -111,28 +112,18 @@ def buy_tier(s):
 # ---- goals and trophies
 
 def goal_value(s, key):
-    """How far along a goal is, from the history and the summer."""
-    h = s["history"]
-    if key == "cups":
-        return sum(t["cups"] + (t["second"]["cups"] if t.get("second") else 0) for t in h)
+    """How far along a goal is, from the summer's totals (every day's, kept as they come)."""
+    tt = s["totals"]
+    if key in ("cups", "contracts", "popcorn", "cocoa", "combos", "days"):
+        return tt[key]
     if key == "best_day":
-        return max([0] + [t["profit"] for t in h])
+        return max(0, s["best"]["profit"]) if s.get("best") else 0
     if key == "money":
         return s["money"]
     if key == "stars":
         return stars(s["rep"])
     if key == "places":
         return len(s["places"])
-    if key == "contracts":
-        return sum(1 for t in h if t.get("contract") and t["contract"]["done"])
-    if key == "popcorn":
-        return sum(t.get("pop_bags", 0) for t in h)
-    if key == "cocoa":
-        return sum(t.get("cocoa_cups", 0) for t in h)
-    if key == "combos":
-        return sum(t.get("combos", 0) for t in h)
-    if key == "days":
-        return len(h)
     return 0
 
 

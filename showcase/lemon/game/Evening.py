@@ -15,11 +15,12 @@ self.buys = []
 # sent only at the summer's end, the board stayed empty until someone played all 30
 # days). The board keeps each player's best, so it ranks the most money made.
 high_score(s["money"] // 100)
-# Two columns: 11 upgrades and 3 places didn't fit in one.
-# The stand itself first (the next one up), then the upgrades and the places, two by two.
+# Two columns: the stand itself first (the next one up), then the upgrades and the places
+# not yet yours, two by two, at most BUY_SLOTS (placed each step, as things are bought:
+# with every upgrade listed, 17 and the places ran into Next morning).
 spend = [("tier", None)] + [("upgrade", u[0]) for u in UPGRADES] + [("unlock", i) for i, p in enumerate(PLACES) if p["unlock"]]
-for n, (act, arg) in enumerate(spend):
-    self.buys.append(make_button(700 + (n % 2) * 152, 116 + (n // 2) * 40, 146, 36, "", act, arg, 12))
+for act, arg in spend:
+    self.buys.append(make_button(700, 116, 146, 36, "", act, arg, 12))
 # Your staff, and the trophies.
 self.staff_b = make_button(430, 10, 120, 40, "Staff", "staff", size=15)
 self.trophy_b = make_button(560, 10, 130, 40, "Trophies", "trophies", size=15)
@@ -45,6 +46,13 @@ for b in self.buys:
         owned = b.arg in s["places"]
     b.words = f"{name}\n" + ("yours" if owned else money(cost))
     b.off = owned or s["money"] < cost
+    b.owned = owned
+n = 0
+for b in self.buys:
+    b.shown = (b.act == "tier" or not b.owned) and n < BUY_SLOTS
+    if b.shown:
+        b.x, b.y = 700 + (n % 2) * 152, 116 + (n // 2) * 40
+        n += 1
 if s.get("offer") is not None:
     took = s.get("contract") is not None and s["contract"] == s["offer"]
     self.offer.words = "Contract taken for tomorrow ✓" if took else f"An offer! {s['offer']['who']}"
@@ -77,6 +85,8 @@ if t.get("popcorn"):
     rows.append((f"Popcorn: {t['pop_bags'] - t.get('combos', 0)} bags at {money(t['pop_price'])}", money(t["pop_income"]), MINT))
 if t.get("combos"):
     rows.append((f"Combos: {t['combos']} at {money(t['combo_price'])}", money(t["combo_income"]), MINT))
+if t.get("tips"):
+    rows.append(("Tips in the jar", money(t["tips"]), MINT))
 if t.get("cocoa_cups"):
     rows.append((f"Cocoa: {t['cocoa_cups']} mugs at {money(t['cocoa_price'])}", money(t["cocoa_income"]), MINT))
 if t.get("prizes"):
@@ -137,7 +147,7 @@ text(384, 296, f"Money each evening, the last {MONTH} days", GOLD, 15)
 cx1, cy1, cx2, cy2 = 388, 322, 662, 470
 draw_set_color("#2a1d10")
 draw_rect(cx1, cy1, cx2, cy2)
-points = ([START_MONEY] + [h["money_end"] for h in s["history"]])[-(MONTH + 1):]
+points = (([START_MONEY] if not s.get("older") else []) + [h["money_end"] for h in s["history"]])[-(MONTH + 1):]
 top = max(max(points), START_MONEY * 2)
 bottom = min(0, min(points))
 draw_set_color(PANEL_EDGE)

@@ -238,7 +238,7 @@ describe.skipIf(!have)("Squeeze", () => {
     const g = await summer();
     py(g, "s = global_vars.s\ns['lemons'] = [[0, 12]]\ns['ice'] = 100.0");
     py(g, "next_day(global_vars.s)");      // day 1
-    expect(py(g, "[lemon_count(global_vars.s), int(global_vars.s['ice']), global_vars.s['news']]")).toEqual([12, 0, { melted: 100, soft: 0, made_ice: 0 }]);
+    expect(py(g, "[lemon_count(global_vars.s), int(global_vars.s['ice']), global_vars.s['news']]")).toEqual([12, 0, { melted: 100, soft: 0, made_ice: 0, grown: 0 }]);
     py(g, "s = global_vars.s\ns['lemons'].append([1, 12])\nuse_lemons(s, 5)");
     expect(py(g, "global_vars.s['lemons']")).toEqual([[0, 7], [1, 12]]);
     py(g, "next_day(global_vars.s)\nnext_day(global_vars.s)");     // day 3: day 0's are soft
@@ -682,13 +682,21 @@ n`);
     py(g, 'global_vars.s["money"] = 10**6\nbuy_upgrade(global_vars.s, "popcorn")\ndo_act("open", None)');
     step(g, 2);
     playDay(g);
-    const boxes = py<number[][]>(g, '[[b.x, b.y, b.x + b.wide, b.y + b.high] for b in instances("Button") if b.act in ("upgrade", "unlock")]');
-    expect(boxes.length).toBe(py<number>(g, "len(UPGRADES) + 3"));
+    const shown = () => py<number[][]>(g, '[[b.x, b.y, b.x + b.wide, b.y + b.high] for b in instances("Button") if b.act in ("tier", "upgrade", "unlock") and b.shown]');
+    step(g);                                                   // the evening lays its list out as it steps
+    let boxes = shown();
+    expect(boxes.length).toBe(py<number>(g, "BUY_SLOTS"));      // more than fit: the first ones not yet yours
     for (const [x1, , x2, y2] of boxes) {
       expect(x1).toBeGreaterThanOrEqual(688);
       expect(x2).toBeLessThanOrEqual(1010);
       expect(y2).toBeLessThanOrEqual(450);
     }
+    // what's bought leaves the list, and the next comes on: with everything bought, only the stand
+    py(g, 'for u in UPGRADES:\n    buy_upgrade(global_vars.s, u[0])\nfor i in range(len(PLACES)):\n    unlock_place(global_vars.s, i)');
+    step(g, 2);
+    boxes = shown();
+    expect(boxes.length).toBe(1);
+    expect(py(g, '[b.act for b in instances("Button") if b.act in ("tier", "upgrade", "unlock") and b.shown]')).toEqual(["tier"]);
     py(g, 'do_act("next", None)');
     step(g, 2);
     py(g, 'press(next(b for b in instances("Button") if b.act == "extras"))');
@@ -964,7 +972,7 @@ t = {"cocoa": True, "cocoa_price": 120, "temp": 40}`);
     expect(py(g, "award_trophies(s)")).toEqual([]);
     expect(py(g, 'trophies_won(s, "money")')).toBe(2);
     // From a day: a week of days open wins "Open for business".
-    py(g, 's["money"] = 3000\ns["history"] = [dict(cups=0, profit=0, pop_bags=0) for _ in range(6)]');
+    py(g, 's["money"] = 3000\ns["totals"]["days"] = 6');
     openAndPlay(g);
     const t = py<{ trophies: [string, number][]; prizes: number; profit: number; income: number; supplies: number; rent: number; money_end: number; money_start: number }>(g, "s['history'][-1]");
     expect(t.trophies).toContainEqual(["Open for business", 0]);
@@ -972,6 +980,81 @@ t = {"cocoa": True, "cocoa_price": 120, "temp": 40}`);
     expect(t.profit).toBe(t.income - t.supplies - t.rent);
     expect(t.money_end).toBe(t.money_start + t.profit + t.prizes);
   });
+
+  it("a long summer's save stays small: the last days' ledgers, and totals for the rest (a student's stopped at day 461)", async () => {
+    const g = await summer();
+    // 500 days of ledgers, as an old save kept them
+    py(g, `s = global_vars.s
+s["money"] = 10**6
+day = lambda d: {"day": d, "cups": 40, "profit": 300 + (900 if d == 123 else 0), "pop_bags": 2, "cocoa_cups": 1, "combos": 1,
+                 "contract": {"done": d % 10 == 0, "pay": 1}, "second": {"cups": 5}, "money_end": 1000 + d, "said": {}}
+s["history"] = [day(d) for d in range(500)]
+del s["totals"], s["best"], s["older"]
+bring_up_to_date(s)`);
+    expect(py(g, "[len(s['history']), s['older'], s['history'][0]['day']]")).toEqual([60, 440, 440]);
+    expect(py(g, "s['totals']")).toEqual({ cups: 500 * 45, contracts: 50, popcorn: 1000, cocoa: 500, combos: 500, days: 500 });
+    expect(py(g, "[s['best']['day'], goal_value(s, 'best_day'), goal_value(s, 'days'), goal_value(s, 'cups')]")).toEqual([123, 1200, 500, 22500]);
+    // and it keeps the size it has from then on
+    py(g, 'global_vars.s = s\nroom_goto("Morning")');
+    step(g, 2);
+    for (let i = 0; i < 3; i++) {
+      openAndPlay(g, 8);
+      py(g, 'do_act("next", None)');
+      step(g, 2);
+    }
+    expect(py(g, "[len(s['history']), s['older'], s['totals']['days']]")).toEqual([60, 443, 503]);
+    expect(py<number>(g, "len(__import__('json').dumps(s))")).toBeLessThan(250_000);
+  }, 120_000);
+
+  it("more upgrades: a tip jar, a radio, a misting fan, a lemon tree, loyalty cards and bulk buying each do what they say", async () => {
+    const g = await summer();
+    py(g, "s = global_vars.s\ns['money'] = 10**6");
+    // tips: only for the happy, and only with the jar; in the day's profit
+    py(g, "t = {'said': {v: 0 for v in VERDICTS}, 'tips': 0}\nm = s['money']\ntip(s, t, 'love')");
+    expect(py(g, "s['money'] - m")).toBe(0);
+    py(g, "buy_upgrade(s, 'tipjar')\nm = s['money']\ntip(s, t, 'love')\ntip(s, t, 'perfect')\ntip(s, t, 'sour')");
+    expect(py(g, "[s['money'] - m, t['tips']]")).toEqual([35, 35]);
+    // the radio: likelier to be noticed
+    const notice = py<number>(g, "notice_chance(s)");
+    py(g, "buy_upgrade(s, 'radio')");
+    expect(py<number>(g, "notice_chance(s)")).toBeCloseTo(notice + 0.08);
+    // the fan: a bigger crowd on a hot day only, at your own stand
+    const hot = py<number>(g, "crowd_size(s, dict(today(s), temp=92))"), mild = py<number>(g, "crowd_size(s, dict(today(s), temp=75))");
+    py(g, "buy_upgrade(s, 'fan')");
+    expect(py<number>(g, "crowd_size(s, dict(today(s), temp=92))")).toBe(Math.round(hot * 1.2) || hot);
+    expect(Math.abs(py<number>(g, "crowd_size(s, dict(today(s), temp=92))") - hot * 1.2)).toBeLessThanOrEqual(1);
+    expect(py<number>(g, "crowd_size(s, dict(today(s), temp=75))")).toBe(mild);
+    // the tree: fresh lemons each night
+    py(g, "s['lemons'] = []\nbuy_upgrade(s, 'tree')\nnext_day(s)");
+    expect(py(g, "[lemon_count(s), s['news']['grown']]")).toEqual([12, 12]);
+    // loyalty: good words count more, bad ones less
+    py(g, "s['rep'] = 0.5\nheard(s, t, 'perfect')\nup = s['rep'] - 0.5\ns['rep'] = 0.5\nheard(s, t, 'sour')\ndown = 0.5 - s['rep']");
+    const plainUp = py<number>(g, "REP_CHANGE['perfect']"), plainDown = -py<number>(g, "REP_CHANGE['sour']");
+    expect(py<number>(g, "up")).toBeCloseTo(plainUp, 6);
+    expect(py<number>(g, "down")).toBeCloseTo(plainDown, 6);
+    py(g, "buy_upgrade(s, 'loyalty')\ns['rep'] = 0.5\nheard(s, t, 'perfect')\nup = s['rep'] - 0.5\ns['rep'] = 0.5\nheard(s, t, 'sour')\ndown = 0.5 - s['rep']");
+    expect(py<number>(g, "up")).toBeCloseTo(plainUp * 1.5, 6);
+    expect(py<number>(g, "down")).toBeCloseTo(plainDown * 0.5, 6);
+    // bulk: the shopping costs a fifth less, and that's what's paid as the stand opens
+    const full = py<number>(g, "shopping_cost(s)");
+    py(g, "buy_upgrade(s, 'bulk')");
+    expect(py(g, "shopping_cost(s)")).toBe(Math.round(full * 0.8));
+    // every one shows at the stand
+    py(g, 'room_goto("Morning")');
+    step(g, 2);
+    py(g, "_draw_log = []\n_real = draw_sprite\ndef draw_sprite(spr, frame, x, y):\n    _draw_log.append(spr)\n    _real(spr, frame, x, y)");
+    py(g, 'do_act("open", None)');
+    step(g, 3);
+    expect(py<string[]>(g, 'sorted(set(x for x in _draw_log if x in ("tipjar", "radio", "fan", "tree", "loyalty", "bulk")))'))
+      .toEqual(["bulk", "fan", "loyalty", "radio", "tipjar", "tree"]);
+    // a real day with the jar: happy customers tip, and the tips are in the day's profit
+    playDay(g, 8);
+    const d = py<{ tips: number; profit: number; income: number; supplies: number; rent: number; said: Record<string, number> }>(g, "s['history'][-1]");
+    const [perfect, love] = [d.said.perfect ?? 0, d.said.love ?? 0];
+    expect(perfect + love).toBeGreaterThan(0);
+    expect(d.tips).toBe(perfect * 10 + love * 25);
+    expect(d.profit).toBe(d.income + d.tips - d.supplies - d.rent);
+  }, 60_000);
 
   it("part 2's screens draw: staff, trophies, Extras with cocoa; the paper says when a season begins", async () => {
     const g = await summer();

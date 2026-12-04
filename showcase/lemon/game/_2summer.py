@@ -86,11 +86,38 @@ def new_summer(seed):
             "lemons": [], "sugar": 0, "ice": 0.0, "cups": 0, "pitcher": 0, "kernels": 0, "bags": 0, "popped": 0,
             "upgrades": [], "places": [0], "history": [], "news": None, "phase": "morning", "contract": None, "offer": None,
             "season_from": 0, "cocoa": 0, "staff": {"helper": 1, "second": 1}, "tier": 0, "trophies": {},
+            "totals": new_totals(), "best": None, "older": 0,
             "plan": {"buy": {"lemons": 2, "sugar": 1, "ice": 1, "cups": 2},
                      "lemons": 4, "sugar": 4, "ice": 3, "price": 100, "place": 0, "pink": False,
                      "frozen": False, "popcorn": True, "pop_price": 100, "ad": 0, "combo_on": False, "combo": COMBO_START,
                      "cocoa_on": True, "cocoa_price": 150,
                      "second": new_second()}}
+
+
+def new_totals():
+    """What the trophies count, added up day by day (the days' ledgers aren't all kept)."""
+    return {"cups": 0, "contracts": 0, "popcorn": 0, "cocoa": 0, "combos": 0, "days": 0}
+
+
+def tally(s, t):
+    """A day's ledger added into the totals, and the best day kept."""
+    tt = s["totals"]
+    tt["cups"] += t.get("cups", 0) + (t["second"]["cups"] if t.get("second") else 0)
+    tt["contracts"] += 1 if t.get("contract") and t["contract"]["done"] else 0
+    tt["popcorn"] += t.get("pop_bags", 0)
+    tt["cocoa"] += t.get("cocoa_cups", 0)
+    tt["combos"] += t.get("combos", 0)
+    tt["days"] += 1
+    if s.get("best") is None or t.get("profit", 0) > s["best"].get("profit", 0):
+        s["best"] = t
+
+
+def prune(s):
+    """Only the last KEEP_DAYS ledgers are kept; `older` counts the rest."""
+    extra = len(s["history"]) - KEEP_DAYS
+    if extra > 0:
+        s["history"] = s["history"][extra:]
+        s["older"] = s.get("older", 0) + extra
 
 
 def new_second():
@@ -125,6 +152,13 @@ def bring_up_to_date(s):
     s.setdefault("staff", {"helper": 1, "second": 1})
     s.setdefault("tier", 0)
     s.setdefault("trophies", {})
+    # 2026-12-04: the save keeps KEEP_DAYS ledgers and totals for the rest. A long summer's
+    # totals are counted from its whole history once, then it's cut down.
+    if "totals" not in s:
+        s["totals"], s["best"], s["older"] = new_totals(), None, 0
+        for t in s["history"]:
+            tally(s, t)
+        prune(s)
     return s
 
 
@@ -187,7 +221,10 @@ def next_day(s):
     s["pitcher"] = 0          # yesterday's lemonade is poured away
     s["popped"] = 0           # ...and yesterday's popcorn has gone stale
     s["day"] += 1
-    s["news"] = {"melted": melted, "soft": soften(s), "made_ice": made}
+    grown = TREE_LEMONS if has(s, "tree") else 0
+    if grown:
+        s["lemons"].append([s["day"], grown])        # picked this morning: fresh today
+    s["news"] = {"melted": melted, "soft": soften(s), "made_ice": made, "grown": grown}
     s["offer"] = None            # an offer not taken is gone
     s["phase"] = "morning"
 
@@ -196,7 +233,8 @@ def shopping_cost(s, buy=None):
     prices = today(s)["prices"]
     buy = s["plan"]["buy"] if buy is None else buy
     pop = sum(buy.get(k, 0) * pop_prices(s)[k] for k in EXTRA_KEYS)
-    return sum(buy.get(k, 0) * prices[k] for k in SUPPLY_KEYS) + pop
+    cost = sum(buy.get(k, 0) * prices[k] for k in SUPPLY_KEYS) + pop
+    return round(cost * (1 - BULK_OFF)) if has(s, "bulk") else cost
 
 
 def pop_prices(s):
@@ -244,7 +282,7 @@ def open_stand(s):
          "combo": combo_on(s), "combo_price": s["plan"]["combo"], "combos": 0, "combo_income": 0,
          "ad": ad[0], "ad_cost": ad[2],
          "cocoa": selling_cocoa(s), "cocoa_price": s["plan"]["cocoa_price"], "cocoa_cups": 0, "cocoa_income": 0,
-         "season": today(s)["season"]}
+         "season": today(s)["season"], "tips": 0}
     s["money"] -= cost + rent + ad[2]
     packs = dict((x[0], x[2]) for x in SUPPLIES + EXTRA_SUPPLIES)
     for k in SUPPLY_KEYS + EXTRA_KEYS:
@@ -562,9 +600,20 @@ def verdict(recipe, who, pink=False, frozen=False):
 
 
 def heard(s, t, said):
-    """A customer said something: count it, and move the reputation."""
+    """A customer said something: count it, and move the reputation (loyalty cards: good
+    words count more, bad ones less)."""
     t["said"][said] += 1
-    s["rep"] = max(0.0, min(1.0, s["rep"] + REP_CHANGE[said]))
+    change = REP_CHANGE[said]
+    if has(s, "loyalty"):
+        change *= LOYAL_GOOD if change > 0 else LOYAL_BAD
+    s["rep"] = max(0.0, min(1.0, s["rep"] + change))
+
+
+def tip(s, t, said):
+    """The tip jar, at your own stand: a happy customer leaves a little."""
+    if has(s, "tipjar") and said in TIPS:
+        s["money"] += TIPS[said]
+        t["tips"] = t.get("tips", 0) + TIPS[said]
 
 
 def crowd_size(s, day=None, at=None):
@@ -576,6 +625,8 @@ def crowd_size(s, day=None, at=None):
     n = place["crowd"] * temp * sky * (CROWD_REP_BASE + CROWD_REP * s["rep"])
     if has(s, "sign"):
         n *= SIGN_CROWD
+    if has(s, "fan") and day["temp"] >= FAN_FROM and at is None:
+        n *= FAN_CROWD               # the misting fan, at your own stand
     if day["parade"] and place["key"] == "downtown":
         n *= PARADE_CROWD
     n *= trouble_crowd(day, PLACES.index(place))
@@ -597,7 +648,7 @@ def end_day(s, t):
     t["inspector"] = inspect(s, t)
     t["money_end"] = s["money"]
     t["profit"] = (t["income"] + t.get("pop_income", 0) + t.get("combo_income", 0) + t.get("cocoa_income", 0)
-                   - t["supplies"] - t["rent"] - t.get("ad_cost", 0))
+                   + t.get("tips", 0) - t["supplies"] - t["rent"] - t.get("ad_cost", 0))
     c = t.get("contract")
     if c and c["done"]:
         t["profit"] += c["pay"]
@@ -610,6 +661,8 @@ def end_day(s, t):
                  "kernels": s["kernels"], "bags": s["bags"]}
     t["left"].update(cocoa=s["cocoa"])
     s["history"].append(t)
+    tally(s, t)
+    prune(s)
     # Trophies reached with today counted: won, their prizes paid. A prize is in the ledger
     # (money tonight) but not the day's profit, which is what selling made.
     t["trophies"] = award_trophies(s)
@@ -644,7 +697,7 @@ def stars(rep):
 
 
 def best_day(s):
-    return max(s["history"], key=lambda t: t["profit"]) if s["history"] else None
+    return s.get("best")
 
 
 def keep(s):

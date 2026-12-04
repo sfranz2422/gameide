@@ -5,6 +5,7 @@
 def say(cust, said):
     """A customer says what they think: a thought bubble over them, counted in the day's ledger."""
     heard(global_vars.s, global_vars.t, said)
+    tip(global_vars.s, global_vars.t, said)
     b = instance_create(cust.x, cust.y - 150, "Bubble")
     b.said = said
     if said in ("perfect", "love"):

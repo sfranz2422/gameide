@@ -214,6 +214,15 @@ def main():
             else:
                 save(centred(part, (0, 0, part.width, part.height), size2(_build.ICON), fit([(0, 0, part.width, part.height)], size2(_build.ICON))), name)
 
+    if (RAW / "18.jpeg").exists():
+        # 18 (2026-12-04): the six late upgrades, each as tall as the build asks, at twice.
+        im, boxes = sheet(18, [3, 3])
+        for name, b in zip(["fan", "bulk", "tree", "tipjar", "radio", "loyalty"], boxes):
+            part = im.crop(b)
+            part = part.crop(part.getbbox())
+            k = _build.THINGS[name][1] * 2 / part.height
+            save(part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))), Image.LANCZOS), f"thing_{name}")
+
 
 if __name__ == "__main__":
     main()

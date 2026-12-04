@@ -55,7 +55,8 @@ ICON_NAMES = ["lemon", "sugar", "ice", "cups", "pitcher", "pitcher_pink", "coin"
 # What you buy, shown at the stand (the kids' ask, 2026-11-19): each its own picture, its
 # foot at the bottom middle, placed by STAND_SPOTS in the rules. Sizes in the game.
 THINGS = {"cocoa": (40, 54), "sign": (230, 56), "register": (44, 38), "juicer": (36, 34), "blender": (30, 52), "pitcher": (40, 44),
-          "cooler": (66, 42), "fridge": (54, 76), "icemaker": (52, 66), "popcorn": (76, 118)}
+          "cooler": (66, 42), "fridge": (54, 76), "icemaker": (52, 66), "popcorn": (76, 118),
+          "tipjar": (20, 26), "radio": (44, 30), "fan": (56, 96), "tree": (150, 220), "loyalty": (40, 48), "bulk": (54, 46)}
 PERSON_FRAMES = ["walk1", "walk2", "stand", "drink", "happy"]
 
 
@@ -197,6 +198,31 @@ def stand_in_thing(name, pink=False):
     elif name == "cocoa":
         d.rectangle(box(4, 8, w - 4, h - 4), fill=(170, 60, 50), outline=ink, width=2 * S)
         d.rectangle(box(w / 2 - 4, h - 18, w / 2 + 4, h - 8), fill=(200, 200, 210))
+    elif name == "tipjar":
+        d.rectangle(box(2, 6, w - 2, h - 1), fill=(200, 230, 240), outline=ink, width=2 * S)
+        d.rectangle(box(4, 14, w - 4, h - 3), fill=(120, 190, 90))
+    elif name == "radio":
+        d.rectangle(box(2, 8, w - 2, h - 1), fill=(220, 70, 60), outline=ink, width=2 * S)
+        d.ellipse(box(6, 12, 22, h - 4), fill=(60, 60, 70))
+        d.line([(30 * S, 8 * S), (40 * S, 0)], fill=ink, width=2 * S)
+    elif name == "fan":
+        d.rectangle(box(w / 2 - 3, 44, w / 2 + 3, h - 6), fill=(120, 120, 130))
+        d.ellipse(box(w / 2 - 18, h - 10, w / 2 + 18, h), fill=(90, 90, 100))
+        d.ellipse(box(2, 2, w - 2, 54), fill=(200, 236, 255), outline=ink, width=2 * S)
+        d.ellipse(box(w / 2 - 6, 22, w / 2 + 6, 34), fill=ink)
+    elif name == "tree":
+        d.rectangle(box(w / 2 - 9, 120, w / 2 + 9, h), fill=(120, 80, 40), outline=ink, width=S)
+        d.ellipse(box(4, 4, w - 4, 150), fill=(70, 150, 60), outline=ink, width=2 * S)
+        for x, y in ((40, 50), (90, 40), (60, 95), (110, 90), (30, 110)):
+            d.ellipse(box(x - 7, y - 6, x + 7, y + 6), fill=(255, 220, 60), outline=ink, width=S)
+    elif name == "loyalty":
+        d.rectangle(box(2, 2, w - 2, h - 2), fill=(250, 240, 210), outline=ink, width=2 * S)
+        for i in range(3):
+            d.ellipse(box(7 + i * 11, 18, 15 + i * 11, 26), fill=(230, 80, 90) if i < 2 else (230, 220, 200), outline=ink)
+    elif name == "bulk":
+        d.rectangle(box(2, 10, w - 2, h - 1), fill=(170, 120, 60), outline=ink, width=2 * S)
+        for x in (12, 26, 40):
+            d.ellipse(box(x - 7, 2, x + 7, 16), fill=(255, 220, 60), outline=ink, width=S)
     elif name == "popcorn":
         d.rectangle(box(8, h - 50, w - 8, h - 6), fill=(220, 40, 40), outline=ink, width=2 * S)
         d.rectangle(box(10, 14, w - 10, h - 50), fill=(255, 248, 200), outline=ink, width=2 * S)
