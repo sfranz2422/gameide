@@ -255,6 +255,9 @@ class CheckSettings(Base):
     lock_seconds = Column(Integer, nullable=False)
     #: The question set their students get (CheckBank.set_key).
     active_set = Column(String(16), nullable=False, default="")
+    #: 1: no questions for their students, or for anyone playing their games (the teacher's
+    #: ask, 2026-12-04: a switch to turn the check off).
+    questions_off = Column(Integer, nullable=False, default=0)
 
 
 class CheckState(Base):
@@ -684,9 +687,12 @@ def create_all(engine):
             conn.execute(text("ALTER TABLE gameide_check_banks ADD COLUMN set_key VARCHAR(16) NOT NULL DEFAULT ''"))
         if "removed" not in have:
             conn.execute(text("ALTER TABLE gameide_check_banks ADD COLUMN removed INTEGER NOT NULL DEFAULT 0"))
-    if "active_set" not in {c["name"] for c in inspect(engine).get_columns("gameide_check_settings")}:
-        with engine.begin() as conn:
+    have = {c["name"] for c in inspect(engine).get_columns("gameide_check_settings")}
+    with engine.begin() as conn:
+        if "active_set" not in have:
             conn.execute(text("ALTER TABLE gameide_check_settings ADD COLUMN active_set VARCHAR(16) NOT NULL DEFAULT ''"))
+        if "questions_off" not in have:
+            conn.execute(text("ALTER TABLE gameide_check_settings ADD COLUMN questions_off INTEGER NOT NULL DEFAULT 0"))
     if "to_number" not in {c["name"] for c in inspect(engine).get_columns("gameide_net_messages")}:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE gameide_net_messages ADD COLUMN to_number INTEGER"))

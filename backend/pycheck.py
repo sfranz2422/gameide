@@ -224,11 +224,25 @@ class GuestState:
 
 
 def settings_for(db, teacher_id):
-    """A teacher's timing and penalty, or the defaults: every and lock in seconds."""
+    """A teacher's timing and penalty, or the defaults: every and lock in seconds, and
+    whether they've turned questions off."""
     row = db.query(CheckSettings).get(teacher_id) if teacher_id else None
     if row is None:
-        return {"every": EVERY, "strikes": STRIKES_OUT, "lock": LOCK_SECONDS}
-    return {"every": row.every_seconds, "strikes": row.strikes_out, "lock": row.lock_seconds}
+        return {"every": EVERY, "strikes": STRIKES_OUT, "lock": LOCK_SECONDS, "off": False}
+    return {"every": row.every_seconds, "strikes": row.strikes_out, "lock": row.lock_seconds, "off": bool(row.questions_off)}
+
+
+def questions_off(db, user, pub):
+    """No questions here (the teacher's switch, 2026-12-04): the game's publisher has turned
+    them off (for everyone playing their games), or, for a student, any teacher of theirs
+    has (for their students, whatever they play); a teacher by their own switch."""
+    if pub is not None and settings_for(db, pub.owner_id)["off"]:
+        return True
+    if user is None:
+        return False
+    if practising(user):
+        return settings_for(db, user.id)["off"]
+    return any(settings_for(db, t)["off"] for t in {c.teacher_id for c in classes_of(db, user)})
 
 
 def _settings_of(db, bank):
@@ -255,7 +269,7 @@ def lock_left(st):
 
 def play_refusal(db, pub, user):
     """Why this person can't start this showcase game now, or None: (message, status)."""
-    if not pub.showcase or practising(user):
+    if not pub.showcase or practising(user) or questions_off(db, user, pub):
         return None
     left = lock_left(GuestState() if user is None else db.query(CheckState).get(user.id))
     if left:
@@ -314,6 +328,10 @@ def start(slug):
     db = publishing._db()
     try:
         user, pub = _game(db, slug)
+        if questions_off(db, user, pub):
+            # turned off: the page asks nothing and counts nothing, and no one is kept out
+            return jsonify({"off": True, "every": 0, "dueIn": 0, "locked": 0, "practice": practising(user),
+                            "strikes": 0, "fairWait": FAIR_WAIT, "guest": user is None})
         st = _state(db, user)
         cfg = _settings_of(db, bank_for(db, user, pub))
         if st.play_left is None:
@@ -363,6 +381,8 @@ def next_question(slug):
     db = publishing._db()
     try:
         user, pub = _game(db, slug)
+        if questions_off(db, user, pub):
+            return err("Python questions are turned off.", 409)
         st = _state(db, user)
         if lock_left(st) and not practising(user):
             return err("You're out for now.", 423)
@@ -449,7 +469,7 @@ def _bank_summary(bank):
 
 def _settings_reply(db, user):
     cfg = settings_for(db, user.id)
-    return {"everyMinutes": cfg["every"] / 60, "strikesOut": cfg["strikes"], "lockMinutes": cfg["lock"] / 60}
+    return {"everyMinutes": cfg["every"] / 60, "strikesOut": cfg["strikes"], "lockMinutes": cfg["lock"] / 60, "questionsOff": cfg["off"]}
 
 
 @bp.post("/api/check/settings")
@@ -467,6 +487,10 @@ def post_settings():
             v = body[name]
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= high:
                 return err(f"{words} must be a number from {low} to {high}.", 400)
+        if "questionsOff" in body:
+            if not isinstance(body["questionsOff"], bool):
+                return err("Questions off is yes or no.", 400)
+            cfg["off"] = body["questionsOff"]
         if "everyMinutes" in body:
             cfg["every"] = round(body["everyMinutes"] * 60)
         if "strikesOut" in body:
@@ -478,6 +502,7 @@ def post_settings():
             row = CheckSettings(teacher_id=user.id)
             db.add(row)
         row.every_seconds, row.strikes_out, row.lock_seconds = cfg["every"], cfg["strikes"], cfg["lock"]
+        row.questions_off = 1 if cfg["off"] else 0
         db.commit()
         return jsonify(settings=_settings_reply(db, user))
     finally:

@@ -20,7 +20,7 @@ interface Bank {
   source: string;
   questions: { kind: string; prompt: string; answer: string; explain: string }[];
 }
-interface Settings { everyMinutes: number; strikesOut: number; lockMinutes: number }
+interface Settings { everyMinutes: number; strikesOut: number; lockMinutes: number; questionsOff: boolean }
 interface Student { name: string; answered: number; right: number; last: string }
 interface SetInfo { set: string; name: string; count: number; uploaded: string }
 interface Reply { sets: SetInfo[]; active: string | null; bank: Bank | null; settings: Settings }
@@ -200,12 +200,18 @@ export function BankPage() {
       const r = await api<{ settings: Settings }>("/api/check/settings", { json: form });
       setSettings(r.settings);
       setForm({});
-      setSettingsNote({ ok: true, text: "Saved. Students follow from their next question." });
+      setSettingsNote({
+        ok: true,
+        text: r.settings.questionsOff
+          ? "Saved. Questions are off: no questions for your students, or in games you published."
+          : "Saved. Students follow from their next question.",
+      });
     } catch (e) {
       setSettingsNote({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
   };
-  const field = (key: keyof Settings, label: string, min: number, max: number) => (
+  const off = form.questionsOff ?? settings?.questionsOff ?? false;
+  const field = (key: Exclude<keyof Settings, "questionsOff">, label: string, min: number, max: number) => (
     <label className="bank-setting">
       {label}
       <input
@@ -231,6 +237,15 @@ export function BankPage() {
 
       <section>
         <h2>Timing and penalty</h2>
+        <label className="bank-setting bank-off">
+          <input
+            type="checkbox"
+            checked={off}
+            onChange={(e) => setForm({ ...form, questionsOff: e.target.checked })}
+            data-testid="setting-questionsOff"
+          />
+          Turn questions off (for your students, and for anyone playing games you published). Games play on with no questions until you turn them back on.
+        </label>
         <div className="bank-settings">
           {field("everyMinutes", "Minutes of play between questions", 1, 60)}
           {field("strikesOut", "Wrong answers in a row before they're out", 1, 10)}

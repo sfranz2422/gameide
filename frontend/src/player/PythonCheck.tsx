@@ -20,7 +20,7 @@ const TICK_EVERY = 5;
 /** The longest a question waits for the game to say it's a fair moment, if the server doesn't say (it does: pycheck.FAIR_WAIT). */
 export const QUESTION_WAIT_MS = 120_000;
 
-interface Start { every: number; dueIn: number; locked: number; practice: boolean; strikes: number; fairWait?: number }
+interface Start { every: number; dueIn: number; locked: number; practice: boolean; strikes: number; fairWait?: number; off?: boolean }
 interface Answered extends Reply { rightAnswer?: string; explain?: string; strikes?: number; strikesOut?: number; locked?: number }
 
 type View =
@@ -94,6 +94,7 @@ export default function PythonCheck({ slug, host }: { slug: string; host: GameHo
 
   useEffect(() => {
     void api<Start>(`${base}/start`, { json: {} }).then((s) => {
+      if (s.off) return; // the teacher turned questions off: nothing is counted or asked
       every.current = s.every;
       if (s.fairWait) fairWait.current = s.fairWait * 1000;
       setPractice(s.practice);

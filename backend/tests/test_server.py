@@ -1767,14 +1767,14 @@ check("…and is gone", ct.get(f"/api/check/bank?set={P2KEY}").get_json()["bank"
 # Timing and penalty: each teacher's own, and their students follow them.
 check("a student can't change the timing", cs.post("/api/check/settings", json={"everyMinutes": 60}).status_code == 403)
 defaults = ct.get("/api/check/bank").get_json()["settings"]
-check("the defaults are five minutes, three wrong, two minutes out", defaults == {"everyMinutes": 5, "strikesOut": 3, "lockMinutes": 2}, str(defaults))
+check("the defaults are five minutes, three wrong, two minutes out, questions on", defaults == {"everyMinutes": 5, "strikesOut": 3, "lockMinutes": 2, "questionsOff": False}, str(defaults))
 for bad, why in (({"everyMinutes": 0}, "Minutes of play between"), ({"everyMinutes": 61}, "Minutes of play between"), ({"strikesOut": 0}, "Wrong answers"), ({"strikesOut": 11}, "Wrong answers"),
                  ({"lockMinutes": 0}, "Minutes out"), ({"lockMinutes": "soon"}, "Minutes out"), ({"strikesOut": True}, "Wrong answers")):
     r = ct.post("/api/check/settings", json=bad)
     check(f"refused, in words: {bad}", r.status_code == 400 and why in r.get_json()["error"], r.data[:100])
 check("nothing refused was changed", ct.get("/api/check/bank").get_json()["settings"] == defaults)
 r = ct.post("/api/check/settings", json={"strikesOut": 2})
-check("changing one leaves the others", r.get_json()["settings"] == {"everyMinutes": 5, "strikesOut": 2, "lockMinutes": 2}, str(r.get_json()))
+check("changing one leaves the others", r.get_json()["settings"] == {"everyMinutes": 5, "strikesOut": 2, "lockMinutes": 2, "questionsOff": False}, str(r.get_json()))
 ct.post("/api/check/settings", json={"everyMinutes": 10, "lockMinutes": 7})
 set_state(pending="", strikes=0, locked_until=None, play_left=None)
 check("students' next question is that far off", 595 <= cs.post(f"{base}/start", json={}).get_json()["dueIn"] <= 600)
@@ -1810,6 +1810,30 @@ db.commit()
 check("a student gets their own teacher's bank, not the newest", pycheck.bank_for(db, stud).name == "Week 3")
 db.close()
 
+# The switch (the teacher's ask, 2026-12-04): questions off for their students, and for
+# anyone playing the games they published.
+r = ct.post("/api/check/settings", json={"questionsOff": "yes"})
+check("questions off is yes or no, in words", r.status_code == 400 and "yes or no" in r.get_json()["error"], r.data[:100])
+check("a student can't turn questions off", cs.post("/api/check/settings", json={"questionsOff": True}).status_code == 403)
+r = ct.post("/api/check/settings", json={"questionsOff": True})
+check("a teacher turns questions off, the rest left as it was", r.get_json()["settings"] == {**defaults, "questionsOff": True}, str(r.get_json()))
+set_state(pending="", strikes=0, locked_until=pycheck.now() + _td(minutes=5), play_left=0)
+_off = cs.post(f"{base}/start", json={}).get_json()
+check("off: their student's game says so, and nothing is due or kept out", _off.get("off") is True and _off["locked"] == 0, _off)
+check("…no question is handed out, even one that was due", cs.post(f"{base}/next", json={}).status_code == 409)
+check("…and a student who was out may play", cs.get(f"/api/play/{show}").status_code == 200)
+check("off: a guest playing the teacher's game gets none", client().post(f"{base}/start", json={}).get_json().get("off") is True)
+check("off: anyone else playing the teacher's game gets none", alice.post(f"{base}/start", json={}).get_json().get("off") is True)
+db = server.SessionLocal()
+stud = db.query(server.accounts.User).filter_by(email=CHECK_STUDENT).first()
+check("off: their student gets none in anyone's game", pycheck.questions_off(db, stud, None) is True)
+check("…another teacher's settings don't turn it off", pycheck.settings_for(db, db.query(server.accounts.User).filter_by(email="admin@example.com").first().id)["off"] is False)
+db.close()
+ct.post("/api/check/settings", json={"questionsOff": False})
+set_state(pending="", strikes=0, locked_until=None, play_left=None)
+_on = cs.post(f"{base}/start", json={}).get_json()
+check("back on: questions come again, as the teacher timed them", "off" not in _on and _on["dueIn"] > 0, _on)
+
 check("a game that isn't there has no check", cs.post("/api/play/nosuch/check/start", json={}).status_code == 404)
 ordinary = alice.post("/api/projects/pub1/publish", json={"title": "Coin Run", "visibility": "unlisted"}).get_json()["published"]["id"]
 check("…and refuses to ask", alice.post(f"/api/play/{ordinary}/check/start", json={}).status_code == 400)
@@ -1842,6 +1866,12 @@ with old4.begin() as conn:
     conn.execute(_text("CREATE TABLE gameide_net_rooms (id INTEGER PRIMARY KEY, published_id INTEGER, class_id INTEGER, code VARCHAR(8), created_by INTEGER, active_at FLOAT)"))
 server.gamestore.create_all(old4)
 check("an old database gains rooms waiting for a match", "matching" in {c["name"] for c in _inspect(old4).get_columns("gameide_net_rooms")})
+old_db5 = Path(tempfile.mkdtemp()) / "old5.db"
+old5 = create_engine(f"sqlite:///{old_db5}")
+with old5.begin() as conn:
+    conn.execute(_text("CREATE TABLE gameide_check_settings (teacher_id INTEGER PRIMARY KEY, every_seconds INTEGER, strikes_out INTEGER, lock_seconds INTEGER, active_set VARCHAR(16))"))
+server.gamestore.create_all(old5)
+check("an old database gains the questions-off switch", "questions_off" in {c["name"] for c in _inspect(old5).get_columns("gameide_check_settings")})
 
 # Guests (not signed in) get the questions too, kept in their session.
 _g1 = client()
