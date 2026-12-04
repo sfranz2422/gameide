@@ -155,7 +155,7 @@ def draw_ask(d, c):
     p = prompt_now(c)
     card(RX1, CARD_Y1, RX2, CARD_Y2)
     text(RX1 + 28, CARD_Y1 + 16, f"PROMPT {c['at'] + 1} OF {PROMPTS_A_DAY}", SOFT, 16, "left", None, HEAD)
-    head(RX1 + 28, CARD_Y1 + 42, p["words"], INK, 34, "left", RX2 - RX1 - 56)
+    prompt_words(RX1 + 28, CARD_Y1 + 42, p["words"], RX2 - RX1 - 56)
     # the clock: a bar that empties, red at the end
     share = max(0, d.left) / (SECONDS * STEPS)
     rounded(RX1 + 28, CARD_Y2 - 30, RX2 - 28, CARD_Y2 - 16, 7, "#e3e6ee")

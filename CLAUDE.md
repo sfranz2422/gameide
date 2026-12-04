@@ -1258,8 +1258,9 @@ the maps, the string, wind, rising lava and the metronome's arm, which the game 
 
 `showcase/thinair/`: a daily word game of rare answers (the teacher's ask, 2026-12-03: "a game
 like krillion", so an ORIGINAL one: Pip the goat climbs a mountain, through the clouds and out to
-space, instead of diving). Phases, each stopped for review: 1 the daily climb (built 2026-12-03),
-2 party rooms (take turns against a clock, lives, through the engine's rooms). Seven prompts a day,
+space, instead of diving). The daily climb (built 2026-12-03). **Single player** (the teacher's choice,
+2026-12-04): party rooms were built and taken out again, so keep `net_` out of it (any use brings
+the room lobby). Seven prompts a day,
 the same for everyone (`day_prompts`: a cycle through every prompt, shuffled by the cycle's own
 seed, dealt into days with no list twice and at most `LETTERS_A_DAY` "starts with"), 25 seconds
 each; any right answer counts and a wrong one costs nothing. **Rarity is built in** (the teacher's

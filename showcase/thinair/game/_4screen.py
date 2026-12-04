@@ -58,6 +58,12 @@ def card(x1, y1, x2, y2, colour=CARD, alpha=0.96):
     rounded(x1, y1, x2, y2, 18, colour, alpha)
 
 
+def prompt_words(x, y, words, width):
+    """A prompt in big type; a little smaller when it needs two lines, so it clears the clock."""
+    draw_set_font(HEAD, 34)
+    head(x, y, words, INK, 34 if string_width(words) <= width else 29, "left", width)
+
+
 def tier_badge(x, y, tier, size=22, align="center"):
     """A tier's name on its colour."""
     name = TIER_NAMES[tier]
