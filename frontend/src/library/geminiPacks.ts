@@ -540,6 +540,32 @@ export const GEMINI_PACKS: LibraryPack[] = [
     ]
   },
   {
+    "id": "gemini-thinair",
+    "name": "Thin Air",
+    "author": "Google Gemini",
+    "licence": "Free for your games: please credit Gemini",
+    "credit": "Art made with Google Gemini",
+    "url": "https://gemini.google.com/",
+    "preview": "library/gemini/thinair/preview.png",
+    "about": "A storybook climb in eight scenes, from a flowery meadow up a mountain, through the clouds and the sky to space and the moon, and Pip the goat walking, under balloons and in a rocket.",
+    "sheets": [
+      {
+        "name": "Characters",
+        "file": "library/gemini/thinair/characters.png",
+        "tileWidth": 80,
+        "tileHeight": 100,
+        "use": "sprites"
+      },
+      {
+        "name": "Backgrounds",
+        "file": "library/gemini/thinair/backgrounds.png",
+        "tileWidth": 480,
+        "tileHeight": 270,
+        "use": "sprites"
+      }
+    ]
+  },
+  {
     "id": "gemini-undertow",
     "name": "Undertow",
     "author": "Google Gemini",

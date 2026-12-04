@@ -22,7 +22,7 @@ if "enter" in keys or "space" in keys:
 cx = VIEW_W / 2 + 220
 shadow_text(cx, 150, "Thin Air", "#ffffff", 110, "center")
 c = climb()
-text(cx, 300, "Name things. The rarer the answer, the higher you climb.", "#ffffff", 22, "center", None, HEAD)
+shadow_text(cx, 300, "Name things. The rarer the answer, the higher you climb.", "#ffffff", 22, "center")
 best = save_get(SAVE_BEST, 0)
 run = streak()
 words = []

@@ -1274,6 +1274,10 @@ answer twice or one way of saying it meaning two answers, or a prompt with fewer
 line each. A prompt counts from the moment it shows (`open_prompt` saves that): reload or leave by
 the Title button and it's lost, so nobody can peek and come back. The board is the best day.
 Questions only between prompts. Typing is `keyboard_typed()` plus an on-screen keyboard (Keys are
-Buttons, act "key"). Pictures are stand-ins until the teacher's Gemini art (PROMPTS.md, cut by
-`cut_sheets.py`: eight zones stacked, their seams eased; Pip's four poses). Type: Fredoka (OFL).
+Buttons, act "key"). The teacher's 9 Gemini pictures (PROMPTS.md, 2026-12-04) are cut by `cut_sheets.py`: eight
+zones stacked, the last `SEAM` rows of each eased into its neighbour's (each scene has its own sky
+and ground, so the meeting is a soft band); Pip's poses cut by shape, not by empty columns (the
+balloons reach over the rocket), magenta keyed only where it joins the edge (the scarf and balloon
+are near magenta), and the dark magenta ground shadow cleared under the feet only (cleared
+everywhere, the same test ate Pip's outlines). An art library pack (`thinair`). Type: Fredoka (OFL).
 

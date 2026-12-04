@@ -29,7 +29,7 @@ def head(x, y, words, colour=INK, size=30, align="left", width=None):
 
 def shadow_text(x, y, words, colour="#ffffff", size=30, align="left", font=HEAD):
     """Words over the sky: a soft dark edge so they read on any zone."""
-    draw_set_alpha(0.45)
+    draw_set_alpha(0.6)
     text(x + 2, y + 3, words, DARK, size, align, None, font)
     draw_set_alpha(1)
     text(x, y, words, colour, size, align, None, font)

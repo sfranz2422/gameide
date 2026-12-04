@@ -16,7 +16,7 @@ self.left = SECONDS * STEPS
 self.result = None
 make_keyboard()
 show_keyboard(False)
-make_button((RX1 + RX2) / 2 - 140, 450 if self.state == "ready" else 520, 280, 64,
+make_button((RX1 + RX2) / 2 - 140, 450 if self.state == "ready" else 230, 280, 64,
             "Start climbing" if self.state == "ready" else "Next prompt", "start", None, 26, GRASS)
 b = make_button((RX1 + RX2) / 2 - 140, 520, 280, 64, "Next prompt", "next", None, 26, GRASS)
 b.shown = False
@@ -36,6 +36,6 @@ elif self.state == "show":
 elif self.state == "ready":
     draw_ready(c)
 else:
-    card(RX1, CARD_Y1, RX2, 420)
+    card(RX1, CARD_Y1, RX2, 320)
     head((RX1 + RX2) / 2, CARD_Y1 + 60, f"Prompt {c['at'] + 1} of {PROMPTS_A_DAY}", INK, 40, "center")
     text((RX1 + RX2) / 2, CARD_Y1 + 130, "Ready? The clock starts when you go.", SOFT, 22, "center")

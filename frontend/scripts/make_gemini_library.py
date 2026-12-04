@@ -75,6 +75,8 @@ GAMES = {
               0.5, [r"^(face_[a-z]+)_\d+$"]),
     "rivet": ("rivet", "Clockwork Rivet", "Pixel art for a clockwork platformer: a tin robot in three forms, Baron Rustbolt's machines, crates and powers, tiles for meadow, boiler, ice and tower, and four backdrops.",
               1.0, []),
+    "thinair": ("thinair", "Thin Air", "A storybook climb in eight scenes, from a flowery meadow up a mountain, through the clouds and the sky to space and the moon, and Pip the goat walking, under balloons and in a rocket.",
+                0.5, [r"^(pip)_\d$"]),
     "undertow": ("undertow", "Undertow", "Divers in eight colours (walking, working, frozen, ghosts), sea creatures, a submarine base's floors, walls, doors and machines.",
                  1.0, [r"^(crew_[a-z]+)_"]),
 }
