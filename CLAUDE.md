@@ -787,6 +787,17 @@ version in History before accepting (`save_project`).
   or a picture added mid-save can drop off the upload list. **No test
   covers that race** — it needs a fake IndexedDB the repo doesn't have.
 
+## Showcase games: what a first play downloads
+
+A student's first play downloads every picture and sound in a game, and that is most of
+Render's outgoing bandwidth (2026-12-09: 2.76 GB by mid-cycle, nearly all Thin Air, Gloomwick
+and Clockwork Rivet, then 8, 14 and 20 MB each). A game's build sets `SMALL_PICTURES = True`
+(showcase/build.py `small_picture`): a lossy WebP where it's visually the same (38 dB), else
+lossless WebP, else PNG; alpha is never lossy, since exact-pixel masks are read from it.
+Switching a game makes every picture a new file, so its students download it once more
+(small) after the Update: switch one on deliberately. `download.test.ts` holds each switched
+game to a budget. WAV isn't compressed on the way out: a looping tune is written out once.
+
 ## Showcase games: names the engine already uses
 
 An instance variable named like one of the engine's own properties is the

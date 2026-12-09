@@ -49,6 +49,8 @@ PIXEL_FONT = FONTS / "press-start-2p-latin-400-normal.woff2"
 
 
 class Rivet(_tw.Project):
+    SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
+
     def font(self, name, path):
         self.p["fonts"].append({"id": _tw.new_id(), "name": name, "asset": self.asset(path.read_bytes(), "woff2")})
 
@@ -1276,36 +1278,39 @@ def make_sounds(P):
     P.sound("bossdown", join(lowpass(tone(0.5, 0, 0, "noise", 0.6, seed=12), 0.5, 0.02), tone(0.4, 300, 60, "square", 0.2)))
 
     loop = _tw.music_loop
-    # Original tunes, one per kind of place (MIDI numbers, 0 a rest).
+    # Original tunes, one per kind of place (MIDI numbers, 0 a rest). Each is written out
+    # ONCE (2026-12-09): they were `tune * 2` (or * 4), which a looping tune doesn't need, and
+    # the copies were byte for byte the same sound sent again: 4.6 MB of every first play.
+    # A tune's bass line must divide its melody's length, or one pass won't loop cleanly.
     meadow = [72, 76, 79, 76, 77, 74, 72, 0, 74, 77, 81, 79, 77, 76, 74, 0,
               72, 76, 79, 84, 83, 79, 76, 77, 79, 77, 76, 74, 72, 0, 67, 0]
-    P.sound("music_meadow", loop(meadow * 2, [48, 48, 55, 55, 53, 53, 50, 50, 48, 48, 55, 55, 53, 55, 48, 48], 132), volume=0.5)
+    P.sound("music_meadow", loop(meadow, [48, 48, 55, 55, 53, 53, 50, 50, 48, 48, 55, 55, 53, 55, 48, 48], 132), volume=0.5)
     cave = [64, 0, 67, 0, 69, 70, 69, 0, 64, 0, 62, 0, 64, 0, 0, 0, 64, 0, 67, 0, 72, 71, 69, 0, 67, 0, 64, 0, 62, 0, 0, 0]
-    P.sound("music_cave", loop(cave * 2, [40, 40, 40, 40, 43, 43, 45, 45, 40, 40, 38, 38, 40, 40, 40, 40], 112), volume=0.5)
+    P.sound("music_cave", loop(cave, [40, 40, 40, 40, 43, 43, 45, 45, 40, 40, 38, 38, 40, 40, 40, 40], 112), volume=0.5)
     ice = [79, 0, 76, 0, 72, 0, 76, 79, 84, 0, 79, 0, 76, 0, 0, 0, 77, 0, 74, 0, 71, 0, 74, 77, 79, 0, 76, 0, 72, 0, 0, 0]
-    P.sound("music_ice", loop(ice * 2, [48, 0, 55, 0, 52, 0, 55, 0, 50, 0, 55, 0, 53, 0, 55, 0], 120), volume=0.5)
+    P.sound("music_ice", loop(ice, [48, 0, 55, 0, 52, 0, 55, 0, 50, 0, 55, 0, 53, 0, 55, 0], 120), volume=0.5)
     coast = [67, 0, 71, 74, 76, 0, 74, 0, 71, 0, 69, 67, 69, 0, 0, 0, 72, 0, 71, 69, 67, 0, 64, 0, 66, 0, 69, 0, 67, 0, 0, 0]
-    P.sound("music_coast", loop(coast * 2, [43, 50, 47, 50, 48, 55, 50, 54], 116), volume=0.5)
+    P.sound("music_coast", loop(coast, [43, 50, 47, 50, 48, 55, 50, 54], 116), volume=0.5)
     trainy = [64, 64, 67, 64, 69, 64, 67, 64, 62, 62, 66, 62, 69, 62, 66, 62, 64, 64, 67, 71, 74, 71, 67, 64, 62, 66, 69, 66, 64, 0, 64, 0]
-    P.sound("music_train", loop(trainy * 2, [40, 47, 40, 47, 38, 45, 38, 45], 150), volume=0.5)
+    P.sound("music_train", loop(trainy, [40, 47, 40, 47, 38, 45, 38, 45], 150), volume=0.5)
     hivey = [65, 66, 65, 0, 68, 69, 68, 0, 70, 68, 65, 63, 65, 0, 0, 0, 72, 70, 68, 0, 70, 68, 65, 0, 63, 65, 68, 63, 65, 0, 0, 0]
-    P.sound("music_hive", loop(hivey * 2, [41, 41, 48, 41, 44, 44, 39, 46], 136), volume=0.5)
+    P.sound("music_hive", loop(hivey, [41, 41, 48, 41, 44, 44, 39, 46], 136), volume=0.5)
     cityy = [84, 79, 76, 79, 84, 79, 76, 79, 83, 79, 74, 79, 83, 79, 74, 79, 81, 76, 72, 76, 81, 76, 72, 76, 79, 0, 83, 0, 84, 0, 0, 0]
-    P.sound("music_city", loop(cityy * 2, [60, 0, 67, 0, 59, 0, 67, 0, 57, 0, 64, 0, 55, 0, 60, 0], 126), volume=0.5)
+    P.sound("music_city", loop(cityy, [60, 0, 67, 0, 59, 0, 67, 0, 57, 0, 64, 0, 55, 0, 60, 0], 126), volume=0.5)
     skyy = [74, 0, 78, 81, 0, 81, 79, 78, 76, 0, 79, 83, 0, 83, 81, 79, 78, 81, 86, 0, 85, 81, 78, 0, 76, 78, 79, 76, 74, 0, 0, 0]
-    P.sound("music_sky", loop(skyy * 2, [50, 57, 54, 57, 52, 59, 55, 59, 47, 54, 50, 54, 45, 52, 50, 57], 138), volume=0.5)
+    P.sound("music_sky", loop(skyy, [50, 57, 54, 57, 52, 59, 55, 59, 47, 54, 50, 54, 45, 52, 50, 57], 138), volume=0.5)
     keepy = [57, 0, 60, 0, 63, 62, 60, 0, 57, 0, 56, 0, 57, 0, 0, 0, 57, 0, 60, 63, 66, 0, 65, 0, 63, 62, 60, 59, 57, 0, 0, 0]
-    P.sound("music_keep", loop(keepy * 2, [33, 0, 40, 0, 33, 0, 39, 0, 33, 0, 40, 0, 32, 0, 39, 0], 118), volume=0.5)
+    P.sound("music_keep", loop(keepy, [33, 0, 40, 0, 33, 0, 39, 0, 33, 0, 40, 0, 32, 0, 39, 0], 118), volume=0.5)
     scrapy = [52, 52, 0, 55, 52, 0, 57, 58, 57, 55, 52, 0, 50, 52, 0, 0, 52, 52, 0, 55, 59, 0, 58, 57, 55, 0, 52, 0, 51, 52, 0, 0]
-    P.sound("music_scrap", loop(scrapy * 2, [28, 40, 28, 40, 31, 43, 33, 34], 144), volume=0.5)
+    P.sound("music_scrap", loop(scrapy, [28, 40, 28, 40, 31, 43, 33, 34], 144), volume=0.5)
     tower = [57, 60, 63, 60, 57, 60, 63, 66, 57, 60, 63, 60, 56, 59, 62, 65]
-    P.sound("music_tower", loop(tower * 4, [33, 33, 33, 33, 32, 32, 32, 32], 140), volume=0.5)
+    P.sound("music_tower", loop(tower, [33, 33, 33, 33, 32, 32, 32, 32], 140), volume=0.5)
     boss = [69, 69, 72, 69, 74, 69, 72, 69, 68, 68, 71, 68, 74, 68, 71, 68]
-    P.sound("music_boss", loop(boss * 4, [33, 45, 33, 45, 32, 44, 32, 44], 170), volume=0.5)
+    P.sound("music_boss", loop(boss, [33, 45, 33, 45, 32, 44, 32, 44], 170), volume=0.5)
     mapt = [67, 0, 72, 0, 76, 74, 72, 0, 69, 0, 72, 0, 74, 0, 0, 0, 67, 0, 71, 0, 74, 72, 71, 0, 72, 0, 0, 0, 0, 0, 0, 0]
-    P.sound("music_map", loop(mapt * 2, [48, 55, 52, 55, 45, 52, 48, 52, 43, 50, 47, 50, 48, 55, 48, 55], 108), volume=0.5)
+    P.sound("music_map", loop(mapt, [48, 55, 52, 55, 45, 52, 48, 52, 43, 50, 47, 50, 48, 55, 48, 55], 108), volume=0.5)
     title = [72, 72, 79, 79, 81, 79, 77, 76, 74, 76, 77, 79, 72, 0, 0, 0]
-    P.sound("music_title", loop(title * 2, [48, 55, 52, 55, 53, 57, 55, 59], 110), volume=0.5)
+    P.sound("music_title", loop(title, [48, 55, 52, 55, 53, 57, 55, 59], 110), volume=0.5)
     clear = [72, 76, 79, 84, 79, 84, 88, 0, 0, 0, 0, 0]
     P.sound("music_clear", loop(clear, [48, 52, 55, 60, 55, 60, 48, 0, 0, 0, 0, 0], 150), volume=0.6)
 

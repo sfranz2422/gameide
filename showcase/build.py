@@ -34,7 +34,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
 TILE = 16
@@ -57,9 +57,56 @@ def png_bytes(im):
     return buf.getvalue()
 
 
+#: How close a lossy WebP must be to the picture to be used (PSNR over the pixels that show).
+#: 38 dB can't be told apart on screen; small pixel-art sprites fall well short (about 26 dB:
+#: their colours smear) and save almost nothing, so they go lossless.
+WEBP_GOOD_DB = 38
+
+
+def small_picture(im):
+    """
+    The smallest file that shows this picture as it is: (bytes, extension). (2026-12-09:
+    Render's bandwidth. A student's first play downloads every picture, and Gemini's
+    paintings saved as PNG made Thin Air 8 MB, Gloomwick 14 and Clockwork Rivet 21.)
+
+    A lossy WebP (quality 90) when it looks the same, else a lossless WebP, else the PNG.
+    The see-through edges are never lossy: exact-pixel masks are read from them as a game
+    starts (spritePrep.ts), so a lossy picture whose alpha came back changed isn't used.
+    Encoding is deterministic, so a rebuild gives the same bytes and the same asset id.
+    """
+    im = im.convert("RGBA")
+    png = png_bytes(im)
+    buf = io.BytesIO()
+    im.save(buf, "WEBP", lossless=True, quality=100, method=6)
+    lossless = buf.getvalue()
+    buf = io.BytesIO()
+    im.save(buf, "WEBP", quality=90, method=6)
+    lossy = buf.getvalue()
+    back = Image.open(io.BytesIO(lossy)).convert("RGBA")
+    if back.getchannel("A").tobytes() == im.getchannel("A").tobytes() and len(lossy) < min(len(png), len(lossless)):
+        shows = im.getchannel("A").point(lambda v: 255 if v else 0)
+        if shows.getbbox():
+            diff = ImageChops.difference(im.convert("RGB"), back.convert("RGB")).convert("L")
+            rms = ImageStat.Stat(diff, shows).rms[0]
+            if rms == 0 or 20 * math.log10(255 / rms) >= WEBP_GOOD_DB:
+                return lossy, "webp"
+    return (lossless, "webp") if len(lossless) < len(png) else (png, "png")
+
+
 # ---------------------------------------------------------------- the project
 
 class Project:
+    #: Pictures as small_picture makes them (WebP mostly) instead of PNG. Off by default: a
+    #: game switched over has new file ids for every picture, so every student who played it
+    #: downloads it once more (smaller) after its next Update. Switch a game on deliberately.
+    SMALL_PICTURES = False
+
+    def picture(self, im):
+        """A picture's asset id, in the format this game keeps its pictures in."""
+        if self.SMALL_PICTURES:
+            return self.asset(*small_picture(im))
+        return self.asset(png_bytes(im), "png")
+
     def __init__(self, name):
         self.assets = {}   # id -> (bytes, extension)
         self.p = {
@@ -93,7 +140,7 @@ class Project:
         assert all(f.size == (w, h) for f in frames), name
         s = {"id": new_id(), "name": name, "width": w, "height": h,
              "originX": origin[0], "originY": origin[1],
-             "frames": [self.asset(png_bytes(f), "png") for f in frames]}
+             "frames": [self.picture(f) for f in frames]}
         if mask:
             s["mask"] = {"kind": "rect", "left": mask[0], "top": mask[1], "right": mask[2], "bottom": mask[3]}
         if fps:
@@ -106,7 +153,7 @@ class Project:
 
     # -- tilesets
     def tileset(self, name, image, solid):
-        t = {"id": new_id(), "name": name, "image": self.asset(png_bytes(image), "png"),
+        t = {"id": new_id(), "name": name, "image": self.picture(image),
              "imageWidth": image.width, "imageHeight": image.height, "tileWidth": TILE, "tileHeight": TILE,
              "offsetX": 0, "offsetY": 0, "spacingX": 0, "spacingY": 0, "solid": sorted(set(solid)), "autotiles": []}
         self.p["tilesets"].append(t)

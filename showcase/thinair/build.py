@@ -45,6 +45,8 @@ S = 2                    # stand-ins are drawn twice as big and shrunk, for smoo
 
 
 class ThinAir(_tw.Project):
+    SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
+
     def font(self, name, path):
         self.p["fonts"].append({"id": _tw.new_id(), "name": name, "asset": self.asset(path.read_bytes(), "woff2")})
 
