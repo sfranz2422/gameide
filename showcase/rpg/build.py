@@ -118,6 +118,8 @@ FACES = {"bram": (70, 140, 80), "miner": (150, 130, 90), "golem": (110, 70, 50),
 
 
 class Hollowmere(_tw.Project):
+    SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
+
     def write(self, path):
         index = {i: f"assets/{i}.{ext}" for i, (_, ext) in self.assets.items()}
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:

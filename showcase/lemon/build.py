@@ -61,6 +61,8 @@ PERSON_FRAMES = ["walk1", "walk2", "stand", "drink", "happy"]
 
 
 class Lemon(_tw.Project):
+    SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
+
     def font(self, name, path):
         self.p["fonts"].append({"id": _tw.new_id(), "name": name, "asset": self.asset(path.read_bytes(), "woff2")})
 

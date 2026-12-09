@@ -41,6 +41,8 @@ S = 4   # stand-ins are drawn 4 times bigger and shrunk, for smooth edges
 
 
 class Alchemy(_tw.Project):
+    SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
+
     def font(self, name, path):
         self.p["fonts"].append({"id": _tw.new_id(), "name": name, "asset": self.asset(path.read_bytes(), "woff2")})
 
