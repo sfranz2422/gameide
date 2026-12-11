@@ -63,6 +63,7 @@ KING = "kingdom"   # …or Highmoor's, rebuilt the same way
 GLOOM = "gloom"    # …or Gloomwick's, rebuilt the same way
 RIVET = "rivet"    # …or Clockwork Rivet's, rebuilt the same way
 THIN = "thinair"   # …or Thin Air's, rebuilt the same way
+ADV = "adventure"  # …or Duskbell's, rebuilt the same way
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
 def _fl(n): return f"../showcase/flags/game/{n}.py"
@@ -75,6 +76,7 @@ def _kg(n): return f"../showcase/kingdom/game/{n}.py"
 def _gw(n): return f"../showcase/gloom/game/{n}.py"
 def _rv(n): return f"../showcase/rivet/game/{n}.py"
 def _ta(n): return f"../showcase/thinair/game/{n}.py"
+def _dk(n): return f"../showcase/adventure/game/{n}.py"
 SMR, SML, SMB = "../showcase/smash/game/_2rules.py", "../showcase/smash/game/_1levels.py", "../showcase/smash/build.py"
 def _sm(n): return f"../showcase/smash/game/{n}.py"
 def _rp(n): return f"../showcase/rpg/game/{n}.py"
@@ -2241,6 +2243,66 @@ CASES = [
  ('thin: a gap keeps the streak', _ta("_5day"), '    while str(d) in days:\n        n += 1\n        d -= 1', '    for k in days:\n        n += 1', "a new day is a new climb", THIN),
  ('thin: a prompt with too few answers built anyway', _ta("_2geo"), 'ask("state", "~k", "Name a US state with a K in its name")', 'ask("state", "~k", "Name a US state with a K in its name")\nask("state", "~q", "Name a US state with a Q in its name")', "is built from today's source", THIN),
  ('thin: pictures back to PNG', "../showcase/thinair/build.py", '    SMALL_PICTURES = True ', '    SMALL_PICTURES = False ', "a first play downloads at most its budget: thinair", THIN),
+ ('duskbell: dice by the clock', _dk("_2hero"), 'random.Random(h["seed"] * 1000003 + h["rolls"] * 7919 + sides)', 'random.Random()', "a reload rolls the same number", ADV),
+ ('duskbell: no hero alone bonus', _dk("_1rules"), 'SOLO_FIRST_HP = 2\n', 'SOLO_FIRST_HP = 1\n', "makes a hero by clicking", ADV),
+ ('duskbell: expertise counts once', _dk("_2hero"), 'b += prof(h) * (2 if skill in c.get("expert", []) else 1)', 'b += prof(h)', "rolls a check: a d20", ADV),
+ ('duskbell: every save trained', _dk("_2hero"), '        if ability in c["saves"]:\n            b += prof(h)', '        if True:\n            b += prof(h)', "rolls a check: a d20", ADV),
+ ('duskbell: advantage takes the lower', _dk("_2hero"), '    total = n + bonus\n    return {"die": n', '    n = min(dice)\n    total = n + bonus\n    return {"die": n', "rolls a check: a d20", ADV),
+ ('duskbell: the page waits for the die', _dk("_5acts"), '            clear_buttons()             # the die covers the page', '            pass             # the die covers the page', "shows a check's die landing", ADV),
+ ('duskbell: questions over the die', _dk("Story"), 'question_ok(roll is None)', 'question_ok(True)', "shows a check's die landing", ADV),
+ ('duskbell: short of gold buys anyway', _dk("_2story"), '    if h["gold"] < c.get("gold", 0):\n        return {"kind": "no"', '    if False:\n        return {"kind": "no"', "offers choices by flag, class", ADV),
+ ('duskbell: once-choices come back', _dk("_2story"), '    if c.get("once") and took_key(h, i) in h["flags"]:\n        return False', '    if False:\n        return False', "offers choices by flag, class", ADV),
+ ('duskbell: a class choice for all', _dk("_2story"), '    if c.get("class") and h["cls"] not in c["class"]:', '    if False:', "offers choices by flag, class", ADV),
+ ('duskbell: once effects every time', _dk("_2story"), '    if key not in h["seen"]:\n        h["seen"].append(key)\n        notes += apply(h, s["once"])', '    h["seen"].append(key)\n    notes += apply(h, s["once"])', "applies a scene's effects", ADV),
+ ('duskbell: the story can kill', _dk("_2story"), '            n = min(n, h["hp"] - 1)', '            pass', "applies a scene's effects", ADV),
+ ('duskbell: a lost scene passes', "../showcase/adventure/check_scenes.py", '        if k not in seen:', '        if False:', "refuses a story that can't go on", ADV),
+ ('duskbell: misspelt flags pass', "../showcase/adventure/check_scenes.py", '            bad.append(f"{where}: the flag {f} is never set anywhere (misspelt?)")', '            pass', "refuses a story that can't go on", ADV),
+ ('duskbell: no new slots on a level', _dk("_2hero"), '        h["slots"] = slot_list(h)       # a new level', '        pass       # a new level', "levels up at 300 and 900 XP", ADV),
+ ('duskbell: arcane recovery every rest', _dk("_2hero"), '    if has(h, "arcane_recovery") and "arcane_recovery" not in h["used"]:', '    if has(h, "arcane_recovery"):', "rests: a short rest", ADV),
+ ('duskbell: a long rest leaves hit dice', _dk("_2hero"), '    h["hit_dice"] = h["level"]\n', '', "rests: a short rest", ADV),
+ ('duskbell: a 1 can hit', _dk("_2battle"), 'hit = crit or (n != 1 and total >= target["ac"])', 'hit = crit or total >= target["ac"]', "attacks: a d20 plus its bonus", ADV),
+ ('duskbell: crits roll no more dice', _dk("_2hero"), '    if double:\n        n *= 2', '    if False:\n        n *= 2', "attacks: a d20 plus its bonus", ADV),
+ ('duskbell: no vulnerability', _dk("_2battle"), '            n, note = n * 2, "vulnerable"', '            n, note = n, "vulnerable"', "damage types: the dead's", ADV),
+ ('duskbell: corners cut', _dk("_2battle"), '            if dx and dy and (cell(b, x + dx, y) == "#" or cell(b, x, y + dy) == "#"):', '            if False:', "walking: six squares a turn", ADV),
+ ('duskbell: rough ground is easy', _dk("_2battle"), 'nc = c + (2 if cell(b, nx, ny) == "~" else 1)', 'nc = c + 1', "walking: six squares a turn", ADV),
+ ('duskbell: no opportunity attacks', _dk("_2battle"), 'if before <= reach_of(f) < after and f["reaction"]', 'if False and f["reaction"]', "an opportunity attack as you leave", ADV),
+ ('duskbell: disengage does nothing', _dk("_2battle"), 'and not u["cond"].get("disengaged") \\', 'and True \\', "an opportunity attack as you leave", ADV),
+ ('duskbell: shooting through walls', _dk("_2battle"), '        if cell(b, cx, cy) == "#":\n            return False\n    return True', '        if False:\n            return False\n    return True', "sight: no shooting through a wall", ADV),
+ ('duskbell: sneak attack without advantage', _dk("_2battle"), 'if h["cls"] == "rogue" and adv > 0 and not b["sneak"]:', 'if h["cls"] == "rogue" and not b["sneak"]:', "Sneak Attack: only with advantage", ADV),
+ ('duskbell: sneak attack every strike', _dk("_2battle"), '        sneak = SNEAK_DICE[h["level"] - 1]\n        b["sneak"] = True', '        sneak = SNEAK_DICE[h["level"] - 1]', "Sneak Attack: only with advantage", ADV),
+ ('duskbell: radiant fortitude', _dk("_2battle"), 'if m.get("fortitude") and kind != "radiant" and not crit:', 'if m.get("fortitude") and not crit:', "Undead Fortitude: a zombie", ADV),
+ ('duskbell: the called stay up', _dk("_2battle"), '                if o.get("caller") == target["id"]:', '                if False:', "the Hollow Sexton calls the dead", ADV),
+ ('duskbell: calm calls anyway', _dk("_2battle"), '    if FIGHTS[b["fight"]].get("calm"):\n        return', '    if False:\n        return', "the Hollow Sexton calls the dead", ADV),
+ ('duskbell: turned dead strike', _dk("_2battle"), '        go_to(b, h, f, far_square(b, f, u, speed))\n        return\n    if reach > 2:', '    if reach > 2:', "Turn Undead: the dead", ADV),
+ ('duskbell: hurting keeps them turned', _dk("_2battle"), '        target["cond"].pop("turned", None)       # hurting', '        pass       # hurting', "Turn Undead: the dead", ADV),
+ ('duskbell: archers stay behind the wall', _dk("_2battle"), '        return near_square(b, f, u, speed, reach) if dist(f, u) > 1 else far_square(b, f, u, speed)', '        return far_square(b, f, u, speed)', "the monsters' turn", ADV),
+ ('duskbell: drawn after Onward', _dk("Battle"), 'b = h["battle"]\nif b is None:\n    # "Onward" ended the fight in this step; the room changes after the step, but this\n    # frame still draws (and reading the fight that was gone was a TypeError)\n    return\ndraw_set_color(NIGHT)', 'b = h["battle"]\ndraw_set_color(NIGHT)', "wins on the screen", ADV),
+ ('duskbell: no ability increase', _dk("_2hero"), '            h["scores"][best] = min(20, h["scores"][best] + ASI_GAIN)', '            pass', "level 4 raises the best ability", ADV),
+ ('duskbell: cantrips never grow', _dk("_2battle"), '    return s.get("dice5", s["dice"]) if h["level"] >= 5 else s["dice"]', '    return s["dice"]', "level 4 raises the best ability", ADV),
+ ('duskbell: extra attack never comes', _dk("_2battle"), '        b["extra"] = 1 if has(h, "extra_attack") else 0', '        b["extra"] = 0', "Extra Attack: a fighter at level 5", ADV),
+ ('duskbell: extra attack for ever', _dk("_2battle"), '    else:\n        b["extra"] -= 1', '    else:\n        pass', "Extra Attack: a fighter at level 5", ADV),
+ ('duskbell: uncanny dodge every hit', _dk("_2battle"), 'if target["side"] == 0 and has(h, "uncanny_dodge") and target["reaction"]:\n            target["reaction"] = False', 'if target["side"] == 0 and has(h, "uncanny_dodge") and target["reaction"]:\n            pass', "Uncanny Dodge halves", ADV),
+ ('duskbell: destroy anything', _dk("_2battle"), 'and MONSTERS[f["kind"]].get("cr", 9) <= DESTROY_CR:', ':', "Uncanny Dodge halves", ADV),
+ ('duskbell: armour ignored', _dk("_2hero"), '        if g["slot"] == "armour":\n            a = g', '        if False:\n            a = g', "gear: the forge's armour", ADV),
+ ('duskbell: two suits at once', _dk("_2hero"), '        if GEAR[k]["slot"] == GEAR[key]["slot"]:\n            g.remove(k)', '        if False:\n            g.remove(k)', "gear: the forge's armour", ADV),
+ ('duskbell: the forge sells twice', _dk("_2story"), 'if c.get("wears") and (c["wears"].lstrip("!") in h.get("gear", [])) == c["wears"].startswith("!"):', 'if False:', "gear: the forge's armour", ADV),
+ ('duskbell: magic steel resisted', _dk("_2battle"), '(m.get("steel") and kind in PHYSICAL and not magic)', '(m.get("steel") and kind in PHYSICAL)', "gear: the forge's armour", ADV),
+ ('duskbell: the cloak guards no saves', _dk("_2hero"), '        b += gear_bonus(h, "saves")', '        pass', "gear: the forge's armour", ADV),
+ ('duskbell: nobody knocked down', _dk("_2battle"), '            target["cond"]["prone"] = True', '            pass', "a wolf's bite knocks you down", ADV),
+ ('duskbell: standing up is free', _dk("_2battle"), '            b["moves"] = max(0, b["moves"] - u["speed"] // 2)', '            pass', "a wolf's bite knocks you down", ADV),
+ ('duskbell: walking out of a web', _dk("_2battle"), '    if u["cond"].get("webbed"):\n        return "You\'re stuck fast', '    if False:\n        return "You\'re stuck fast', "the spider's web holds you", ADV),
+ ('duskbell: webs never break', _dk("_2battle"), '        if r["ok"]:\n            u["cond"].pop("webbed")', '        if False:\n            u["cond"].pop("webbed")', "the spider's web holds you", ADV),
+ ('duskbell: poison never halved', _dk("_2battle"), 'damage(b, h, target, n // 2 if hero_save(b, h, "con", dc) else n, "poison")', 'damage(b, h, target, n if hero_save(b, h, "con", dc) else n, "poison")', "the spider's web holds you", ADV),
+ ('duskbell: fireball spares the wizard', _dk("_2battle"), '            if t["side"] == 0:\n                saved = hero_save(b, h, s["save"], spell_dc(h))', '            if t["side"] == 0:\n                continue', "Fireball bursts where", ADV),
+ ('duskbell: guardians hurt nobody', _dk("_2battle"), '    if b.get("guardians") and dist(f, u) <= SPELLS["spirit_guardians"]["aura"]:', '    if False:', "Fireball bursts where", ADV),
+ ('duskbell: frogs stuck in reeds', _dk("_2battle"), 'nc = c + (2 if cell(b, nx, ny) == "~" and not glides(u) else 1)', 'nc = c + (2 if cell(b, nx, ny) == "~" else 1)', "frogs and wisps glide", ADV),
+ ('duskbell: the last note too soon', "../showcase/adventure/scenes/05_village_two.txt", '* Read the note pinned under them all :: if weir_done, wood_done; go', '* Read the note pinned under them all :: if weir_done; go', "chapter two opens on the notice board", ADV),
+ ('duskbell: questions mid-fight', _dk("Battle"), 'question_ok(not busy and (heros_turn(b) or b["done"] is not None))', 'question_ok(True)', "plays a battle by clicks and keys", ADV),
+ ('duskbell: deeds pay again', _dk("_2hero"), '    if key in done:\n        return 0', '    if False:\n        return 0', "after a fight: a win pays", ADV),
+ ('duskbell: no class bonus', _dk("_2story"), 'p = deed(h, e[1], e[2]) + deed(h, f"{e[1]}:{h[\'cls\']}", CLASS_FINISH)', 'p = deed(h, e[1], e[2])', "renown: each deed pays once", ADV),
+ ('duskbell: the board never told', _dk("_2hero"), '    high_score(renown())', '    pass', "is renown: every deed pays once", ADV),
+ ('duskbell: won fights fought again', "../showcase/adventure/scenes/03_chapel.txt", '* Fight your way to the door :: if !yard_past; fight', '* Fight your way to the door :: fight', "a fight once won stays won", ADV),
+ ('duskbell: pictures back to PNG', "../showcase/adventure/build.py", '    SMALL_PICTURES = True ', '    SMALL_PICTURES = False ', "a first play downloads at most its budget: adventure", ADV),
  ('rivet: no floaty held jump', _rv("Player"), '(GRAVITY_HOLD if (self.vy < 0 and held) else GRAVITY)', 'GRAVITY', "jumps higher the longer", RIVET),
  ('rivet: running jumps no higher', _rv("Player"), 'self.vy = -(JUMP_SPEED + JUMP_RUN_BONUS * abs(self.vx))', 'self.vy = -JUMP_SPEED', "jumps higher the longer", RIVET),
  ('rivet: no skid', _rv("Player"), '            self.skidding = True\n', '', "skids to turn round", RIVET),
@@ -2775,7 +2837,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -2786,6 +2848,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")

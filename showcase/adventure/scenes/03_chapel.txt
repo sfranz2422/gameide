@@ -1,0 +1,90 @@
+// The churchyard and the chapel on the hill.
+
+=== yard_gate
+pic: yard
+The lych-gate creaks. Beyond it the churchyard falls away in rows of crooked stones, and the fog lies thick between them.
+? !yard_past: The bell begins its tolling. Two figures stand up out of the grass between you and the chapel door. Their heads turn together, slowly.
+? yard_past: (But you've been this way. Nothing stands between you and the door now that you haven't already put down.)
+? bell_quiet: (The churchyard is quiet now. Everyone in it is resting.)
+* Fight your way to the door :: if !yard_past; fight yard_dead yard_won yard_fled
+* Keep low and creep between the stones :: if !yard_past; check dex stealth 13 yard_crept yard_seen
+* Walk up to the chapel :: if yard_past; go chapel
+* Back down to the square :: go square
+
+=== yard_seen
+pic: yard
+A twig snaps under your boot, loud as a shout. Both figures turn toward you. They come, arms out, faster than you'd like.
+* Fight! :: fight yard_dead yard_won yard_fled
+
+=== yard_fled
+pic: square
+You run, and they don't follow past the gate. They never do. You stand in the square getting your breath back while the bell laughs at you from the hill.
+* Catch your breath :: go square
+
+=== yard_crept
+pic: yard
+Stone to stone, shadow to shadow. Close enough to smell the wet earth on them. Neither turns. You slip through the chapel door and pull it shut behind you.
+once: set yard_past, xp 100, deed sneak:yard 3
+* Into the chapel :: go chapel
+
+=== yard_won
+pic: yard
+The second one sinks down and is still. Up close, they are only figures of mud and old rags, the bell's puppets, with nothing left to pull their strings.
+
+The chapel door stands open.
+once: set yard_past
+* Into the chapel :: go chapel
+
+=== chapel
+pic: chapel
+Inside, the chapel is dim and smells of cold wax. Pews, a plain altar, the faded saints on the walls. The bell-rope hangs down through a hole in the ceiling, twitching and swaying with no hand on it.
+
+A stair winds up into the tower. Another stair goes down, to an iron door.
+? journal: You know now what the rope is tied to: whatever keeps time below.
+? bell_quiet: The rope is gone. Only a frayed end hangs from the hole, quite still.
+* Search the vestry :: once; check int investigation 12 chapel_journal chapel_nothing
+* Study the swaying rope :: once; check int arcana 13 chapel_rope chapel_rope_cold
+* Climb the tower to the bell :: once; check str athletics 12 tower_top tower_fall
+* Go down to the iron door :: if !bell_quiet; go crypt_door
+* Back out to the churchyard :: go yard_gate
+
+=== chapel_nothing
+pic: chapel
+Robes, candle-ends, a mouse's nest. Whatever Abel kept here, he kept it somewhere else.
+* Back :: go chapel
+
+=== chapel_journal
+pic: chapel
+Under a loose board, a book in a careful hand: Abel's. The last page is blotted, as if written in a hurry.
+
+"The bell was cast with cursed iron. When it rings, they keep time to it. I can feel it pulling at me too. If I go down and cut the thing it's tied to, it might let them go. And me."
+once: set journal, xp 25
+* Back :: go chapel
+
+=== chapel_rope
+pic: chapel
+You let your senses go quiet and listen with the part of you that knows magic. The rope hums. It isn't only hemp: there's a thread of something cold spun into it, and the thread runs down through the floor, not up to the bell.
+
+Whatever pulls this rope is under your feet.
+once: set journal, xp 25
+* Back :: go chapel
+
+=== chapel_rope_cold
+pic: chapel
+You reach for it and the cold comes up your arm to the elbow. You let go fast. Your fingers stay numb for a long while.
+do: hurt 1d4
+* Back :: go chapel
+
+=== tower_top
+pic: tower
+Up the rotten ladder and out into the wind. The bell hangs huge and black above the village. Cast around its lip, in raised letters: CAST AT MOURNING VALE, FOR WHOEVER PAYS. And a founder's mark, a bell with a crack through it.
+
+The rope from below is knotted to its clapper with a knot you don't recognise. Below, the whole fen lies grey under the mist.
+once: set saw_mark, xp 25, deed secret:mark 3
+* Climb back down :: go chapel
+
+=== tower_fall
+pic: chapel
+A rung gives way under your boot. You come down the ladder much faster than you went up it.
+do: hurt 1d6
+* Pick yourself up :: go chapel

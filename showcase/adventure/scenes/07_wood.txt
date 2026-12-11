@@ -1,0 +1,116 @@
+// Chapter two: the wolves at the high folds, and what drove them down.
+
+=== wood_hook
+pic: folds
+The high folds are stone pens on the slope above the village, and beyond them the dark edge of Blackthorn Wood. Hesper Nye is mending a broken gate with her one good hand. Her dog lies by the wall with a bandaged leg.
+
+"Wolves. Three nights running. Wolves haven't come down out of Blackthorn in my lifetime, nor my mother's. Something's pushed them out. I'd like to know what, before it comes down after them."
+* "I'll find out." :: go wood_edge
+* "Not yet. I'll be back." :: go square
+
+=== wood_edge
+pic: wood
+Under the trees it's darker than it has any right to be at noon. The paths are deer-paths, narrow and twisting. There are wolf prints in every soft place, all of them leading out of the wood, none going in.
+? wolves_past: The pack is gone from here now.
+* Read the signs :: if !wolves_past; check wis survival 12 wood_signs wood_wolves
+* Go in with a torch held high :: if !wolves_past; go wood_wolves
+* On to the old charcoal kilns :: if wolves_past, !spider_dead; go wood_kilns
+* On to the wolves' den :: if spider_dead, !wood_done; go wood_den
+* Back to the folds :: go wood_folds
+
+=== wood_folds
+pic: folds
+Hesper looks up from her gate. "Well?"
+? wood_done: She sees your face, and smiles for the first time.
+* Back into the wood :: if !wood_done; go wood_edge
+* Back to the village :: go square
+
+=== wood_signs
+pic: wood
+The prints are close together and dragging: the wolves are thin, tired, frightened. Not hunting; running. And deeper in, past where they've been, every branch is hung with grey webs.
+
+They're close. You can hear them breathing in the ferns.
+once: xp 50
+* Drive them off with fire and noise :: check cha intimidation 13 wood_driven wood_wolves
+* Show them you mean no harm (Animal Handling) :: check wis animal 14 wood_driven wood_wolves
+* Wait for them to come :: go wood_wolves
+
+=== wood_wolves
+pic: wood
+Yellow eyes in the ferns, two pairs, spreading out to come at you from the sides. Wolves hunt together.
+* Fight! :: fight wood_wolves wood_wolves_won wood_fled
+
+=== wood_driven
+pic: wood
+The ferns shake, and the wolves are gone, slinking away along the edge of the wood. Not toward the folds, now: away from them.
+once: set wolves_past, xp 150, deed calm:wolves 3
+* On, toward the webs :: go wood_kilns
+
+=== wood_fled
+pic: folds
+You come out of the trees at a run and don't stop till you're among the sheep. Hesper's dog growls at the dark behind you.
+* Back to the folds :: go wood_folds
+
+=== wood_wolves_won
+pic: wood
+The last wolf limps away into the ferns. The others won't come back. Deeper in, the trees are hung with grey webs.
+once: set wolves_past
+* On, toward the webs :: go wood_kilns
+
+=== wood_kilns
+pic: kilns
+The old charcoal-burners' clearing: round brick kilns, cold for fifty years, and over all of it a roof of web, grey and thick as felt. Bundles hang in it. Deer, by the size of them.
+
+Something the size of a cart shifts in the darkness of the biggest kiln. Eight eyes catch your light.
+* Burn the webs before you go in :: once; check int nature 12 wood_burned wood_spider
+* Go in :: fight wood_spider wood_spider_won wood_kiln_fled
+* Back to the edge of the wood :: go wood_edge
+
+=== wood_burned
+pic: kilns
+You know how dry old web burns. One touch of your torch and the whole roof goes up in a sheet of fire, and the spider comes boiling out of the kiln into the open, with nowhere left to hide its webs.
+once: xp 50
+* Fight! :: fight wood_spider wood_spider_won wood_kiln_fled
+
+=== wood_spider
+pic: kilns
+It comes out of the kiln faster than anything that big should move.
+* Fight! :: fight wood_spider wood_spider_won wood_kiln_fled
+
+=== wood_kiln_fled
+pic: wood
+You tear yourself out of the clearing and run until the webs are behind you.
+* Catch your breath :: go wood_edge
+
+=== wood_spider_won
+pic: kilns
+The spider curls up on itself and is still. In the back of its kiln, among dry leaves and old webs, you find a traveller's pack, long abandoned, its leather gone green. Inside, wrapped in oilcloth, a grey cloak that doesn't seem to have aged at all.
+
+There are tracks in the mud by the kiln: cart wheels, coming up from the valley road. Someone brought it here.
+once: set spider_dead, gold 20, gear cloak_of_protection
+* Follow the wolf tracks to their den :: go wood_den
+
+=== wood_den
+pic: den
+A hollow under the roots of a fallen oak. The pack is here, cowering, and in front of them their leader, a wolf as big as a pony, grey at the muzzle. It stands between you and the others and lowers its head.
+* Show it the way home is clear (Animal Handling) :: check wis animal 14 wood_peace wood_den_fight
+* Back away slowly :: go wood_edge
+* Fight :: fight wood_den wood_home wood_fled
+
+=== wood_den_fight
+pic: den
+The great wolf's lips draw back. It isn't going to let you any closer to the others.
+* Fight! :: fight wood_den wood_home wood_fled
+* Back away :: go wood_edge
+
+=== wood_peace
+pic: den
+You stand still a long time, and let it look at you, and then turn your back and walk the way the webs came from, slowly, showing it. When you look back, the great wolf is following, and the pack behind it: back into the deep wood, where they belong.
+once: xp 300, deed calm:den 5
+* Back to Hesper :: go wood_home
+
+=== wood_home
+pic: folds
+"A spider," Hesper says. "Up the valley road, in a cart." She spits. "There's nothing up the valley road but Mourning Vale." She presses coins into your hand, and you know she can't spare them.
+once: set wood_done, xp 1800, gold 30, finish quest:wood 20
+* Back to the village :: go square

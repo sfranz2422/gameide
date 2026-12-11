@@ -1,0 +1,38 @@
+// Chapter two's village: Tolley's forge and the notice board.
+
+=== forge
+pic: forge
+Bram Tolley's forge is the warmest place in Ashby Fen. He is a short, wide man with burn scars up both arms and a voice that has learned to carry over a hammer.
+
+"Armour? I've a little. Made for the watch, before there was no watch to wear it. Not cheap. Good, though."
+? bell_quiet: "And no charge for the looking, for whoever stopped that bell."
+* Buy Studded Leather (AC 12 + Dexterity) :: class rogue; wears !studded_leather; gold 25; do gold -25, gear studded_leather; go forge_bought
+* Buy Splint Armour (AC 19) :: class fighter, cleric; wears !splint; gold 60; do gold -60, gear splint; go forge_bought
+* "Anything for a wizard?" :: class wizard; go forge_wizard
+* Back to the square :: go square
+
+=== forge_bought
+pic: forge
+He buckles it on you himself, tugging every strap. "There. Like it was made for you. Near enough was."
+* Back :: go forge
+
+=== forge_wizard
+pic: forge
+He looks you up and down. "A poker for the fire. A good stout one." He grins. "No. Spells are your armour, I'd think. Keep your distance and let the iron folk stand in front."
+* Back :: go forge
+
+=== notices
+pic: square
+A board by the well, crowded with notices, most of them old: a lost goat, a cart for sale. Two are new.
+* "LOST: Pell Reed, aged nine. Seen walking toward the lights on the marsh." :: if !weir_done; go weir_hook
+* "WOLVES at the high folds. Ask for Hesper Nye." :: if !wood_done; go wood_hook
+* Read the note pinned under them all :: if weir_done, wood_done; go chapter_two_end
+* Back to the square :: go square
+
+=== chapter_two_end
+pic: road
+A folded note, in Sister Wenna's hand: "The lights on the marsh came down the river. The spider came down the valley road. Both from the same direction: Mourning Vale, where the bell was cast. Whoever is making bells up there is not finished with us."
+
+END OF CHAPTER TWO. Rest at the Lantern, visit the forge, and come back when the road to Mourning Vale opens. Or begin again as another class: every new deed adds to your renown.
+once: xp 800, deed chapter:two 5
+* Back to the square :: go square

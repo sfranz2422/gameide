@@ -1,0 +1,50 @@
+// The Lantern's cellar: the first fight, and the first sign of the tunnels.
+
+=== cellar_top
+pic: cellar
+Odile lights you a lamp and unbars a trapdoor behind the bar. Cold air comes up smelling of earth and something sour. Below, barrels, sacks, and the scratching of many small claws.
+* Go down :: go cellar
+* Listen first :: check wis perception 10 cellar_heard cellar
+
+=== cellar_heard
+pic: cellar
+You hold your breath. Three of them, at least. One by the drain in the far corner, one in the potato sacks, one moving behind the barrels to come at you from the side. Clever rats.
+
+Knowing where they are, you pick your ground at the foot of the stair.
+once: xp 10
+* Go down, ready for them :: go cellar
+
+=== cellar
+pic: cellar
+At the bottom of the stair your lamp finds eyes. Giant rats, as long as your arm, and not one of them runs from the light.
+* Fight! :: fight cellar_rats cellar_won cellar_fled
+
+=== cellar_fled
+pic: inn
+You scramble back up the stair and Odile slams the trapdoor behind you. Something thumps against it from below.
+
+"Well," she says. "Get your breath. They'll still be there."
+* Back to the bar :: go inn
+
+=== cellar_won
+pic: cellar
+The last rat bolts for the drain and is gone. Behind the potato sacks you find where they came in: an old iron grate, rusted through, over a tunnel cut in the clay. Bricked once, long ago. The bricks have been pushed out from the other side.
+* Look closer at the tunnel :: check int investigation 12 cellar_clue cellar_done
+* Leave it and go up :: go cellar_done
+
+=== cellar_clue
+pic: cellar
+Scratched into a brick, low down: A.C., and an arrow pointing into the dark. Beside it, a guttered stub of chapel candle.
+
+Abel Crane came this way, or tried to. The tunnel runs off toward the hill, then ends in a fall of earth you could never dig through.
+once: set saw_tunnel, xp 25
+* Go up and tell Odile :: go cellar_done
+
+=== cellar_done
+pic: inn
+Odile listens, nods, and counts coins onto the bar. "Worth more than talk after all."
+
+"So. If you mean to go up that hill, you'll need to do it at dusk, when the crypt door's open. Which means getting past whatever wanders that churchyard."
+once: set cellar_done, gold 5, xp 225, finish quest:cellar 5
+? saw_tunnel: "A.C. on the brick? Abel." She is quiet for a moment. "Go and see his widow."
+* Back to the bar :: go inn

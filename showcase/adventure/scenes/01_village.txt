@@ -1,0 +1,174 @@
+// Ashby Fen: the road in, the Lantern, the square, the Dawn House and the widow.
+// How scenes are written: check_scenes.py.
+
+=== start
+pic: road
+The fen road is a causeway of black planks over blacker water. Mist lies on the reeds like wool. Ahead, the lamps of Ashby Fen, and above them, on its little hill, a chapel with a bell tower.
+
+The sun touches the hills. And the bell begins to toll: slow, heavy, and with no one at the rope.
+* Hurry to the nearest lit window :: go inn_arrive
+* Stop and look across at the churchyard :: check wis perception 12 road_saw road_nothing
+
+=== road_saw
+pic: road
+Between the leaning stones, shapes are standing up. Not mourners. They move the way a puppet moves when the hand inside it is tired. One turns toward the road.
+
+You walk on quickly, and you don't look back.
+once: set saw_dead, xp 10
+* Into the village :: go inn_arrive
+
+=== road_nothing
+pic: road
+Fog. Stones. Something that might be a crow, or might not. The bell tolls on, and the cold finds the back of your neck.
+* Into the village :: go inn_arrive
+
+=== inn_arrive
+pic: inn
+A sign creaks over the door: a lantern, painted gold. Inside, a fire, a dozen frightened faces, and a broad woman behind the bar who looks you up and down.
+
+"Odile Marsh. This is the Lantern. You picked a poor fortnight to visit, {class}. Shut the door. Quick."
+* "What is that bell?" :: go inn_bell
+* "I need a bed." :: go inn
+
+=== inn_bell
+pic: inn
+"Abel Crane rang that bell thirty years. Then a fortnight back he went down into the crypt under the chapel, and he never came up. Next dusk the bell rang by itself."
+
+"And every dusk since, something in the churchyard stirs and wanders till sunrise. The restless, we call them. Nobody goes out after dark now. Nobody but fools."
+? saw_dead: "You saw them, didn't you. It's in your face."
+once: set heard_bell
+* "Someone should go down into that crypt." :: go inn_ask
+* "I need a bed." :: go inn
+
+=== inn_ask
+pic: inn
+Odile snorts. "Someone. Well, someone can start smaller. There's something in my cellar. Rats the size of dogs, coming up through the old drain, and they're not afraid of a lamp."
+
+"Clear them out and I'll know you're worth more than talk. And I'll pay."
+once: set cellar_asked
+* "Show me the cellar." :: go cellar_top
+* "Later." :: go inn
+
+=== inn
+pic: inn
+The Lantern's common room: low beams, a sulky fire, the smell of onions and wet wool. Odile polishes the same cup she was polishing an hour ago.
+? cellar_done: Odile slides you a bowl of stew without being asked.
+? bell_quiet: Somebody has hung a garland of dried rowan over the door. The whole room raises a cup when you come in.
+* Talk to Odile about the bell :: if !heard_bell; go inn_bell
+* "About that cellar..." :: if cellar_asked, !cellar_done; go cellar_top
+* Ask Odile what she's heard :: if heard_bell; go inn_rumours
+* Take a room for the night (rest) :: gold 2; do gold -2, rest long; go inn_slept
+* Go out into the square :: go square
+
+=== inn_rumours
+pic: inn
+"Old Mother Crane, Abel's widow, sits in her cottage and won't talk to anyone. If anybody knows why he went down there, it's her."
+
+"Sister Wenna at the Dawn House has been patching people up since this started. She'll sell you what you need, if you've coin."
+? cellar_done: "And that drain of mine. The old tunnels run off toward the chapel hill, they say. Fallen in, mostly."
+* Back to the bar :: go inn
+
+=== inn_slept
+pic: inn
+You sleep with your boots on. Twice the bell wakes you, and once something scratches at the shutters, slowly, all the way along, and goes away. Morning comes grey, but it comes.
+* Downstairs :: go inn
+
+=== square
+pic: square
+Ashby Fen's square: a well, a stone cross, shuttered windows. The chapel hill rises behind the roofs, and the tower watches everything.
+? !bell_quiet: The light is already going. Every door you pass is barred.
+? bell_quiet: Children are out. Someone is whistling.
+* The Lantern inn :: go inn
+* The Dawn House (Sister Wenna) :: go wenna
+* Mother Crane's cottage :: if heard_bell; go widow
+* Tolley's forge :: go forge
+* The notice board by the well :: if bell_quiet; go notices
+* Up the hill to the churchyard :: if cellar_done; go yard_gate
+* The road out of the fen :: go road_out
+
+=== road_out
+pic: road
+The causeway runs back into the mist. Somewhere out there are other villages, and other roads.
+
+But the bell is here. Whatever you came for, it can wait until Ashby Fen can sleep.
+? bell_quiet: (The road up the valley to Mourning Vale is Duskbell's next chapter, still being written.)
+* Back to the square :: go square
+
+=== wenna
+pic: dawnhouse
+The Dawn House is a long, whitewashed room of cots. Sister Wenna is young, tired, and very calm. A sun-disc hangs from her neck.
+
+"Hurt? Sit. Buying? I have healing draughts and holy water, blessed this morning. Holy water drives back the restless, if you're close enough to throw it."
+once: item holy_water
+? !wenna_lore: She presses a little flask into your hand before you can say anything. "The first one is a gift. For the dark."
+* Buy a Potion of Healing :: gold 10; do gold -10, item potion; go wenna_bought
+* Buy a flask of Holy Water :: gold 8; do gold -8, item holy_water; go wenna_bought
+* Have her tend your wounds :: gold 3; do gold -3, heal all; go wenna_tended
+* Pray with her at dawn :: class cleric; once; do item holy_water 2, xp 25; go wenna_pray
+* Ask about the bell :: go wenna_bell
+* Back to the square :: go square
+
+=== wenna_bought
+pic: dawnhouse
+She wraps it in clean linen and presses it into your hands. "Use it before you need it, not after."
+* Back :: go wenna
+
+=== wenna_tended
+pic: dawnhouse
+Her hands are cool and quick. Something stings, something is bound, and the hurt goes out of you like a tide.
+* Back :: go wenna
+
+=== wenna_pray
+pic: dawnhouse
+You kneel together as the window greys. Your words and hers are the same words, from the same old book, and the room feels warmer for them.
+
+"You keep the dawn too," she says. "Then take these. I blessed more than I can carry."
+* Back :: go wenna
+
+=== wenna_bell
+pic: dawnhouse
+"The bell is old. Older than the chapel, Abel told me once. He said it came from a founder's yard far up the valley, and that it was cast 'for whoever pays'."
+
+"Whatever's wrong began below, I think. The restless don't wander because of the bell. The bell rings because something below is keeping time."
+once: set wenna_lore
+* Back :: go wenna
+
+=== widow
+pic: cottage
+Mother Crane's cottage smells of tallow and old herbs. She sits by a cold hearth with a man's coat across her knees, and she doesn't turn round.
+
+"If Odile sent you, you can go back to her."
+* "I'm going down to find Abel." :: check cha persuasion 12 widow_key widow_shut
+* Watch her hands, not her face :: check wis insight 11 widow_read widow_shut
+* Leave her be :: go square
+
+=== widow_read
+pic: cottage
+Her fingers keep closing on the coat's pocket. Something heavy is in it, and she is guarding it, and she is ashamed of guarding it.
+
+"He took the big key down with him," you say, "and the little one's still here. Isn't it."
+
+She is silent a long time.
+* Wait :: go widow_key
+
+=== widow_key
+pic: cottage
+"Abel had two keys to the crypt door. He took one. He made me keep the other and swore me to tell no one, because of what's down there."
+
+She puts an iron key in your hand. "Mary, he called me. Nobody's called me Mary in a fortnight. He's not at peace. I hear him every dusk, ringing. Bring him home to himself, if it can be done."
+once: set crypt_key, set met_widow, xp 25
+* "I will." :: go square
+
+=== widow_shut
+pic: cottage
+"Go away." Her voice cracks on the second word. She pulls the coat tighter and stares at the cold hearth.
+once: set met_widow
+* Leave her be :: go square
+
+=== fallen
+pic: dawnhouse
+Darkness. Then light: a window, white walls, the smell of clean linen. Sister Wenna sits by your cot.
+
+"The watchman found you at dawn, where you fell. Another hour and the restless would have come back for you." She does not ask for payment. Your purse is lighter all the same: someone paid the watchman.
+do: rest long, gold half
+* Get up, slowly :: go wenna

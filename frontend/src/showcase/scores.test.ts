@@ -477,3 +477,15 @@ on("thinair")("Thin Air's board", () => {
     expect(g.scores).toEqual([150]);
   });
 });
+
+on("adventure")("Duskbell's board", () => {
+  it("is renown: every deed pays once, ever, whichever hero did it, and the board hears the total", async () => {
+    const g = await start(builtAt("adventure"));
+    expect(g.project.settings.scoreboard).toEqual({ unit: "renown" });
+    g.py('h = new_hero("fighter", "Maud", 3)\napply(h, [["deed", "secret:mark", 3]])');
+    g.step();
+    g.py('h = new_hero("rogue", "Wren", 3)\napply(h, [["deed", "secret:mark", 3], ["finish", "quest:cellar", 5]])');
+    g.step();
+    expect(g.scores).toEqual([3, 18]);
+  });
+});

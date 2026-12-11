@@ -1,0 +1,152 @@
+// The crypt under the chapel, and the Hollow Sexton.
+
+=== crypt_door
+pic: crypt_door
+The iron door is cold enough to sting. A great lock, black with age. From below, faintly, the sound of something being dragged across stone.
+? stair_clear: The door stands open, as you left it.
+* Go down :: if stair_clear; go crypt_niche
+* Unlock it with Mother Crane's key :: if crypt_key, !stair_clear; go crypt_quiet
+* Pick the lock :: if !stair_clear; class rogue; check dex thieves 12 crypt_quiet crypt_noisy
+* Force it open :: if !stair_clear; check str athletics 14 crypt_quiet crypt_noisy
+* Back up into the chapel :: go chapel
+
+=== crypt_noisy
+pic: crypt_door
+Metal shrieks on metal. The door gives at last with a crash that rolls away down the stair. Below, the dragging sound stops. Then something begins to clatter, coming up.
+once: xp 25
+* Ready yourself :: fight crypt_stair crypt_stair_won crypt_fled
+
+=== crypt_quiet
+pic: crypt_stair
+The door swings in without a sound. Down the stair, in the light of a green candle that never seems to burn lower, two skeletons are stacking stones into a wall, with great care. One has a bow across its back.
+
+They haven't seen you.
+once: xp 25
+* Attack while they're busy :: fight crypt_stair crypt_stair_won crypt_fled
+* Slip past them along the wall :: check dex stealth 12 crypt_slipped crypt_spotted
+
+=== crypt_spotted
+pic: crypt_stair
+Your shadow crosses the candle. Both turn. The archer's hand is already on its bow.
+* Fight! :: fight crypt_stair crypt_stair_won crypt_fled
+
+=== crypt_slipped
+pic: crypt_stair
+Step by step, close enough to touch. They work on, setting each stone just so, as if someone had told them to and forgotten to tell them to stop.
+once: set stair_clear, xp 100, deed sneak:stair 3
+* On, deeper :: go crypt_niche
+
+=== crypt_fled
+pic: chapel
+Up the stair, through the door, slam it. Arrows rattle on the iron. After a while they stop. The bell goes on tolling.
+* Catch your breath :: go chapel
+
+=== crypt_stair_won
+pic: crypt_stair
+The skeletons lie in heaps, and the green candle still burns. Beyond the half-built wall the passage goes on, deeper, and from somewhere far below comes the slow, patient ringing of a hand-bell.
+once: set stair_clear
+* On, deeper :: go crypt_niche
+
+=== crypt_niche
+pic: crypt_niche
+A dry niche in the wall, swept clean, a blanket folded in it. Abel slept here, by the look of it, when he first came down. It is the one place in the crypt that feels safe.
+once: item holy_water
+? !ossuary_clear: Tucked in the blanket: a flask of holy water, Abel's, still sealed. You take it.
+* Rest a while (a short rest) :: do rest short; go crypt_rested
+* Go on into the ossuary :: if !ossuary_clear; go ossuary_door
+* Go on, down to the ringing :: if ossuary_clear; go sexton_hall
+* Back up to the chapel :: go chapel
+
+=== crypt_rested
+pic: crypt_niche
+You sit with your back to the stone and let your heart slow. Far off, the hand-bell rings and stops, rings and stops.
+* Back to the niche :: go crypt_niche
+
+=== ossuary_door
+pic: ossuary
+The next chamber is an old ossuary, its walls patterned with old bones, very long ago. Your light doesn't reach the far end. The dark there is too dark, as if it had been poured.
+Shadows shrug off fire, frost and steel alike. Holy light is another matter, they say. So is holy water.
+? journal: Abel's page said they keep time. You realise the candles here all lean the same way: toward the ringing.
+* Watch the darkness closely :: check wis perception 13 ossuary_seen ossuary_ambush
+* Walk straight through :: go ossuary_ambush
+
+=== ossuary_seen
+pic: ossuary
+The dark at the far end moves when nothing else does. A shadow: a living shadow, with no one to cast it, sliding along the wall toward you.
+
+You see them first.
+once: xp 10
+* Fight! :: fight ossuary ossuary_won crypt_niche_back
+
+=== ossuary_ambush
+pic: ossuary
+Cold. Sudden, total cold, like falling through ice. A shadow has risen off the wall right beside you, and its touch numbs your arm.
+do: hurt 1d4
+* Fight! :: fight ossuary ossuary_won crypt_niche_back
+
+=== crypt_niche_back
+pic: crypt_niche
+You fall back to Abel's niche. Nothing follows you here; nothing ever seems to. The ringing goes on below.
+* Rest, if you can :: do rest short; go crypt_niche
+* Gather yourself :: go crypt_niche
+
+=== ossuary_won
+pic: ossuary
+The shadow comes apart like smoke in the wind. Beyond the ossuary a low arch, and steps going down, and the hand-bell, very close now.
+once: set ossuary_clear
+* Go down :: go sexton_hall
+
+=== sexton_hall
+pic: sexton
+A round crypt, pillared, and in the middle of it a man. Abel Crane, in his sexton's coat, grey as dust, the bell-rope wound around and around him and running up into the dark. In one hand, a little brass hand-bell. He rings it, and far above the great bell answers.
+
+His eyes are far away, as if he were sleepwalking. He turns them on you.
+? met_widow: You think of the old woman by the cold hearth, holding his coat.
+* Speak to him: "Abel. Mary's waiting for you." :: if met_widow; check cha persuasion 14 sexton_calm sexton_angry
+* Tell him what his journal said :: if journal; check wis insight 12 sexton_calm sexton_angry
+* Draw your weapon :: fight bell_crypt sexton_won sexton_fled
+
+=== sexton_calm
+pic: sexton
+The hand-bell stops. For a moment he seems to wake. "Mary," he says, in a voice like a door. "I can't... it won't let go. Cut the rope. Cut it, cut me loose."
+
+Then the rope tightens, and the bell rings again, and he comes at you. But slowly. Fighting it.
+once: set abel_spoke, xp 50
+* Cut him loose :: fight bell_crypt_calm sexton_won sexton_fled
+
+=== sexton_angry
+pic: sexton
+"No one," he says, "goes. Everyone. Stays." And he rings the little bell hard, and in the walls around you, something begins to stir.
+* Fight! :: fight bell_crypt sexton_won sexton_fled
+
+=== sexton_fled
+pic: crypt_niche
+You run, and the ringing follows you all the way up to Abel's niche, and stops there, as if it were a line he could not cross.
+* Get your breath :: go crypt_niche
+
+=== sexton_won
+pic: sexton
+The rope parts. It doesn't fall: it pulls away, up into the dark, like a snake going back into its hole. Abel sinks gently down onto the stones, an old man again, very tired, and free.
+
+Far above, the great bell gives one last, cracked note. And then nothing.
+? abel_spoke: Just before the end you thought you heard him say thank you.
+once: set bell_quiet, xp 200, finish quest:bell 20
+* Climb back up into the night :: go dawn_after
+
+=== dawn_after
+pic: square
+You come out of the chapel into a sky going pink. The churchyard is still. In the village, doors are opening, people stand in the square looking up at the silent tower.
+
+Mother Crane is there, in Abel's coat. She takes your hand and doesn't say anything at all, and doesn't need to.
+? saw_mark: But you remember the founder's mark on the bell: a bell with a crack through it. Cast at Mourning Vale, for whoever pays. Somebody paid.
+* "It isn't over, is it." :: go chapter_end
+
+=== chapter_end
+pic: road
+Ashby Fen sleeps soundly. The bell is silent. But a rope does not tie itself, and cursed iron is not cast by accident.
+
+Up the valley, at Mourning Vale, someone is still making bells.
+
+END OF CHAPTER ONE. Your hero is saved. Chapter two waits on the notice board by the well, in the square. Or begin again as another class: some ways through Ashby Fen open only to them, and every new deed adds to your renown.
+once: deed chapter:one 5
+* Back to Ashby Fen :: go square

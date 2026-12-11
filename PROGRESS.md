@@ -1,5 +1,103 @@
 # Progress
 
+## Duskbell, phase 2: chapter two, levels 4 and 5, gear (2026-12-10, waiting for review)
+
+The teacher played phase 1 ("the game looks great keep going") and asked for two changes:
+- **Fixed: a TypeError after beating the last rat.** "Onward" ended the fight, and the Battle
+  screen still drew once more that frame, reading the fight that was gone. Battle's draw
+  events now stop when there's no fight. A test wins on the screen and presses Onward (it
+  hit the same error first), with a sabotage case.
+- **Gentler words for high school.** The risen are "the restless" everywhere (story, rules,
+  title, battle hints); no bodies, faces, burial clothes, skull walls or "the walking dead".
+  The zombie is a "Fen Shambler" on screen. "Turn Undead" keeps its SRD name.
+
+**Chapter two** (`scenes/05_village_two.txt`, `06_weir.txt`, `07_wood.txt`; 100 scenes now):
+after the bell, a notice board in the square offers two quests in either order.
+- **Sallow Weir:** a miller's boy followed lights onto the marsh. The miller gives a
+  magic blade or a wand; giant frogs in the reeds (or creep past); a will-o'-wisp over the
+  sleeping boy on an island of standing stones (or wake him first).
+- **The high folds:** wolves driven out of Blackthorn Wood. Fight them, or drive or calm
+  them with a check. Then a giant spider in the old charcoal kilns, which can be burned out
+  first, and its den, where a Cloak of Protection lies. Then the great wolf: calm it, or fight.
+- Both point up the valley to Mourning Vale, which is phase 3. The last note on the board
+  closes the chapter.
+- **Tolley's forge** sells Studded Leather (rogue, AC 12 + Dex) and Splint Armour (fighter and
+  cleric, AC 19).
+
+**Rules** (SRD 5.1): level 4 raises the best ability by 2; level 5 gives proficiency +3, Extra
+Attack (fighter), Uncanny Dodge (rogue), Fireball (wizard), Spirit Guardians and Destroy Undead
+(cleric), and cantrips a second die. New creatures: giant frog, will-o'-wisp (AC 19, resists
+ordinary steel), wolf and dire wolf (knock you prone), giant spider (a web that holds you until
+an Athletics check; poison halved by a save). Gear (`GEAR`): one of each kind worn; magic
+weapons overcome steel resistance. A Fireball's burst is shown on the grid before you cast it,
+since it catches the wizard too.
+
+Tuned with the bot over chapters one and two (10 runs a class): every class finishes and
+reaches level 5 at the chapter's end. The wisp was unbeatable for a wizard at first (fire and
+cold resisted) and the den too hard for all; both eased.
+
+The teacher's Gemini pictures 13–18 (`PROMPTS.md`) are cut in by `cut_sheets.py`: four
+scene pairs, five creature cards (tokens cropped about each face), five ground tiles. All 69
+pictures go out as WebP: the game is 2.4 MB.
+
+### Tests
+adventure.test.ts has 37 tests (11 new: levels 4–5, Extra Attack, Uncanny Dodge, Destroy
+Undead, gear and the forge, prone, webs and poison, Fireball and Spirit Guardians, gliding,
+the notice board, and the bot finishing chapter two as every class at level 5). 60 sabotage
+cases.
+
+## Duskbell, phase 1: a dice adventure, chapter one (2026-12-10, waiting for review)
+
+`showcase/adventure/` (`python3 showcase/adventure/build.py` → `out/Duskbell.zip`). A dark
+storybook adventure with grid fights, the teacher's choices: one hero of four classes
+(Fighter, Rogue, Wizard, Cleric), a spooky original world, renown on the board. The
+rules are the SRD 5.1's (CC-BY-4.0, credited on the title and in the zip's README). The
+world, names and story are Duskbell's own.
+
+- **Making a hero**: a class, the standard scores or 4d6 rolled once (asking again shows
+  the same roll), a name. A hero alone gets twice the hit die at first level
+  (`SOLO_FIRST_HP`), since the SRD expects a party.
+- **The story** is 61 scenes in `scenes/*.txt`, a small text format: paragraphs shown
+  by flags, choices limited by flag, class, thing or gold, d20 checks against a DC with
+  the roll shown landing, effects (gold, XP, things, rests, deeds). `check_scenes.py`
+  runs in the build and refuses a scene nothing leads to, one with no way on for
+  everyone, a misspelt flag or skill, or a missing scene or fight.
+- **Fights** on a 16 × 10 grid: initiative, 6 squares a turn (rough ground costs 2),
+  attacks against AC with crits and natural 1s, advantage, damage types (the dead are
+  weak to radiant or bludgeoning, a shadow shrugs off weapons), opportunity attacks,
+  Disengage, Dodge, Dash, Hide and Sneak Attack, spells with slots, Turn Undead, Second
+  Wind, Action Surge, potions and holy water, and fleeing from a way out. Monsters:
+  giant rats (pack tactics), zombies (Undead Fortitude), skeletons, skeleton archers,
+  a shadow, and the Hollow Sexton, who calls the dead at half health. You can calm him
+  instead of fighting.
+- **Dice come from the hero's seed and a count**, never the clock, so a reload rolls the
+  same number. Fights save after every move.
+- Levels 1 to 3 in chapter one (XP 300, 900). Short rests spend hit dice; the Dawn House
+  wakes a fallen hero for half their gold.
+- **Renown**: every deed (a first monster of a kind, a secret found, a quest) pays once,
+  ever, whichever hero did it. A quest pays 10 more the first time as each class, so
+  playing every class pays.
+- Questions only on a story page with no die rolling, or on your turn in a fight.
+- Tuned with a bot playing 30 stories per class (`adventure.bot.py`, also run in the
+  test): every class finishes. The Fighter and Cleric fall rarely; the Rogue and Wizard
+  need care (the bot is clumsy with them, so people will do better).
+
+**The teacher's 12 Gemini pictures are in** (`raw/`, prompts in `PROMPTS.md`), cut by
+`cut_sheets.py` into `art/`: 14 scenes, the title, four portraits, round tokens cut about
+each face (gold rims for heroes, red for monsters), floors and walls. The standing heroes
+(picture 11) and whole monsters are kept as `extra_*`: at 48 pixels a whole body didn't
+read, so tokens are faces. The download is 1.7 MB.
+
+### Tests
+`src/showcase/adventure.test.ts` (26 tests: hero, checks, the seed, story rules, the
+scene checker, levels, rests, every battle rule, clicks and keys, reloading mid-fight,
+renown, and the bot finishing chapter one as each class), its board in `scores.test.ts`,
+its download budget in `download.test.ts`. 39 sabotage cases (`duskbell:`, runner `ADV`).
+
+### Next (phases 2 and 3, once reviewed)
+2: more quests from the village, gear to buy and find, levels to 5, more spells. 3: the
+curse's source in the Mourning Vale, endings, awards.
+
 ## Draw Your Own: four lessons on drawing sprites and using them (2026-11-13, waiting for review)
 - A new shelf on the Learn page, after Art and Tiles (your 2026-10-30 order keeps Art and Tiles third):
   1. **Draw a Sprite**: Draw your own (named **hero**, 32 × 32), the pencil, colours, Fill, the eraser and Undo; a Hero object, in the room, moved with the arrow keys; change the drawing and Play again.

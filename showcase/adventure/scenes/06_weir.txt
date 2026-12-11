@@ -1,0 +1,120 @@
+// Chapter two: Sallow Weir, the mill, and the lights on the marsh.
+
+=== weir_hook
+pic: mill
+Sallow Weir is an hour's walk along the dyke: a mill, its wheel standing still in a slow brown river, and a marsh beyond it that goes on to the edge of the sky.
+
+Tobin Reed the miller meets you at the door, flour still in his beard. "Two nights ago Pell saw lights out on the marsh. Pretty, he said. Dancing. In the morning his bed was empty and his boots were gone."
+
+"I've been out every night. The lights move off when I come. Please."
+* "I'll find him." :: go weir_mill
+* "Not yet. I'll be back." :: go square
+
+=== weir_mill
+pic: mill
+Tobin takes two things down from over the hearth. A plain old sword in a cracked scabbard, and a short wand of pale wood with a silver band.
+
+"My grandfather was warden of this weir. He said ordinary steel goes through those lights like they're smoke. This edge was blessed for it. And this was my mother's. She did a little magic. Take one. Bring him back."
+* Take the Weir-Warden's Edge (+1 weapons, and they count as magic) :: if !weir_gift; do set weir_gift, gear weir_blade; go weir_given
+* Take the Rowan Wand (+1 to your spells) :: if !weir_gift; do set weir_gift, gear rowan_wand; go weir_given
+* Go out onto the marsh :: go weir_path
+
+=== weir_given
+pic: mill
+"Good," he says, and his voice almost holds. "Good. The path starts behind the wheel."
+* Go out onto the marsh :: go weir_path
+
+=== weir_path
+pic: marsh
+Reeds higher than your head, black water between them, and paths that are only firmer mud. Far out, low down, a light: there, then gone, then there again.
+? frogs_past: You know the dry way now, past the reed-beds.
+* Follow the dry way to the lights :: if frogs_past; go weir_island
+* Look for the boy's tracks :: if !frogs_past; check wis survival 12 weir_tracks weir_lost
+* Wade straight toward the lights :: if !frogs_past; go weir_lost
+* Back to the mill :: go weir_mill_back
+
+=== weir_mill_back
+pic: mill
+Tobin is sitting on the step, watching the marsh. He doesn't ask. He can see you haven't got him yet.
+* Back out onto the marsh :: go weir_path
+* Back to the village :: go square
+
+=== weir_tracks
+pic: marsh
+Small boot-prints, walking steadily, never stumbling, straight through places no child would choose to go. Like someone sleepwalking. You follow them along a ridge of firm ground.
+
+Ahead the reeds open on a pool, and on its bank sit three giant frogs, each the size of a calf, their throats pulsing.
+once: xp 50
+* Creep round them :: check dex stealth 13 weir_crept weir_frogs
+* Go at them :: fight weir_reeds weir_frogs_won weir_fled
+
+=== weir_lost
+pic: marsh
+The mud takes you to the knee, then the thigh. By the time you've hauled yourself out the light has moved, and something big is moving in the reeds beside you. Several somethings.
+do: hurt 1d4
+* Fight! :: fight weir_reeds weir_frogs_won weir_fled
+
+=== weir_frogs
+pic: marsh
+A frog turns one huge golden eye toward you. Then all three are coming, in great wet leaps.
+* Fight! :: fight weir_reeds weir_frogs_won weir_fled
+
+=== weir_crept
+pic: marsh
+Slow, low, one foot at a time. A frog yawns. Nobody moves. You are past, and the firm ground leads on toward the lights.
+once: set frogs_past, xp 150, deed sneak:frogs 3
+* On toward the lights :: go weir_island
+
+=== weir_fled
+pic: mill
+You splash back to the mill, soaked to the waist. Tobin hands you a blanket and says nothing at all.
+* Back out onto the marsh :: go weir_path
+* Back to the village :: go square
+
+=== weir_frogs_won
+pic: marsh
+The last frog flops back into the black water and does not come up. The ridge of firm ground leads on toward the lights.
+once: set frogs_past
+* On toward the lights :: go weir_island
+
+=== weir_island
+pic: island
+A low island in the marsh, ringed with old standing stones. In the middle of the ring, curled on the grass, is a boy, asleep, smiling.
+
+Lights circle above him, dozens of them, and fade as you come near. All but one. It hangs over Pell, bright as a lantern, humming like a wet finger round a glass, and the boy turns in his sleep toward the water.
+? !weir_gift: Tobin said ordinary steel goes through these lights like smoke. You wish you had taken what he offered.
+* Wake him: shout his name :: once; check cha intimidation 14 weir_woken weir_fight
+* Strike at the light :: fight weir_lights weir_won weir_island_fled
+* Back the way you came :: go weir_path
+
+=== weir_woken
+pic: island
+"PELL!" The boy's eyes snap open. He scrambles away from the water, toward you, and the bright light flares angrily.
+once: xp 100
+* Stand between them :: fight weir_lights weir_won weir_island_fled
+
+=== weir_fight
+pic: island
+The boy doesn't stir. But the light hears you. It swells, and swoops.
+* Fight! :: fight weir_lights weir_won weir_island_fled
+
+=== weir_island_fled
+pic: marsh
+You stumble back through the reeds. Behind you the lights close in around the island again, patient as stars.
+* Catch your breath :: go weir_path
+
+=== weir_won
+pic: island
+The bright light shrinks to a spark and winks out. All the other lights go with it, at once, like candles in a wind.
+
+Pell sits up and rubs his eyes. "There was a man," he says, "with a cart full of bells. On the river road. He said the lights would show me the way." Then he starts to cry, and you carry him home.
+once: set weir_done, xp 1500, gold 30, finish quest:weir 20
+* Carry him home :: go weir_home
+
+=== weir_home
+pic: mill
+Tobin doesn't say anything for a long time. He just holds on.
+
+"Whatever you need," he says at last. "Ever. You've only to ask at Sallow Weir."
+? weir_gift: "Keep what I gave you. Grandfather would have wanted it used."
+* Back to the village :: go square

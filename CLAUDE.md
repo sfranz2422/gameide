@@ -377,7 +377,7 @@ code (the harness turns bytecode caching off for that reason), or a
 mistyped case name ran nothing and still reported success (the harness now
 refuses unknown names).
 
-**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN` — not `CL`, which is classes.py) rebuild
+**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN`, `ADV` — not `CL`, which is classes.py) rebuild
 that game from the sabotaged source before its playtest and again after. A
 build that **refuses** (Greenside's course checks, Ridgeline Rally's stage
 checks) leaves the old `out/project.json`, and the test passes on it: a
@@ -1324,3 +1324,35 @@ balloons reach over the rocket), magenta keyed only where it joins the edge (the
 are near magenta), and the dark magenta ground shadow cleared under the feet only (cleared
 everywhere, the same test ate Pip's outlines). An art library pack (`thinair`). Type: Fredoka (OFL).
 
+## Duskbell
+
+`showcase/adventure/`: a dark storybook adventure with dice (the teacher's ask, 2026-12-10: "the
+d&d game"; one hero of four classes, story pages with d20 checks, fights on a grid, renown on the
+board). **The rules are the SRD 5.1's (CC-BY-4.0)**, credited on the title and in the README; the
+world and story are its own. Never use the D&D name, a published setting or adventure, or the
+teacher's PDF "A Chance Encounter" (personal use only). Phases, each stopped for review: 1 chapter
+one (built 2026-12-10), 2 chapter two (the weir and the wood), gear, levels to 5 (built 2026-12-10),
+3 the curse's source at Mourning Vale, endings, awards. **Keep the words gentle** (the teacher,
+2026-12-10: "tone down the dead words... a little too much for high school"): the risen are "the
+restless", no bodies, faces or burial clothes, and the zombie is a "Fen Shambler" on screen.
+Every number is `game/_1rules.py`, every fight map `_1fights.py`; `_2hero.py` (the hero, one dict
+saved whole by `keep`), `_2story.py`, `_2battle.py` are the whole of the rules, and the screens
+only show what they did (a battle's `events`, played back by `_6fight.py`; a reload replays the
+ones not yet shown). **Dice come from the hero's seed and a count** (`die`), never the clock, so a
+reload can't reroll a check. **The story is `scenes/*.txt`** (the format is at the top of
+`check_scenes.py`), and the build refuses a scene nothing leads to, one with no way on for
+everyone, or a misspelt flag, skill, scene or fight; a refused build leaves the old `out/`, so
+`out/source.txt` is checked as Rivet's is. A won fight sets a flag that hides its fight choice:
+refighting the same dead was an XP farm. A hero alone gets twice the hit die at level 1
+(`SOLO_FIRST_HP`): the SRD's numbers expect a party. A screen's draw events must cope with the fight being
+gone: "Onward" ends it in the step and the room changes after that frame draws (a TypeError the
+teacher hit). Gear is `GEAR` (one of each `slot` worn, `wear`); `steel` creatures halve ordinary
+weapons, not magic ones. A monster attack's sixth part is what else a hit does (`knock`, `poison`). Deeds pay renown once ever across heroes
+(save "deeds"); a quest's `finish` pays `CLASS_FINISH` more once per class. `adventure.bot.py`
+plays the story through the rules (the test runs it for every class): rerun it after changing a
+fight or a monster. The teacher's 18 Gemini pictures (`raw/`, PROMPTS.md; 13-18 are chapter two's) are cut by
+`cut_sheets.py`: scenes split at the black gap between each pair, cards found on magenta (they
+came as painted cards with backdrops, not cut-out figures), tiles split evenly along each row (the
+black lines between them were too broken to cut by). Tokens are a square about the face (`FACE`):
+a whole body at 48 pixels didn't read, so picture 11's standing heroes are only `extra_*`. Type:
+Pirata One and Crimson Pro (OFL, `fonts/`).
