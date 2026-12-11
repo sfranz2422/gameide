@@ -127,7 +127,7 @@ def draw_toasts(x=VIEW_W / 2):
         tst[1] -= 1
         a = min(1, left / 25, (150 - left) / 10 + 0.01)
         y = 70 + shown * 30 - (150 - left) * 0.1
-        colour = GOLD if "Level" in words or "renown" in words else (BAD if words.startswith("-") else GOOD)
+        colour = GOLD if "Level" in words or "renown" in words or words.startswith("Award") else (BAD if words.startswith("-") else GOOD)
         draw_set_alpha(a * 0.85)
         draw_set_color("#000000")
         draw_set_font(WORD_FONT, 19)
@@ -141,6 +141,9 @@ def draw_toasts(x=VIEW_W / 2):
 
 
 def toast(notes):
+    h = hero()
+    if h is not None:
+        notes = list(notes or []) + news(h)     # awards the deeds just completed
     if not notes:
         return
     if not hasattr(global_vars, "toasts") or global_vars.toasts is None:
@@ -162,3 +165,21 @@ def draw_d20(x, y, size, number, colour=INK, alpha=1.0, angle=0):
     draw_set_alpha(alpha)
     text(x, y - size * 0.2, str(number), colour, size * 0.34, "center", None, TITLE_FONT)
     draw_set_alpha(1)
+
+
+def draw_awards():
+    """Every award, earned ones in gold: two columns over a dark panel (the Title's)."""
+    draw_set_alpha(0.86)
+    draw_set_color("#000000")
+    draw_rect(60, 40, VIEW_W - 60, VIEW_H - 90)
+    draw_set_alpha(1)
+    title(VIEW_W / 2, 52, "Awards", GOLD, 48, "center")
+    got = earned()
+    half = (len(AWARDS) + 1) // 2
+    for i, a in enumerate(AWARDS):
+        x = 100 if i < half else VIEW_W / 2 + 20
+        y = 116 + (i % half) * 44          # eight rows a column fit above the Close button
+        mine = a["key"] in got
+        # plain words, no symbols: the game's fonts have no stars in them
+        text(x, y, a["name"], GOLD if mine else DIM, 19)
+        text(x, y + 22, a["words"], INK if mine else "#6a6370", 14, "left", VIEW_W / 2 - 140)

@@ -5,7 +5,8 @@ art/, the names build.py looks for. Run it again whenever a raw picture changes:
 
     python3 showcase/adventure/cut_sheets.py
 
-Pictures 13-18 are chapter two's (PROMPTS.md), cut the same ways when they're in raw/.
+Pictures 13-18 are chapter two's and 19-23 chapter three's (PROMPTS.md), cut the same
+ways when they're in raw/.
 
 What came back (2026-12-10), and what that means here:
 - Pictures 1-7 are two scenes each, split by a black gap near the middle (`halves`).
@@ -38,6 +39,12 @@ MONSTERS_TWO = ["giant_frog", "will_o_wisp", "wolf", "dire_wolf", "giant_spider"
 FLOORS_TWO = ["mud", "forest"]
 WALLS_TWO = ["water", "stones", "trees"]
 
+# chapter three (pictures 19-23), cut when they're there
+SCENES_THREE = [("vale_road", "vale_village"), ("foundry", "foundry_hall"), ("bell_pit", "dawn")]
+MONSTERS_THREE = ["specter", "animated_armor", "wight", "bellfounder"]
+FLOORS_THREE = ["ash", "foundry"]
+WALLS_THREE = ["ruins", "moulds"]
+
 # Where a token's square is in its card, as shares of the card: (middle x, middle y, side).
 FACE = {
     "fighter": (0.45, 0.30, 0.62), "rogue": (0.50, 0.30, 0.62), "wizard": (0.48, 0.32, 0.62),
@@ -47,6 +54,9 @@ FACE = {
     # chapter two (picture 17), measured on its cards
     "giant_frog": (0.50, 0.42, 0.72), "will_o_wisp": (0.50, 0.48, 0.64), "wolf": (0.30, 0.31, 0.46),
     "dire_wolf": (0.68, 0.35, 0.50), "giant_spider": (0.50, 0.55, 0.78),
+    # chapter three (picture 22, tall cards), measured on its cards
+    "specter": (0.50, 0.19, 0.62), "animated_armor": (0.52, 0.17, 0.60), "wight": (0.50, 0.14, 0.60),
+    "bellfounder": (0.46, 0.22, 0.56),
 }
 
 
@@ -203,6 +213,26 @@ def main():
             save(strip([t.crop((i % 2 * w // 2, i // 2 * h // 2, (i % 2 + 1) * w // 2, (i // 2 + 1) * h // 2))
                         for i in range(4)]), f"floor_{name}")
         for name, t in zip(WALLS_TWO, ts[2:]):
+            save(strip([t, ImageOps.mirror(t), t, ImageOps.mirror(t)]), f"wall_{name}")
+
+    for n, (left, right) in enumerate(SCENES_THREE, 19):
+        if have_raw(n):
+            a, b = halves(raw(n))
+            save(a, f"scene_{left}")
+            save(b, f"scene_{right}")
+    if have_raw(22):
+        foes = cards(raw(22))
+        assert len(foes) == 4, f"picture 22: {len(foes)} figures, not 4"
+        for kind, p in zip(MONSTERS_THREE, foes):
+            save(face(p, kind), f"token_{kind}")
+            save(p, f"extra_monster_{kind}")
+    if have_raw(23):
+        ts = tiles(raw(23), (4,))
+        for name, t in zip(FLOORS_THREE, ts[:2]):
+            w, h = t.size
+            save(strip([t.crop((i % 2 * w // 2, i // 2 * h // 2, (i % 2 + 1) * w // 2, (i // 2 + 1) * h // 2))
+                        for i in range(4)]), f"floor_{name}")
+        for name, t in zip(WALLS_THREE, ts[2:]):
             save(strip([t, ImageOps.mirror(t), t, ImageOps.mirror(t)]), f"wall_{name}")
     print(f"cut {len(list(ART.glob('*.png')))} pictures into art/")
 

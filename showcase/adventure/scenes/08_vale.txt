@@ -1,0 +1,232 @@
+// Chapter three: Mourning Vale, the foundry, and the bellfounder. Three endings: talk
+// him down (mercy), beat him and ring the great bell true (rung: needs the note from his
+// book), or beat him and break the last mould (broken). Each ending leads home, so a
+// hero can go on finding what they missed.
+
+=== vale_road
+pic: vale_road
+The valley road climbs beside the river for two days. Farms give way to hedges gone wild, then to nothing but heather and the wind. Where the valley narrows, smoke rises from tall chimneys: someone is working the old foundry.
+? !vale_blessing: Before you left, Sister Wenna pressed a flask into your hand. "For the road," she said. "Come back."
+? vale_done: The chimneys are cold now. The valley is only a valley.
+once: set vale_blessing, item holy_water 1
+* On into Mourning Vale :: go vale_village
+* Back to Ashby Fen :: go square
+
+=== vale_village
+pic: vale_village
+Mourning Vale was a village once. A fever passed through twenty years ago; those who got better moved away and never came back. The doors stand open. Grass grows on the doorsteps.
+? !shades_past: As the light goes, grey shapes drift between the houses: cold, quiet, searching. Specters, restless and lost. One of them turns toward the road.
+? shades_past: The lanes are quiet now.
+* Slip through the lanes unseen :: if !shades_past; check dex stealth 14 vale_slipped vale_seen
+* Hold up your holy symbol and walk on :: class cleric; if !shades_past; check int religion 13 vale_slipped vale_seen
+* Chalk a warding circle and wait for it to pass :: class wizard; if !shades_past; check int arcana 13 vale_slipped vale_seen
+* Face them :: if !shades_past; fight vale_shades vale_shades_won vale_fled
+* Walk on through the quiet lanes :: if shades_past; go vale_houses
+* Back down the road :: go vale_road
+
+=== vale_slipped
+pic: vale_village
+You keep to the walls and the shadows, and the grey shapes drift past without turning. In a moment you are through, among the houses at the top of the lane.
+once: set shades_past, xp 300, deed sneak:shades 3
+* On :: go vale_houses
+
+=== vale_seen
+pic: vale_village
+A grey head turns. Then it is coming, without a sound, across the grass.
+* Fight! :: fight vale_shades vale_shades_won vale_fled
+
+=== vale_fled
+pic: vale_road
+You run until the chimneys are behind a hill. Nothing follows: they never leave the village.
+* Back :: go vale_road
+
+=== vale_shades_won
+pic: vale_village
+The grey shape thins like breath on a cold morning, and is gone. Somewhere a door creaks shut in the wind.
+once: set shades_past
+* On :: go vale_houses
+
+=== vale_houses
+pic: vale_village
+At the top of the lane stands a bigger house, a little bell hung over its door. Beyond it, the foundry: a wall, a yard, and a long hall under three chimneys. Light moves inside.
+* Search the house with the bell over the door :: if !letter, !house_searched; check int investigation 12 vale_letter vale_nothing
+* Rest by the dry well :: once; do rest short; go vale_rested
+* On to the foundry :: go foundry_gate
+* Back down the lane :: go vale_village
+
+=== vale_rested
+pic: vale_village
+You sit with your back to the well and let your breath slow. Nothing comes.
+* Back :: go vale_houses
+
+=== vale_letter
+pic: vale_village
+Dust, and a child's room left exactly as it was: a small bed, a wooden horse, drawings pinned to the wall. In a box by the bed, a letter in big careful letters.
+
+"Dear Papa. Mama says you mustn't work all night. When I am better can I ring the little bell over the door? Love from Mira."
+
+Under it, in a grown-up's hand, much later: "Twenty years. If one bell rings true at dusk, they will hear it, and they will come home."
+once: set letter, xp 100
+* Take the letter, and go :: go vale_houses
+
+=== vale_nothing
+pic: vale_village
+Dust, dark rooms, and a door that won't open without breaking it. You leave the house in peace.
+once: set house_searched
+* Back :: go vale_houses
+
+=== foundry_gate
+pic: foundry
+The foundry yard is full of moulds: great clay shapes for bells, some cracked, some new. By the gate stand two suits of armour, empty, holding hammers. As you come close, their helmets turn.
+? yard_clear: The two suits of armour lie still in the yard.
+* Walk up to them :: if !yard_clear; fight foundry_yard foundry_yard_won foundry_fled
+* Look for what makes them move :: if !yard_clear; check int arcana 13 foundry_rune foundry_noticed
+* Climb the back wall :: if !yard_clear; check str athletics 13 foundry_climbed foundry_noticed
+* Cross the quiet yard :: if yard_clear; go foundry_inside
+* Back to the village :: go vale_houses
+
+=== foundry_rune
+pic: foundry
+A rune is cut into each breastplate, filled with bell-metal. You wait for one to step past, reach out, and scratch through the line. It stops mid-stride. The second one turns, just too slowly.
+once: set yard_clear, xp 300, deed wits:runes 3
+* Into the hall :: go foundry_inside
+
+=== foundry_climbed
+pic: foundry
+Over the wall at the back, through a gap between two moulds, and the armour by the gate never turns round.
+once: set yard_clear, xp 300, deed sneak:wall 3
+* Into the hall :: go foundry_inside
+
+=== foundry_noticed
+pic: foundry
+A helmet turns your way with a screech of old hinges. Both suits come at you, hammers raised.
+* Fight! :: fight foundry_yard foundry_yard_won foundry_fled
+
+=== foundry_fled
+pic: vale_village
+You run back through the gate. The armour stops there, and goes back to its post.
+* Back :: go vale_houses
+
+=== foundry_yard_won
+pic: foundry
+The second suit of armour falls apart with a crash like a dropped kitchen, and is still.
+once: set yard_clear
+* Into the hall :: go foundry_inside
+
+=== foundry_inside
+pic: foundry_hall
+The casting hall is long and hot. Bells hang cooling from the beams, rows of them, small and large. At the far end a ramp goes down into a glow of molten bronze.
+? !hall_clear: Between you and the ramp stands a tall grey figure in old mail, a longsword in its hand: the foundry's watchman, who stayed when everyone else left, and stayed far too long. An archer waits in the rafters.
+? hall_clear: The hall is quiet but for the ticking of cooling metal.
+* Fight the watchman :: if !hall_clear; fight foundry_hall foundry_hall_won foundry_hall_fled
+* "Your watch is over. You can rest now." :: if !hall_clear; check cha persuasion 15 foundry_hall_rest foundry_hall_angry
+* Search the founder's workbench :: if hall_clear, !true_note, !bench_tried; check int investigation 12 foundry_book foundry_bench_nothing
+* Down the ramp to the bell pit :: if hall_clear; go bell_pit_top
+* Back out to the yard :: go foundry_gate
+
+=== foundry_hall_rest
+pic: foundry_hall
+For a long moment the watchman doesn't move. Then it lowers the sword, and bows its head, and the grey light in it goes out like a lamp turned down. The archer in the rafters is gone too.
+once: set hall_clear, xp 700, deed calm:wight 5
+* Go on :: go foundry_inside
+
+=== foundry_hall_angry
+pic: foundry_hall
+"No one passes," it says, in a voice like wind under a door. "He is nearly finished."
+* Fight! :: fight foundry_hall foundry_hall_won foundry_hall_fled
+
+=== foundry_hall_fled
+pic: foundry
+You back out of the hall. It doesn't follow: it's guarding the ramp, not chasing.
+* Back :: go foundry_gate
+
+=== foundry_hall_won
+pic: foundry_hall
+The watchman sinks down onto one knee, and then there is only old mail on the floor.
+once: set hall_clear
+* Go on :: go foundry_inside
+
+=== foundry_book
+pic: foundry_hall
+Under a heap of drawings, a thick workbook, every page in the same cramped hand. Measurements, weights, tunings. On the last pages, crossed out and written again:
+
+"Every bell I cast is a fraction flat. Flat calls the restless, never the lost. A bell rung true would not call anyone. It would let them all rest. I cannot make myself cast it."
+
+Beside it, the true note, worked out to the last hair.
+once: set true_note, xp 100
+* Keep the page :: go foundry_inside
+
+=== foundry_bench_nothing
+pic: foundry_hall
+Drawings, numbers and soot, more than anyone could read in a week. You don't find what you're looking for.
+once: set bench_tried
+* Back :: go foundry_inside
+
+=== bell_pit_top
+pic: bell_pit
+The ramp goes down into a round pit lit by a river of molten bronze. Above it hangs the biggest bell you have ever seen. Beside the last mould stands a grey-bearded man in a leather apron, a hammer in his hand and a small bell at his belt: Aldric Thorne, the bellfounder.
+? !vale_done: "You," he says. "You silenced my bell in Ashby Fen. Twenty years I've worked. They were nearly home."
+? letter: Mira's letter is in your pack.
+? vale_done: The fire in the pit is out. The great bell hangs silent.
+* Rest a moment on the ramp first :: if !vale_done; once; do rest short; go bell_pit_rested
+* Show him Mira's letter :: if letter, !vale_done; check cha persuasion 12 ending_mercy bell_pit_angry
+* "Twenty years is long enough. Let them rest." :: if !letter, !vale_done; check cha persuasion 17 ending_mercy bell_pit_angry
+* Fight him :: if !vale_done; fight bell_pit bell_pit_won bell_pit_fled
+* Back up the ramp :: go foundry_inside
+
+=== bell_pit_rested
+pic: bell_pit
+He watches you, and waits. "Take your time," he says. "I have plenty of it."
+* Back :: go bell_pit_top
+
+=== bell_pit_angry
+pic: bell_pit
+"No!" He strikes the little bell at his belt, and the sound goes through you like cold water. "They're nearly home!"
+* Fight! :: fight bell_pit bell_pit_won bell_pit_fled
+
+=== bell_pit_fled
+pic: foundry_hall
+You scramble back up the ramp. Behind you, the hammer starts again: clang, clang.
+* Back :: go foundry_inside
+
+=== bell_pit_won
+pic: bell_pit
+The hammer drops from his hand. Aldric sinks down on the edge of the pit, and suddenly he is only an old man, very tired. "Is it over?" he asks.
+
+Above you hangs the great bell. At your feet, the last mould.
+* Ring the great bell with the true note :: if true_note; go ending_rung
+* Break the last mould :: go ending_broken
+
+=== ending_mercy
+pic: dawn
+He looks at the letter for a long time. His hands are shaking.
+
+"She wanted to ring the little bell," he says. "Over the door. I forgot that." He sets down the hammer, picks up a crowbar, and breaks the last mould himself, one careful blow. Then he sits down on the edge of the pit and cries, and you sit with him until the sun comes up.
+
+In Ashby Fen, the bell never rings by itself again. Aldric comes down the valley in the spring and casts a new one for the chapel, a small, true one, and when it rings at dusk nothing stirs at all.
+
+THE END. Your renown grows. Begin again as another class, or walk home and see what you missed.
+once: set vale_done, xp 1000, finish quest:vale 30, deed ending:mercy 15
+* Walk home to Ashby Fen :: go square
+
+=== ending_rung
+pic: dawn
+You climb onto the beam and take the founder's hammer. Aldric watches, and doesn't stop you. You find the place on the bell's lip his book marked, and you strike it, once.
+
+The note goes out across the vale and down the valley, clear and true, and keeps going long after it should have stopped. In the village the grey shapes lift their heads, and listen, and are gone. All the way down the river, in Ashby Fen, the restless lie down and are still.
+
+"It was always that easy," Aldric says quietly. "I just couldn't let them go."
+
+THE END. Your renown grows. Begin again as another class, or walk home and see what you missed.
+once: set vale_done, xp 1000, finish quest:vale 30, deed ending:rung 15
+* Walk home to Ashby Fen :: go square
+
+=== ending_broken
+pic: dawn
+You lift the hammer and bring it down on the last mould. It cracks, then breaks, and the shape of the bell inside it is gone for ever. The bronze in the pit cools and dulls.
+
+Aldric doesn't fight you. He gathers up his tools and walks out of the foundry, down the valley road, and nobody in Ashby Fen ever sees him again. The bell in the chapel tower stays silent. On quiet evenings, people still look up at it.
+
+THE END. Your renown grows. Begin again as another class, or walk home and see what you missed.
+once: set vale_done, xp 1000, finish quest:vale 30, deed ending:broken 15
+* Walk home to Ashby Fen :: go square

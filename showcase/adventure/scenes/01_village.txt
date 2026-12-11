@@ -83,6 +83,7 @@ Ashby Fen's square: a well, a stone cross, shuttered windows. The chapel hill ri
 * Mother Crane's cottage :: if heard_bell; go widow
 * Tolley's forge :: go forge
 * The notice board by the well :: if bell_quiet; go notices
+* The road up the valley to Mourning Vale :: if two_done; go vale_road
 * Up the hill to the churchyard :: if cellar_done; go yard_gate
 * The road out of the fen :: go road_out
 

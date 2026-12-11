@@ -169,6 +169,48 @@ Same style line, same chat if you can (so they match the first twelve).
 > puddles; forest floor of dead leaves and moss. Row 2, three tiles: deep dark marsh water;
 > old grey standing stones in grass; dense dark tree trunks and roots. Even light.
 
+## Chapter three (pictures 19–23)
+
+Same style line, same chat if you can.
+
+**19. The vale road and the empty village.**
+> [the style] Two tall paintings side by side, each 3 by 4, a thin black gap between.
+> Left: a lonely road climbing a heather valley beside a river at dusk, wild hedges, and
+> far ahead where the valley narrows, three tall foundry chimneys with smoke rising.
+> Right: an empty stone village at dusk, doors standing open, grass on the doorsteps, a
+> bigger house with a small bell over its door, and faint grey misty shapes drifting
+> between the houses, eerie but not frightening.
+
+**20. The foundry and its casting hall.**
+> [the style] Two tall paintings side by side, each 3 by 4, a thin black gap between.
+> Left: an old bell foundry at dusk, a stone wall and a yard full of great clay bell
+> moulds, two empty suits of armour standing guard at the gate, a long hall with three
+> chimneys behind. Right: inside the casting hall, hot and dim, rows of bronze bells of
+> every size hanging from the beams, a workbench heaped with drawings, and a ramp at the
+> far end going down into an orange glow.
+
+**21. The bell pit and the dawn.**
+> [the style] Two tall paintings side by side, each 3 by 4, a thin black gap between.
+> Left: a round stone pit lit by a channel of glowing molten bronze, a huge bronze bell
+> hanging above it from great timbers, a clay mould at the edge, a hammer resting on it.
+> Right: sunrise over a quiet valley seen from a hillside, mist lifting off a river, a
+> small village far below, peaceful and hopeful, the first warm light of the game.
+
+**22. The creatures of chapter three.** MAGENTA.
+> [the style] Four painted cards, each a tall upright rectangle (5 by 7) on its own dark
+> misty backdrop, one figure on each, drawn whole and facing the viewer, in a row of four
+> with clear magenta between them: a specter, a pale grey misty figure, faceless and
+> drifting, not frightening; an empty suit of old plate armour walking by itself, holding
+> a hammer; a wight, a tall gaunt grey knight in old chain mail with a longsword, its face
+> hidden in shadow under a hood; an old grey-bearded bellfounder in a leather apron, a
+> big hammer in his hand and a small bell at his belt, tired and sad. Flat magenta background.
+
+**23. Ground for chapter three.** No magenta.
+> [the style] Four square tiles seen from straight above, each seamless so it can repeat,
+> thin black lines between them, on a dark background, in a row of four: grey ash and
+> cobbles with weeds; a foundry floor of soot-stained bricks with spilled bronze; broken
+> stone walls of ruined cottages; tall clay bell moulds and stacked bronze ingots. Even light.
+
 ## Where each one goes
 
 | Picture | Becomes |
@@ -182,3 +224,6 @@ Same style line, same chat if you can (so they match the first twelve).
 | 13–16 | `scene_forge`, `scene_mill`, `scene_marsh`, `scene_island`, `scene_folds`, `scene_wood`, `scene_kilns`, `scene_den` |
 | 17 | `token_giant_frog`, `token_will_o_wisp`, `token_wolf`, `token_dire_wolf`, `token_giant_spider` |
 | 18 | `floor_mud`, `floor_forest`, `wall_water`, `wall_stones`, `wall_trees` |
+| 19–21 | `scene_vale_road`, `scene_vale_village`, `scene_foundry`, `scene_foundry_hall`, `scene_bell_pit`, `scene_dawn` |
+| 22 | `token_specter`, `token_animated_armor`, `token_wight`, `token_bellfounder` |
+| 23 | `floor_ash`, `floor_foundry`, `wall_ruins`, `wall_moulds` |

@@ -1,5 +1,47 @@
 # Progress
 
+## Duskbell, phase 3: Mourning Vale, three endings, awards (2026-12-11, waiting for review)
+
+The teacher played chapter two ("looks good, lets continue"). Chapter three
+(`scenes/08_vale.txt`, 131 scenes now) opens from the square once chapter two's last
+note is read:
+- **The empty village:** a specter at dusk. Fight it, slip past (Stealth), or a
+  class's own way: a cleric's holy symbol (Religion), a wizard's chalk circle (Arcana).
+  The founder's house holds Mira's letter (Investigation).
+- **The foundry:** two suits of animated armour. Fight, scratch out their runes
+  (Arcana), or climb the back wall (Athletics). In the casting hall is the watchman, a
+  wight with an archer. Fight it or talk it to rest (Persuasion 15). The founder's
+  workbook holds the true note.
+- **The bell pit:** Aldric Thorne, the bellfounder, who casts bells to call back the
+  people he lost to a fever twenty years ago. Every bell is a little flat, so it calls
+  the restless instead.
+- **Three endings**, each a deed of 15 renown:
+  - *mercy*: talk him down; Mira's letter makes it DC 12 rather than 17;
+  - *the true note*: beat him, then ring the great bell true, if you found the note;
+  - *the broken mould*: beat him and break it.
+  Each ending finishes the quest (30, and the class bonus) and leads home, so a hero can
+  go on finding what they missed.
+- New rules: creatures that strike twice (`multi`: the armour, the wight, the
+  founder). The founder's **toll** is a burst around him: a Constitution save for half,
+  ready again on a 5 or 6, shown as a ring on the grid with a struck bell's sound. At
+  half health he calls one suit of armour.
+- **Awards** (`AWARDS`, 15 of them) are worked out from the deeds every time, never
+  stored, so an older save already has what it earned. Each is told once as it's earned
+  ("Award: Light Feet!"); the title has an Awards list.
+- Tuned with the bot (10 runs a class): every fighter, rogue and cleric reaches an
+  ending; 8 of 10 wizards do (the other two lose the first cellar fight, and did before).
+  The founder was eased (60 HP, AC 14), and the village has one specter, not two: a
+  wizard's fire and cold are resisted by specters, and two of them beat wizards 625
+  times in 632 tries.
+- The teacher's Gemini pictures 19–23 (`PROMPTS.md`) are cut in: three scene pairs, four
+  creature cards (taller than chapter two's, so their face squares were measured afresh),
+  four ground tiles in one row.
+
+### Tests
+adventure.test.ts has 41 tests (new: the toll and multiattack, awards from deeds, the
+title's awards list, the endings and the vale's gates, and the bot playing the whole
+story to an ending as every class). 74 sabotage cases.
+
 ## Duskbell, phase 2: chapter two, levels 4 and 5, gear (2026-12-10, waiting for review)
 
 The teacher played phase 1 ("the game looks great keep going") and asked for two changes:

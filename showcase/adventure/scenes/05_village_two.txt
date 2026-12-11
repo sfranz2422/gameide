@@ -33,6 +33,6 @@ A board by the well, crowded with notices, most of them old: a lost goat, a cart
 pic: road
 A folded note, in Sister Wenna's hand: "The lights on the marsh came down the river. The spider came down the valley road. Both from the same direction: Mourning Vale, where the bell was cast. Whoever is making bells up there is not finished with us."
 
-END OF CHAPTER TWO. Rest at the Lantern, visit the forge, and come back when the road to Mourning Vale opens. Or begin again as another class: every new deed adds to your renown.
-once: xp 800, deed chapter:two 5
+END OF CHAPTER TWO. The road to Mourning Vale is open from the square. Rest at the Lantern first, and see Tolley and Sister Wenna.
+once: xp 800, deed chapter:two 5, set two_done
 * Back to the square :: go square

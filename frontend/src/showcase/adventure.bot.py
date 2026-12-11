@@ -39,6 +39,14 @@ def story_pick(h, opts):
         "wood_hook": ['"I\'ll'], "wood_wolves": ["Fight"], "wood_driven": ["On"], "wood_fled": ["Back"],
         "wood_wolves_won": ["On"], "wood_burned": ["Fight"], "wood_spider": ["Fight"], "wood_kiln_fled": ["Catch"],
         "wood_spider_won": ["Follow"], "wood_den_fight": ["Fight"], "wood_peace": ["Back"], "wood_home": ["Back"],
+        # chapter three
+        "vale_slipped": ["On"], "vale_seen": ["Fight"], "vale_fled": ["Back"], "vale_shades_won": ["On"],
+        "vale_rested": ["Back"], "vale_letter": ["Take"], "vale_nothing": ["Back"],
+        "foundry_rune": ["Into"], "foundry_climbed": ["Into"], "foundry_noticed": ["Fight"], "foundry_fled": ["Back"],
+        "foundry_yard_won": ["Into"], "foundry_hall_rest": ["Go on"], "foundry_hall_angry": ["Fight"],
+        "foundry_hall_fled": ["Back"], "foundry_hall_won": ["Go on"], "foundry_book": ["Keep"],
+        "foundry_bench_nothing": ["Back"], "bell_pit_rested": ["Back"], "bell_pit_angry": ["Fight"],
+        "bell_pit_fled": ["Back"], "ending_mercy": ["Walk"], "ending_rung": ["Walk"], "ending_broken": ["Walk"],
     }
     rested = h["hp"] >= h["max_hp"] * 0.9 and sum(h["slots"]) >= sum(slot_list(h))
     if s == "inn":
@@ -47,6 +55,58 @@ def story_pick(h, opts):
             if r is not None and (h["hp"] < h["max_hp"] * 0.9 or sum(h["slots"]) < sum(slot_list(h))):
                 return r
         return first('"About', "Talk to Odile", "Ask Odile" if "inn_rumours" not in h["seen"] else "zzz", "Go out")
+    # in the vale, hurt and out of potions: home to the Lantern, and back again
+    # (`bot_home` is the bot's own note, kept on the hero: once it has decided to go
+    # home, it keeps going until it has slept, rather than turning back at the gate)
+    if rested:
+        h.pop("bot_home", None)
+    homeward = h.get("bot_home") or (h["hp"] < h["max_hp"] * 0.55 and not h["items"].get("potion"))
+    if homeward:
+        h["bot_home"] = True
+    if s == "vale_road":
+        return first("Back to Ashby Fen" if not rested else "On into")
+    if s == "vale_village":
+        if homeward:
+            return first("Back down the road")
+        if "shades_past" in h["flags"]:
+            return first("Walk on")
+        return first({"rogue": "Slip", "cleric": "Hold up", "wizard": "Chalk"}.get(h["cls"], "Face them"))
+    if s == "vale_houses":
+        if homeward:
+            return first("Back down the lane")
+        if h["hp"] < h["max_hp"] * 0.8:
+            r = first("Rest by")
+            if r is not None:
+                return r
+        return first("Search the house", "On to the foundry")
+    if s == "foundry_gate":
+        if homeward:
+            return first("Back to the village")
+        return first("Cross", {"wizard": "Look for what", "fighter": "Climb"}.get(h["cls"], "Walk up"), "Walk up")
+    if s == "foundry_inside":
+        if homeward:
+            return first("Back out")
+        if "hall_clear" not in h["flags"]:
+            return first('"Your watch' if h["scores"]["cha"] >= 14 else "Fight the watchman")
+        if h["hp"] < h["max_hp"] * 0.9 or sum(h["slots"]) < sum(slot_list(h)):
+            r = first("Search the founder")
+            if r is None:
+                h["bot_home"] = True
+                return first("Back out")
+            return r
+        return first("Search the founder", "Down the ramp")
+    if s == "bell_pit_top":
+        if "vale_done" in h["flags"]:
+            return first("Back up")
+        return first("Show him", "Fight him")
+    if s == "bell_pit_won":
+        return first("Ring", "Break")
+    if s == "square" and "two_done" in h["flags"] and "vale_done" not in h["flags"] and rested:
+        armour = {"rogue": "studded_leather", "fighter": "splint", "cleric": "splint"}.get(h["cls"])
+        if not (armour and armour not in h["gear"] and h["gold"] >= GEAR[armour]["price"]):
+            if h["gold"] >= 18 and h["items"].get("potion", 0) < 3:
+                return first("The Dawn House")
+            return first("The road up the valley")
     if s == "square" and "bell_quiet" in h["flags"]:
         if not rested:
             return first("The Lantern")
@@ -91,6 +151,8 @@ def story_pick(h, opts):
         return first("Up the hill", "The Lantern")
     if s == "wenna":
         set_flag(h, "wenna_visit")
+        if "two_done" in h["flags"] and h["gold"] >= 10 and h["items"].get("potion", 0) < 3:
+            return first("Buy a Potion")
         if "bell_quiet" in h["flags"]:
             return first("Buy a Potion" if h["gold"] >= 10 and h["items"].get("potion", 0) < 3 else "zz", "Back")
         return first("Pray", "Buy a flask" if h["gold"] >= 18 else "zz", "Buy a Potion" if h["gold"] >= 10 else "zz", "Back")
@@ -284,11 +346,11 @@ def play_fight(h):
 
 
 def play_story(cls, seed, until="chapter_end", h=None):
-    """Play from a new hero (or `h`) until the scene `until`: chapter_end is the end of
-    chapter one, chapter_two_end of two."""
+    """Play from a new hero (or `h`) until the scene or flag `until`: chapter_end is the
+    end of chapter one, chapter_two_end of two, vale_done the end of the story."""
     h = h or new_hero(cls, NAMES[cls][0], seed)
     out = {"falls": 0, "done": False, "fights": 0}
-    for step in range(1200):
+    for step in range(2000):
         if h["battle"]:
             out["fights"] += 1
             k = h["battle"]["fight"]
@@ -299,7 +361,7 @@ def play_story(cls, seed, until="chapter_end", h=None):
             to, notes = finish_battle(h)
             enter(h, to)
             continue
-        if h["scene"] == until:
+        if h["scene"] == until or until in h["flags"]:
             out["done"] = True
             break
         opts = choices(h)

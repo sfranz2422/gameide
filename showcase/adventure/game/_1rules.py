@@ -254,12 +254,57 @@ MONSTERS = {
                      "saves": {"wis": 0, "dex": 3}, "glides": True,
                      "attacks": [["Bite", 5, "1d8+3", "piercing", 1, {"poison": ["2d8", 11]}]], "xp": 200,
                      "web": {"hit": 5, "range": 6, "dc": 12, "ready_on": 5}},
+    # ---- chapter three: Mourning Vale. `multi`: how many times it attacks a turn.
+    "specter": {"passive": 10, "name": "Specter", "ac": 12, "hp": "5d8", "speed": 10, "dex": 2,
+                "saves": {"wis": 0, "dex": 2}, "glides": True, "undead": True, "cr": 1, "steel": True,
+                "immune": ["necrotic", "poison"], "resist": ["acid", "cold", "fire", "lightning", "thunder"],
+                "attacks": [["Chill Touch", 4, "3d6", "necrotic", 1]], "xp": 200},
+    "animated_armor": {"passive": 6, "name": "Animated Armour", "ac": 18, "hp": "6d8+6", "speed": 5, "dex": 0,
+                       "saves": {"wis": -4, "dex": 0}, "multi": 2, "immune": ["poison", "psychic"],
+                       "attacks": [["Slam", 4, "1d6+2", "bludgeoning", 1]], "xp": 200},
+    "wight": {"passive": 13, "name": "Wight", "ac": 14, "hp": "6d8+18", "speed": 6, "dex": 2,
+              "saves": {"wis": 1, "dex": 2}, "undead": True, "cr": 3, "multi": 2, "steel": True,
+              "resist": ["necrotic"], "immune": ["poison"],
+              "attacks": [["Longsword", 4, "1d8+2", "slashing", 1]], "xp": 700},
+    # Duskbell's own: the bellfounder, who casts bells to call back the ones he lost. Not
+    # restless himself. His hammer reaches; every few rounds he strikes the bell he carries
+    # (`toll`: everyone within `r` squares makes a Constitution save or takes the dice,
+    # half on a save; ready again on a 5 or 6), and at half he calls his armour to him.
+    "bellfounder": {"passive": 14, "name": "Aldric Thorne, Bellfounder", "ac": 14, "hp": "fixed 60", "speed": 6,
+                    "dex": 1, "saves": {"wis": 3, "dex": 1, "con": 3}, "multi": 2,
+                    "attacks": [["Founder's Hammer", 5, "1d8+3", "bludgeoning", 1]], "xp": 1800,
+                    "toll": {"r": 2, "dice": "2d8", "type": "thunder", "dc": 13, "ready_on": 5},
+                    "calls": {"at": 0.5, "kind": "animated_armor", "n": 1}},
 }
 PHYSICAL = ("bludgeoning", "piercing", "slashing")
 
 # ---- renown: what each kind of deed pays (the scenes and fights name the deeds)
 FOE_RENOWN = 1              # each kind of foe, the first time any hero of yours beats one
 CLASS_FINISH = 10           # a quest finished as a class not yet used for it
+
+# ---- awards: read from the deeds, so every hero's deeds count and an older save has
+# what it earned. `all`: every one of these deeds; `any`: at least one; `prefix`: this
+# many deeds starting so ("foe:" is a kind of foe beaten); `renown`: at least this much.
+AWARDS = [
+    {"key": "rats", "name": "Rat-Catcher", "words": "Clear the Lantern's cellar.", "all": ["quest:cellar"]},
+    {"key": "bell", "name": "Bell-Silencer", "words": "Quiet the bell of Ashby Fen.", "all": ["quest:bell"]},
+    {"key": "weir", "name": "Lost and Found", "words": "Bring Pell Reed home from the marsh.", "all": ["quest:weir"]},
+    {"key": "wood", "name": "Shepherd", "words": "Make the high folds safe.", "all": ["quest:wood"]},
+    {"key": "vale", "name": "The Last Bell", "words": "End the curse at Mourning Vale.", "all": ["quest:vale"]},
+    {"key": "quiet", "name": "Light Feet", "words": "Slip past three fights unseen.",
+     "prefix": ["sneak:", 3]},
+    {"key": "calm", "name": "Calm Hands", "words": "Calm the wolves and their leader.", "all": ["calm:wolves", "calm:den"]},
+    {"key": "mercy", "name": "Mercy", "words": "End the curse without a blow at the end.", "all": ["ending:mercy"]},
+    {"key": "rung", "name": "The True Note", "words": "Ring the great bell true.", "all": ["ending:rung"]},
+    {"key": "hammer", "name": "Bell-Breaker", "words": "Break the last mould.", "all": ["ending:broken"]},
+    {"key": "endings", "name": "Every Ending", "words": "See all three endings.",
+     "all": ["ending:mercy", "ending:rung", "ending:broken"]},
+    {"key": "bestiary", "name": "Bestiary", "words": "Beat every kind of foe in Duskbell.", "prefix": ["foe:", len(MONSTERS)]},
+    {"key": "classes", "name": "Four Heroes", "words": "End the curse as every class.",
+     "all": ["quest:vale:fighter", "quest:vale:rogue", "quest:vale:wizard", "quest:vale:cleric"]},
+    {"key": "famous", "name": "Famous", "words": "Reach 150 renown.", "renown": 150},
+    {"key": "legend", "name": "Legend", "words": "Reach 350 renown.", "renown": 350},
+]
 
 # ---- the dice shown on screen
 ROLL_SHOW = 54              # steps a d20 tumbles before it lands

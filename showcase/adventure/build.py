@@ -184,12 +184,23 @@ def scene_stand_in(pic):
     of the place (a chapel, a lit window, arches of a crypt)."""
     w, h = PIC
     indoor = pic in ("inn", "dawnhouse", "cottage", "cellar", "chapel", "crypt_door", "crypt_stair", "crypt_niche",
-                     "ossuary", "sexton", "forge")
+                     "ossuary", "sexton", "forge", "foundry_hall", "bell_pit")
     rng = random.Random(zlib.crc32(pic.encode()))   # never hash(): it changes every run
     if not indoor:
         im = night(PIC, (18, 20, 34), (70, 64, 80), seed=len(pic))
         hills(im, rng.random(), h * 0.62, (34, 32, 44))
         d = ImageDraw.Draw(im)
+        if pic in ("foundry", "vale_road"):
+            for i in range(3):              # the foundry's chimneys, smoking
+                x = w * (0.5 + i * 0.1)
+                d.rectangle((x, h * 0.3, x + 18, h * 0.7), fill=(22, 18, 22))
+                d.ellipse((x - 20, h * 0.18 - i * 10, x + 40, h * 0.3), fill=(60, 56, 62))
+        if pic == "dawn":
+            for i in range(40):             # the sun coming up behind the hills
+                d.ellipse((w / 2 - 200 + i * 5, h * 0.55 - 200 + i * 5, w / 2 + 200 - i * 5, h * 0.55 + 200 - i * 5),
+                          fill=(min(255, 120 + i * 3), min(255, 70 + i * 4), 60 + i))
+            hills(im, 0.3, h * 0.62, (40, 34, 44))
+            d = ImageDraw.Draw(im)
         if pic in ("road", "square", "yard", "tower"):
             chapel(d, w * 0.55, h * 0.62, 1.2 if pic != "tower" else 2.2, (16, 14, 22))
         if pic in ("road", "square"):
@@ -299,6 +310,10 @@ TOKEN_LOOK = {
     "wolf": ((120, 120, 120), (100, 96, 92), "w"),
     "dire_wolf": ((90, 80, 80), (70, 64, 60), "D"),
     "giant_spider": ((60, 50, 50), (40, 34, 34), "x"),
+    "specter": ((170, 180, 200), (120, 130, 150), "s"),
+    "animated_armor": ((150, 150, 160), (100, 100, 110), "a"),
+    "wight": ((120, 140, 150), (80, 90, 100), "W"),
+    "bellfounder": ((200, 140, 60), (140, 90, 50), "B"),
 }
 
 
@@ -352,10 +367,11 @@ def portrait_stand_in(cls):
 # ---------------------------------------------------------------- the grid's ground
 
 FLOORS = {"cellar": (0.8, 0.62, 0.45), "grass": (0.42, 0.55, 0.4), "flagstone": (0.6, 0.6, 0.66),
-          "mud": (0.5, 0.45, 0.32), "forest": (0.4, 0.38, 0.26)}
+          "mud": (0.5, 0.45, 0.32), "forest": (0.4, 0.38, 0.26), "ash": (0.5, 0.48, 0.48), "foundry": (0.55, 0.42, 0.34)}
 WALL_DIM = 0.55
 WALLS = {"brick": (0.6, 0.38, 0.3), "grave": (0.55, 0.55, 0.6), "crypt": (0.45, 0.45, 0.52), "bones": (0.8, 0.75, 0.62),
-         "water": (0.2, 0.3, 0.38), "stones": (0.5, 0.5, 0.52), "trees": (0.2, 0.32, 0.2)}
+         "water": (0.2, 0.3, 0.38), "stones": (0.5, 0.5, 0.52), "trees": (0.2, 0.32, 0.2),
+         "ruins": (0.45, 0.42, 0.42), "moulds": (0.6, 0.45, 0.3)}
 
 
 def floor_frames(name):
@@ -479,6 +495,9 @@ def make_sounds(P):
     P.sound("heal", mix(tone(0.4, 523, 659, "sine", 0.2), tone(0.4, 784, 988, "sine", 0.1)))
     P.sound("down", join(tone(0.2, 180, 90, "tri", 0.35), lowpass(tone(0.3, 0, 0, "noise", 0.3, seed=11), 0.1, 0.02)))
     P.sound("spell", mix(tone(0.35, 300, 900, "sine", 0.2), lowpass(tone(0.35, 0, 0, "noise", 0.2, seed=12), 0.3, 0.6)))
+    # the founder's bell: a low struck note with its overtones, dying away
+    P.sound("toll", mix(tone(1.4, 196, 194, "sine", 0.35), tone(1.0, 392, 390, "sine", 0.15), tone(0.6, 523, 520, "sine", 0.08),
+                        lowpass(tone(0.06, 0, 0, "noise", 0.4, seed=14), 0.4, 0.1)))
     P.sound("rise", join(lowpass(tone(0.4, 0, 0, "noise", 0.3, seed=13), 0.05, 0.3), tone(0.4, 110, 82, "tri", 0.3)))
 
 

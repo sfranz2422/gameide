@@ -7,7 +7,7 @@
 import math
 
 TIMES = {"turn": 12, "attack": 40, "damage": 24, "down": 30, "heal": 24, "say": 46, "spell": 26,
-         "call": 22, "save": 36, "check": 46}
+         "call": 22, "save": 36, "check": 46, "toll": 34}
 STEP_EACH = 7           # steps a token takes to cross a square
 FAST = 4                # holding Space or the mouse button plays events this many times faster
 
@@ -142,6 +142,9 @@ def start_event(b, e):
         sound_play("rise", volume=0.5)
     elif k in ("save", "check"):
         sound_play("dice", volume=0.4)
+    elif k == "toll":
+        f["ring"] = [e[1], e[2], 34]        # a ring of sound going out from him
+        sound_play("toll", volume=0.7)
 
 
 def end_event(b, e):
@@ -278,6 +281,17 @@ def draw_units(b, t, targets):
                 text(px + SQUARE / 2, py - 8, label, GHOST, 12, "center")
     if flash:
         flash[1] -= 1
+    ring = f.get("ring")
+    if ring and ring[2] > 0:
+        cx, cy = screen_of(b, *f["pos"][ring[0]])
+        grow = 1 - ring[2] / 34
+        for k in range(3):
+            r = (0.3 + grow * (ring[1] + 0.5) + k * 0.25) * SQUARE
+            draw_set_alpha(max(0, ring[2] / 34 - k * 0.2) * 0.7)
+            draw_set_color("#e8d8a0")
+            draw_circle(cx + SQUARE / 2, cy + SQUARE / 2, r, True)
+        draw_set_alpha(1)
+        ring[2] -= 1
 
 
 def draw_pops(b):

@@ -675,15 +675,95 @@ def kinds():
     }
   });
 
-  it("a bot plays chapter two to its end as every class, and reaches level 5", async () => {
+  // ---- chapter three
+
+  it("the bellfounder strikes his bell: a save for half, only when you're near, not again until a 5 or 6; he and the armour strike twice", async () => {
+    const g = await start();
+    py(g, ARENA);
+    py(g, 'arena("fighter", ["########", "#.@F...#", "########"], {"F": "bellfounder"}, 5)\nu = hero_unit(b)\nf = b["units"][1]\nhp = u["hp"]');
+    py(g, "rig(6, 6, 20)\nfoe_turn(b, h, f)");                         // 2d8 = 12, saved: 6
+    expect(py(g, "[hp - u['hp'], 'toll' in kinds(), [e[5] for e in b['events'] if e[0] == 'save']]")).toEqual([6, true, [true]]);
+    py(g, "b['events'] = []\nrig(3, 15, 4, 15, 4)\nfoe_turn(b, h, f)");      // a 3: not ready; two hammer blows
+    expect(py(g, "['toll' in kinds(), kinds().count('attack')]")).toEqual([false, 2]);
+    py(g, "b['events'] = []\nrig(5, 1, 1, 1)\nfoe_turn(b, h, f)");          // a 5: ready, and rung
+    expect(py(g, "'toll' in kinds()")).toBe(true);
+    py(g, 'arena("fighter", ["########", "#@....F#", "########"], {"F": "bellfounder"}, 5)\nb["events"] = []\nfoe_turn(b, h, b["units"][1])');
+    expect(py(g, "'toll' in kinds()")).toBe(false);                       // too far: he walks instead
+    py(g, 'arena("fighter", ["#######", "#@a...#", "#######"], {"a": "animated_armor"}, 5)\nrig(15, 2, 15, 2)\nfoe_turn(b, h, b["units"][1])');
+    expect(py(g, "kinds().count('attack')")).toBe(2);
+  });
+
+  it("awards come from the deeds: each told once as it's earned, and an older save has what it earned", async () => {
+    const g = await start();
+    py(g, 'save_clear()\nh = new_hero("rogue", "Wren", 5)');
+    expect(py(g, "[earned(), news(h)]")).toEqual([[], []]);
+    py(g, 'deed(h, "quest:cellar", 5)');
+    expect(py(g, "[earned(), news(h), news(h)]")).toEqual([["rats"], ["Award: Rat-Catcher!"], []]);
+    py(g, 'deed(h, "sneak:yard", 3)\ndeed(h, "sneak:stair", 3)');
+    expect(py(g, "'quiet' in earned()")).toBe(false);
+    py(g, 'deed(h, "sneak:shades", 3)');
+    expect(py(g, "['quiet' in earned(), news(h)]")).toEqual([true, ["Award: Light Feet!"]]);
+    // a save from before awards: its deeds already earn them, with nothing told
+    py(g, 'save_set("deeds", {"ending:mercy": 15, "ending:rung": 15, "ending:broken": 15})');
+    expect(py(g, "[k for k in earned() if k in ('mercy', 'rung', 'hammer', 'endings')]")).toEqual(["mercy", "rung", "hammer", "endings"]);
+    py(g, `save_set("deeds", {f"foe:{k}": 1 for k in list(MONSTERS)[1:]})`);
+    expect(py(g, "'bestiary' in earned()")).toBe(false);
+    py(g, 'deed(h, f"foe:{list(MONSTERS)[0]}", 1)');
+    expect(py(g, "'bestiary' in earned()")).toBe(true);
+  });
+
+  it("shows the awards on the title, earned ones counted", async () => {
+    const g = await start({ deeds: { "quest:cellar": 5, "quest:bell": 20 } });
+    expect(room(g)).toBe("Title");
+    expect(py(g, "[b.words for b in instances('Button') if b.act == 'awards']")).toEqual([`Awards  2/${py<number>(g, "len(AWARDS)")}`]);
+    click(g, ...button(g, "awards"));
+    step(g, 2);
+    expect(py(g, "[global_vars.awards, [b.words for b in instances('Button')]]")).toEqual([true, ["Close"]]);
+    press(g, "space");
+    step(g, 2);
+    expect(py(g, "global_vars.awards")).toBe(false);
+  });
+
+  it("chapter three: the road opens after chapter two; three endings, each paying once and leading home", async () => {
+    const g = await start();
+    py(g, ARENA);
+    py(g, 'save_clear()\nh = new_hero("fighter", "Maud", 5)\nenter(h, "square")');
+    const words = () => py<string[]>(g, "[c['words'] for i, c, ok in choices(h)]");
+    expect(words()).not.toContain("The road up the valley to Mourning Vale");
+    py(g, 'set_flag(h, "two_done")\nenter(h, "square")');
+    expect(words()).toContain("The road up the valley to Mourning Vale");
+    // at the bell pit: the letter makes talking easier
+    py(g, 'enter(h, "bell_pit_top")');
+    expect(words().filter((w) => w.startsWith("Show") || w.startsWith('"'))).toEqual(['"Twenty years is long enough. Let them rest."']);
+    py(g, 'set_flag(h, "letter")\nenter(h, "bell_pit_top")');
+    const show = py<number>(g, "[i for i, c, ok in choices(h) if c['words'].startswith('Show')][0]");
+    py(g, `rig(12)\nchoose(h, ${show})`);                                     // 12 + 0 Charisma: DC 12 passes
+    expect(py(g, "[h['scene'], 'vale_done' in h['flags']]")).toEqual(["ending_mercy", true]);
+    expect(py(g, "sorted(k for k in deeds() if 'vale' in k or 'ending' in k)")).toEqual(["ending:mercy", "quest:vale", "quest:vale:fighter"]);
+    expect(words()).toEqual(["Walk home to Ashby Fen"]);
+    py(g, 'enter(h, "bell_pit_top")');
+    expect(words()).toEqual(["Back up the ramp"]);                       // it's over: no fighting him again
+    // after beating him: ring the bell only with the true note
+    py(g, 'h2 = new_hero("cleric", "Ida", 5)\nh = h2\nenter(h, "bell_pit_won")');
+    expect(words()).toEqual(["Break the last mould"]);
+    py(g, 'set_flag(h, "true_note")\nenter(h, "bell_pit_won")');
+    expect(words()).toEqual(["Ring the great bell with the true note", "Break the last mould"]);
+    py(g, "choose(h, 0)");
+    expect(py(g, "[h['scene'], deeds().get('ending:rung'), deeds().get('quest:vale'), deeds().get('quest:vale:cleric')]")).toEqual(["ending_rung", 15, 30, 10]);
+  });
+
+  it("a bot plays the whole story to an ending as every class, reaching level 5", async () => {
     const g = await start();
     py(g, readFileSync(resolve(__dirname, "adventure.bot.py"), "utf8"));
     for (const cls of ["fighter", "rogue", "wizard", "cleric"]) {
-      py(g, `save_clear()\nout = play_story("${cls}", 3, "chapter_two_end")`);
-      const out = py<{ done: boolean; level: number; gear: string[] }>(g, "{'done': out['done'], 'level': out['level'], 'gear': out['hero']['gear']}");
+      py(g, `save_clear()\nout = play_story("${cls}", 3, "vale_done")`);
+      const out = py<{ done: boolean; level: number; gear: string[]; ending: string; two: boolean }>(g,
+        "{'done': out['done'], 'level': out['level'], 'gear': out['hero']['gear'], 'ending': out['scene'], 'two': 'chapter_two_end' in out['hero']['seen']}");
       expect(out.done, cls).toBe(true);
+      expect(out.two, cls).toBe(true);
       expect(out.level, cls).toBe(5);
       expect(out.gear, cls).toContain("cloak_of_protection");
+      expect(out.ending, cls).toMatch(/^ending_/);
     }
-  }, 240_000);
+  }, 300_000);
 });

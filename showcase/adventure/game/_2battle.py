@@ -758,6 +758,18 @@ def foe_turn(b, h, f):
         if f["hp"] <= 0 or b["done"]:
             return
         speed //= 2
+    toll = m.get("toll")
+    if toll:
+        # the founder's bell: a burst about him, not an attack, so a save and not AC
+        if not f["cond"].get("toll_ready", True) and die(h, 6) >= toll["ready_on"]:
+            f["cond"]["toll_ready"] = True
+        if f["cond"].get("toll_ready", True) and dist(f, u) <= toll["r"]:
+            f["cond"]["toll_ready"] = False
+            b["events"].append(["say", f"{m['name']} strikes the bell he carries! (Constitution save, DC {toll['dc']})"])
+            b["events"].append(["toll", f["id"], toll["r"]])
+            n, _ = roll(h, toll["dice"])
+            damage(b, h, u, n // 2 if hero_save(b, h, "con", toll["dc"]) else n, toll["type"])
+            return
     web = m.get("web")
     if web and not f["cond"].get("web_ready", True):
         if die(h, 6) >= web["ready_on"]:
@@ -779,7 +791,7 @@ def foe_turn(b, h, f):
         if dist(f, u) <= 1 or not sight(b, f, u):
             go_to(b, h, f, shooting_square(b, f, u, speed, reach))
         if b["done"] is None and sight(b, f, u) and dist(f, u) <= reach * 4:
-            foe_attack(b, h, f, u)
+            foe_attacks(b, h, f, u)
         return
     if dist(f, u) > reach:
         go_to(b, h, f, near_square(b, f, u, speed, reach))
@@ -787,6 +799,14 @@ def foe_turn(b, h, f):
         if u["cond"].get("hidden") and dist(f, u) <= 1:
             u["cond"].pop("hidden")          # walked right up to you: it's found you
             b["events"].append(["say", "It has found you!"])
+        foe_attacks(b, h, f, u)
+
+
+def foe_attacks(b, h, f, u):
+    """Its attacks this turn: `multi` of them (the armour's two slams), until you're down."""
+    for _ in range(MONSTERS[f["kind"]].get("multi", 1)):
+        if b["done"] is not None or u["hp"] <= 0 or f["hp"] <= 0:
+            return
         foe_attack(b, h, f, u)
 
 

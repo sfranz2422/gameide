@@ -81,6 +81,9 @@ def do_act(what, arg=None):
         room_goto("Create")
     elif what == "title":
         room_goto("Title")
+    elif what == "awards":
+        global_vars.awards = not getattr(global_vars, "awards", False)
+        global_vars.rebuild = True
     # -- making a hero
     elif what == "pick_class":
         m = making()

@@ -1332,7 +1332,7 @@ board). **The rules are the SRD 5.1's (CC-BY-4.0)**, credited on the title and i
 world and story are its own. Never use the D&D name, a published setting or adventure, or the
 teacher's PDF "A Chance Encounter" (personal use only). Phases, each stopped for review: 1 chapter
 one (built 2026-12-10), 2 chapter two (the weir and the wood), gear, levels to 5 (built 2026-12-10),
-3 the curse's source at Mourning Vale, endings, awards. **Keep the words gentle** (the teacher,
+3 the curse's source at Mourning Vale, endings, awards (built 2026-12-11). **Keep the words gentle** (the teacher,
 2026-12-10: "tone down the dead words... a little too much for high school"): the risen are "the
 restless", no bodies, faces or burial clothes, and the zombie is a "Fen Shambler" on screen.
 Every number is `game/_1rules.py`, every fight map `_1fights.py`; `_2hero.py` (the hero, one dict
@@ -1347,10 +1347,14 @@ refighting the same dead was an XP farm. A hero alone gets twice the hit die at 
 (`SOLO_FIRST_HP`): the SRD's numbers expect a party. A screen's draw events must cope with the fight being
 gone: "Onward" ends it in the step and the room changes after that frame draws (a TypeError the
 teacher hit). Gear is `GEAR` (one of each `slot` worn, `wear`); `steel` creatures halve ordinary
-weapons, not magic ones. A monster attack's sixth part is what else a hit does (`knock`, `poison`). Deeds pay renown once ever across heroes
+weapons, not magic ones. A monster attack's sixth part is what else a hit does (`knock`, `poison`). `multi` is
+how many attacks a turn; the founder's `toll` is a save-for-half burst about him. Three endings
+(mercy, rung, broken), each a deed, each leading home so a hero can play on. **Awards are read from
+the deeds** (`earned`, never stored), so an old save has them; `deed` puts a new one in the hero's
+`news`, which `toast` tells. Deeds pay renown once ever across heroes
 (save "deeds"); a quest's `finish` pays `CLASS_FINISH` more once per class. `adventure.bot.py`
 plays the story through the rules (the test runs it for every class): rerun it after changing a
-fight or a monster. The teacher's 18 Gemini pictures (`raw/`, PROMPTS.md; 13-18 are chapter two's) are cut by
+fight or a monster. The teacher's 23 Gemini pictures (`raw/`, PROMPTS.md; 13-18 are chapter two's, 19-23 three's) are cut by
 `cut_sheets.py`: scenes split at the black gap between each pair, cards found on magenta (they
 came as painted cards with backdrops, not cut-out figures), tiles split evenly along each row (the
 black lines between them were too broken to cut by). Tokens are a square about the face (`FACE`):

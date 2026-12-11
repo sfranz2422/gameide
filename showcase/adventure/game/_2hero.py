@@ -270,16 +270,45 @@ def renown():
 
 
 def deed(h, key, points):
-    """A deed pays its renown once, ever. Answers the renown it paid (0 if done before)."""
+    """A deed pays its renown once, ever. Answers the renown it paid (0 if done before).
+    An award it completes goes in the hero's `news`, for the screen to tell."""
     done = deeds()
     if key in done:
         return 0
+    before = earned(done)
     done[key] = points
     save_set("deeds", done)
     if key not in h["deeds_here"]:
         h["deeds_here"].append(key)
     high_score(renown())
+    for a in AWARDS:
+        if a["key"] in earned(done) and a["key"] not in before:
+            h.setdefault("news", []).append(f"Award: {a['name']}!")
     return points
+
+
+def has_award(a, done):
+    if "all" in a and not all(k in done for k in a["all"]):
+        return False
+    if "prefix" in a and sum(1 for k in done if k.startswith(a["prefix"][0])) < a["prefix"][1]:
+        return False
+    if "renown" in a and sum(done.values()) < a["renown"]:
+        return False
+    return True
+
+
+def earned(done=None):
+    """The awards earned: worked out from the deeds every time, never kept, so they can't
+    disagree with them."""
+    done = deeds() if done is None else done
+    return [a["key"] for a in AWARDS if has_award(a, done)]
+
+
+def news(h):
+    """What the hero has to be told (awards), once."""
+    n = h.get("news", [])
+    h["news"] = []
+    return n
 
 
 def say(h, words):
