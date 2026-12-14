@@ -49,7 +49,7 @@ once: set shades_past
 === vale_houses
 pic: vale_village
 At the top of the lane stands a bigger house, a little bell hung over its door. Beyond it, the foundry: a wall, a yard, and a long hall under three chimneys. Light moves inside.
-* Search the house with the bell over the door :: if !letter, !house_searched; check int investigation 12 vale_letter vale_nothing
+* Search the house with the bell over the door :: if !letter; once; check int investigation 12 vale_letter vale_nothing
 * Rest by the dry well :: once; do rest short; go vale_rested
 * On to the foundry :: go foundry_gate
 * Back down the lane :: go vale_village
@@ -72,7 +72,6 @@ once: set letter, xp 100
 === vale_nothing
 pic: vale_village
 Dust, dark rooms, and a door that won't open without breaking it. You leave the house in peace.
-once: set house_searched
 * Back :: go vale_houses
 
 === foundry_gate
@@ -120,7 +119,7 @@ The casting hall is long and hot. Bells hang cooling from the beams, rows of the
 ? hall_clear: The hall is quiet but for the ticking of cooling metal.
 * Fight the watchman :: if !hall_clear; fight foundry_hall foundry_hall_won foundry_hall_fled
 * "Your watch is over. You can rest now." :: if !hall_clear; check cha persuasion 15 foundry_hall_rest foundry_hall_angry
-* Search the founder's workbench :: if hall_clear, !true_note, !bench_tried; check int investigation 12 foundry_book foundry_bench_nothing
+* Search the founder's workbench :: if hall_clear, !true_note; once; check int investigation 12 foundry_book foundry_bench_nothing
 * Down the ramp to the bell pit :: if hall_clear; go bell_pit_top
 * Back out to the yard :: go foundry_gate
 
@@ -159,7 +158,6 @@ once: set true_note, xp 100
 === foundry_bench_nothing
 pic: foundry_hall
 Drawings, numbers and soot, more than anyone could read in a week. You don't find what you're looking for.
-once: set bench_tried
 * Back :: go foundry_inside
 
 === bell_pit_top

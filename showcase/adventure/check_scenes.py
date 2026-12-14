@@ -24,7 +24,7 @@ A choice's parts, split by ';':
     has holy_water           only while carrying one
     wears !splint            only while not wearing it (`wears splint`: only while wearing it)
     gold 10                  costs this much (shown greyed when short; pay with `do gold -10`)
-    once                     gone once taken
+    once                     gone once taken (a failed check comes back after a long rest)
     do <effects>             effects on choosing it
 and exactly one of:
     go <scene>
@@ -37,7 +37,9 @@ finish KEY N (a quest: KEY's renown, and more the first time as each class).
 
 THE CHECKS (each refuses the build): every scene named exists; every scene can be
 reached from `start`; every scene but an `end` has at least one choice with no
-condition at all, so nobody is ever stuck; every flag tested is set somewhere (a
+condition at all; from anywhere a hero can get to, an ending can still be reached with
+every roll failed and without any class, thing, gold or one-time choice (`stuck`: a page
+with a button on it can still be part of a circle with no way out); every flag tested is set somewhere (a
 misspelt flag would silently never be true); skills belong to their ability; fights,
 items and classes exist.
 """
@@ -247,7 +249,72 @@ def problems(scenes):
     for k, s in scenes.items():
         if k not in seen:
             bad.append(f"{s['where']}: nothing leads to {k}")
-    return bad
+    return bad or stuck(scenes)       # (walked only once every scene named is there)
+
+
+def is_ending(s):
+    return s["end"] or any(e[0] == "deed" and e[1].startswith("ending:") for e in s["once"])
+
+
+def stuck(scenes):
+    """
+    Walks every state a hero can be in (the scene, and the flags that choices ask about),
+    then works back from the endings. A state no ending can be reached from is a circle:
+    students went round one (2026-12-14: ask about the bell, then for a bed, and nobody
+    ever mentioned the cellar again, so the hill never opened). Getting out may never
+    depend on a lucky roll, a class, a thing, gold or a one-time choice; a fight counts
+    as won, since it can be fought again. Gives back one line for each such scene.
+    """
+    asked = {f.lstrip("!") for s in scenes.values() for c in s["choices"] for f in c.get("if", [])}
+
+    def after(flags, effects):
+        new = {e[1] for e in effects if e[0] == "set"} & asked
+        gone = {e[1] for e in effects if e[0] == "unset"}
+        return flags if new <= flags and not gone & flags else frozenset((flags | new) - gone)
+
+    def enter(flags, key):
+        return key, after(flags, scenes[key]["once"] + scenes[key]["do"])
+
+    first = enter(frozenset(), "start")
+    came, back, todo, good = {first: None}, {}, [first], []
+    while todo:
+        state = todo.pop()
+        key, flags = state
+        if is_ending(scenes[key]):
+            good.append(state)
+            continue
+        for c in scenes[key]["choices"]:
+            if any((f[1:] in flags) if f[0] == "!" else (f not in flags) for f in c.get("if", [])):
+                continue
+            then = after(flags, c.get("do", []))
+            sure = not any(c.get(k) for k in ("class", "has", "gold", "once", "wears"))
+            counts = c.get("go") or c.get("check", {}).get("fail") or c.get("fight", {}).get("win")
+            for to in leads(c):
+                n = enter(then, to)
+                if n not in came:
+                    came[n] = state
+                    todo.append(n)
+                if sure and to == counts:
+                    back.setdefault(n, []).append(state)
+    fine = set(good)
+    while good:
+        for b in back.get(good.pop(), ()):
+            if b not in fine:
+                fine.add(b)
+                good.append(b)
+    out = {}
+    for state in came:
+        if state not in fine and state[0] not in out:
+            path, at = [], state
+            while at:
+                path.append(at[0])
+                at = came[at]
+            out[state[0]] = path[::-1]
+    if not out:
+        return []
+    short = min(out.values(), key=len)
+    return [f"a hero can be stuck for good, with no way on to an ending, in: {', '.join(sorted(out))} "
+            f"(one way there: {' > '.join(short)})"]
 
 
 def compiled(scenes):

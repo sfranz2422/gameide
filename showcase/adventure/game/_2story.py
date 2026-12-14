@@ -49,6 +49,20 @@ def shown(h, c, i):
     return True
 
 
+def try_again(h):
+    """
+    After a long rest, the one-time checks this hero failed are offered again: failing
+    them all used to leave pages with nothing to do (the tower never could be climbed).
+    A failed one is one whose pass scene was never seen, so older saves get theirs back.
+    """
+    for flag in [f for f in h["flags"] if f.startswith("took:")]:
+        _, scene, i = flag.split(":")
+        cs = SCENES[scene]["choices"] if scene in SCENES else []
+        c = cs[int(i)] if int(i) < len(cs) else {}
+        if c.get("check") and c["check"]["pass"] not in h["seen"]:
+            h["flags"].remove(flag)
+
+
 def choices(h):
     """[(index, choice, can afford)] for the choices on offer."""
     s = here(h)
@@ -115,6 +129,7 @@ def apply(h, effects):
         elif verb == "rest":
             if e[1] == "long":
                 long_rest(h)
+                try_again(h)
                 notes.append("Rested: hit points, spells and powers back")
             else:
                 n = short_rest(h)
@@ -163,6 +178,8 @@ def choose(h, i):
         adv = 1 if ch.get("adv") and flag_test(h, ch["adv"]) else 0
         r = check(h, ch["ability"], ch.get("skill"), ch["dc"], adv)
         notes += enter(h, ch["pass"] if r["ok"] else ch["fail"])
+        if c.get("once") and not r["ok"]:
+            notes.append("You can try that again after a night's rest")
         return {"kind": "check", "notes": notes, "check": r}
     if c.get("fight"):
         fg = c["fight"]

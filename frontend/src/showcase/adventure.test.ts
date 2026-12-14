@@ -188,6 +188,37 @@ describe.runIf(have)("Duskbell", () => {
     expect(words()).not.toContain("Pick the lock");                    // rogues only
   });
 
+  it("a hero who asked about the bell, then for a bed, can still get to the cellar and the hill", async () => {
+    // a student's save: the cellar was never mentioned again, so the hill never opened
+    const g = await start();
+    py(g, 'h = new_hero("fighter", "Maud", 5)\nfor k in ("start", "inn_arrive", "inn_bell", "inn"): enter(h, k)');
+    py(g, "def take(words):\n    return choose(h, next(i for i, c, ok in choices(h) if c['words'].startswith(words)))");
+    py(g, "take('\"Someone should')\ntake('\"Show me')");
+    expect(py(g, "h['scene']")).toBe("cellar_top");
+    py(g, 'enter(h, "inn")');
+    expect(py(g, "[c['words'] for i, c, ok in choices(h)]")).not.toContain('"Someone should go down into that crypt."');
+    py(g, 'enter(h, "square")');
+    expect(py(g, "' '.join(words(h))")).toContain("Odile at the Lantern");   // why the hill is closed, and who to ask
+  });
+
+  it("a failed one-time check comes back after a night's rest, in saves from before too; a passed one doesn't", async () => {
+    const g = await start();
+    py(g, 'h = new_hero("fighter", "Maud", 5)\nenter(h, "chapel")');
+    const offered = () => py<string[]>(g, "[c['words'] for i, c, ok in choices(h) if c.get('check')]");
+    const all = ["Search the vestry", "Study the swaying rope", "Climb the tower to the bell"];
+    expect(offered()).toEqual(all);
+    py(g, "real_die, die = die, lambda hh, s: 1");
+    expect(py(g, "choose(h, 2)['notes']")).toContain("You can try that again after a night's rest");
+    py(g, 'enter(h, "chapel")\nchoose(h, 0)\nenter(h, "chapel")');
+    expect(offered()).toEqual([all[1]]);
+    py(g, "die = lambda hh, s: s\nchoose(h, 1)\nenter(h, 'chapel')");   // the rope: a 20
+    expect(offered()).toEqual([]);
+    py(g, "apply(h, [['rest', 'short']])");
+    expect(offered()).toEqual([]);
+    py(g, "apply(h, [['rest', 'long']])");
+    expect(offered()).toEqual([all[0], all[2]]);
+  });
+
   it("applies a scene's effects: once the first time, every time for `do`; a story's hurt never drops you", async () => {
     const g = await start();
     py(g, 'h = new_hero("fighter", "Maud", 5)');
@@ -223,6 +254,14 @@ except c.Bad as e:
     expect(check("=== start\n? sawit: Hi.\n* On :: do set saw_it; go fallen\n=== fallen\nend\nx\n")).toContain("the flag sawit is never set");
     expect(check("=== start\nHi.\n* On :: go nowhere\n=== fallen\nend\nx\n")).toContain("no scene called nowhere");
     expect(check("=== start\nHi.\n* Sneak :: check str stealth 12 fallen fallen\n=== fallen\nend\nx\n")).toContain("stealth isn't a str skill");
+    // a circle: every page has a button, but asking the wrong thing first closes the only way on
+    const circle = (more: string) => "=== start\nHi.\n* Ask :: if !asked; go told\n* Wait :: go start\n" + more +
+      "=== told\nonce: set asked\nOh.\n* Go now :: go fallen\n* Later :: go start\n=== fallen\nend\nx\n";
+    expect(check(circle(""))).toContain("stuck for good");
+    expect(check(circle("* Go :: if asked; go fallen\n"))).toBe("");
+    // a way out that needs luck, or is there only once, isn't one
+    expect(check(circle("* Go :: if asked; check str athletics 12 fallen start\n"))).toContain("stuck for good");
+    expect(check(circle("* Go :: if asked; once; go fallen\n"))).toContain("stuck for good");
     expect(check("=== start\nHi.\n* Fight :: fight dragons start fallen\n=== fallen\nend\nx\n")).toContain("no fight called dragons");
   });
 

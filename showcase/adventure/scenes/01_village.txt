@@ -55,6 +55,7 @@ The Lantern's common room: low beams, a sulky fire, the smell of onions and wet 
 ? cellar_done: Odile slides you a bowl of stew without being asked.
 ? bell_quiet: Somebody has hung a garland of dried rowan over the door. The whole room raises a cup when you come in.
 * Talk to Odile about the bell :: if !heard_bell; go inn_bell
+* "Someone should go down into that crypt." :: if heard_bell, !cellar_asked; go inn_ask
 * "About that cellar..." :: if cellar_asked, !cellar_done; go cellar_top
 * Ask Odile what she's heard :: if heard_bell; go inn_rumours
 * Take a room for the night (rest) :: gold 2; do gold -2, rest long; go inn_slept
@@ -77,6 +78,7 @@ You sleep with your boots on. Twice the bell wakes you, and once something scrat
 pic: square
 Ashby Fen's square: a well, a stone cross, shuttered windows. The chapel hill rises behind the roofs, and the tower watches everything.
 ? !bell_quiet: The light is already going. Every door you pass is barred.
+? !cellar_done: The lane up to the chapel hill is barred, and nobody will open it for a stranger. Odile at the Lantern knows everyone here. If she vouched for you, they might.
 ? bell_quiet: Children are out. Someone is whistling.
 * The Lantern inn :: go inn
 * The Dawn House (Sister Wenna) :: go wenna
@@ -92,7 +94,7 @@ pic: road
 The causeway runs back into the mist. Somewhere out there are other villages, and other roads.
 
 But the bell is here. Whatever you came for, it can wait until Ashby Fen can sleep.
-? bell_quiet: (The road up the valley to Mourning Vale is Duskbell's next chapter, still being written.)
+? bell_quiet: (The road up the valley to Mourning Vale starts from the square, once the notices by the well are answered.)
 * Back to the square :: go square
 
 === wenna
