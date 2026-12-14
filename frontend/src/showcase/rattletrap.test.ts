@@ -231,6 +231,110 @@ describe.skipIf(!have)("Rattletrap", () => {
     });
   });
 
+  describe("a first-time player", () => {
+    it("is walked through level 1, part by part, to a car that wins", async () => {
+      const g = await workshop(0);
+      for (let n = 0; n < 5; n++) {
+        const [c, r, kind] = py<[number, number, string]>(g, "next_to_show()");
+        click(g, buttonAt(g, "pick", `"${kind}"`));
+        click(g, cellAt(g, c, r));
+      }
+      expect(py(g, "next_to_show()")).toBeUndefined();
+      step(g);
+      expect(py(g, "[b.hot for b in instances('Button') if b.act == 'go']")).toEqual([true]);
+      expect(drive(g, {}).won).toEqual([1, 1, 1]);
+      py(g, "do_act('rebuild')");
+      step(g, 2);
+      py(g, "plan().clear()");
+      expect(py(g, "next_to_show()")).toBeUndefined(); // won once: no more showing
+    });
+
+    it("is told what will stop a car, and every car that wins is told nothing", async () => {
+      const g = await workshop(1);
+      const says = (...rows: string[]) => {
+        py(g, `global_vars.plan = {(c, r): [k, t] for c, r, k, t in ${JSON.stringify(car(...rows))}}`);
+        return py<string>(g, "advice(plan())");
+      };
+      expect(says("", "", "CDM")).toMatch(/no wheels/);
+      expect(says("", "", "oDM")).toMatch(/drags on the ground/); // the wheel beside Bandit, as a class built it
+      expect(says("", "DM", "o")).toMatch(/tips over/);
+      expect(says("", "CDC", "o o")).toMatch(/Add a motor/);
+      expect(says("", "CDM", "o o")).toBe("");
+      CARS.forEach((c, i) => {
+        py(g, `global_vars.level = ${i}\nglobal_vars.plan = {(c, r): [k, t] for c, r, k, t in ${JSON.stringify(c.parts)}}`);
+        expect(py(g, "advice(plan())"), `level ${i + 1}`).toBe("");
+      });
+    });
+
+    it("is told why Right does nothing without a motor", async () => {
+      const g = await workshop(1, car("", "CDC", "o o"));
+      press(g, "enter");
+      press(g, "right");
+      expect(py(g, "global_vars.told")).toMatch(/no motor/);
+    });
+
+    it("is told which key to press when a good car just sits there", async () => {
+      const g = await workshop(1, car("", "CDM", "o o"));
+      press(g, "enter");
+      step(g, 200);
+      expect(py(g, "what_to_press()")).toMatch(/Hold the Right arrow/);
+      down(g, "right");
+      step(g, 30);
+      expect(py(g, "what_to_press()")).toBe("");
+      const f = await workshop(5, car("", "CDF", "o o"));
+      press(f, "enter");
+      step(f, 200);
+      expect(py(f, "what_to_press()")).toMatch(/Press Up/);
+    });
+
+    it("is told the real reason when stuck: the motor that broke off, wheels that slip", async () => {
+      const g = await workshop(2, car("", "CDM", "o o"));
+      press(g, "enter");
+      py(g, "m = instances('Motor')[0]\nfor j, pair in list(global_vars.joints.items()):\n    if m in pair and global_vars.driver in pair:\n        m.push(60, 0)");
+      step(g, 3);
+      expect(py(g, "global_vars.told")).toBe("The motor broke off!");
+      expect(py(g, "why_stuck()")).toMatch(/motor broke off/);
+      const s = await workshop(3, car("", "CDMC", "o  o"));
+      drive(s, { gas: 99 }, 30);
+      expect(py(s, "(stuck(), why_stuck())")).toEqual([true, "The wheels are slipping. Truck tires grip."]);
+    });
+
+    // The teacher couldn't pass levels 2 and 3 with good cars, holding Right: only cars.py's
+    // had ever been driven. These are cars a class builds, driven the way a class drives.
+    const ORDINARY: [number, string[][], { fans?: number[]; rockets?: number[] }?][] = [
+      [3, [["", "CDM", "o o"], ["", "MDC", "o o"], ["", "CDMC", "o  o"], ["", "CDCM", "o  o"], [" M", "CDC", "o o"], [" D", "CMC", "o o"]]],
+      [4, [["", "CDM", "O O"], ["", "MDC", "O O"], ["", "CDMC", "O  O"], [" D", "CMC", "O O"]]],
+      [5, [["", "CDM", "o o"], ["", "CDMC", "o  o"], ["", "CDM", "O O"], ["", "SDMS", "O  O"], ["", "MDC", "o o"]]],
+      [6, [["", "CDF", "o o"], ["", "FDC", "o o"], ["", "FDFC", "o  o"]], { fans: [0] }],
+      [7, [["", "", "SDMS", "O  O"], ["", "", "SMDS", "O  O"], ["", "", "CDMC", "o  o"], ["", "", "MDC", "O O"]]],
+      [8, [["", "RDMC", "o  o"], ["", "RDMC", "O  O"]], { rockets: [29] }],
+      [9, [["", "", "CDM", "o o"], ["", "", "MDC", "o o"], ["", "BB", "CDM", "o o"], ["", "BBB", "SDM", "O O"]]],
+      [10, [["", "", "CDM", "o o"], ["", "", "CDMC", "O  O"], ["", "", "SDMS", "O  O"], ["", "", "RDMC", "o  o"]]],
+      [11, [["", "BB", "CDM", "o o"], ["", "BBB", "SDM", "O O"], ["", "BBB", "FDM", "o o"]], { fans: [0] }],
+      [12, [["", "", "CDM", "o o"], ["", "", "CDMC", "O  O"], ["", "", "SDMS", "O  O"], ["", "", "MDC", "O O"], ["", "", "CDF", "o o"]], { fans: [0] }],
+    ];
+    ORDINARY.forEach(([n, cars, how]) => {
+      it(`gets over level ${n}'s line in ordinary cars, just holding Right`, async () => {
+        for (const rows of cars) expect(drive(await workshop(n - 1, car(...rows)), { gas: 99, ...how }, 45).mode, rows.join("/")).toBe("done");
+      }, 60_000);
+    });
+
+    it("wins level 2 with any sensible car, holding Right all the way", async () => {
+      const cars = [["", "CDM", "o o"], ["", "MDC", "o o"], ["", "CDCM", "o  o"], ["", "DM", "oo"], ["", "CDM", "ooo"], [" D", "CMC", "o o"], ["  M", "CDC", "o o"], ["", "CDCM", "oooo"]];
+      for (const rows of cars) expect(drive(await workshop(1, car(...rows)), { gas: 99 }, 20).mode, rows.join("/")).toBe("done");
+    }, 60_000);
+
+    it("sees ground that stays still: no picture cut in pieces animates", async () => {
+      // the whole ground slid along under the workshop, and screenshots never showed it
+      const g = await workshop(0);
+      const frames = () => py<number[]>(g, "[o.image_index for k in ('Dirt', 'Crust') for o in instances(k)]");
+      const before = frames();
+      expect(before.length).toBeGreaterThan(100);
+      step(g, 30);
+      expect(frames()).toEqual(before);
+    });
+  });
+
   describe("on the road", () => {
     it("a motor drives the wheels forward and back, and without one the gas does nothing", async () => {
       const go = async (parts: Part[], key: string) => {
@@ -265,10 +369,10 @@ describe.skipIf(!have)("Rattletrap", () => {
       expect(drive(grip, { gas: 99 }, 15).mode).toBe("done");
     });
 
-    it("flat out over the speed bumps a crate car comes apart; driven gently it doesn't", async () => {
-      const fast = drive(await workshop(2, car("", "CDMC", "o  o")), { gas: 99 }, 15);
+    it("a crate car comes apart on the big drop, and a steel one doesn't", async () => {
+      const fast = drive(await workshop(6, car("", "", "CDM", "O O")), { gas: 99 }, 15);
       expect(fast.lost).toBeGreaterThan(0);
-      const slow = drive(await workshop(2, car("", "CDMC", "o  o")), { gas: 3 }, 25);
+      const slow = drive(await workshop(6, car("", "", "SDMS", "O  O")), { gas: 99 }, 25);
       expect(slow).toEqual({ mode: "done", won: [1, 1, 1], lost: 0 });
     });
 

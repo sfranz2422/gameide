@@ -7,6 +7,7 @@
 
 # === create
 global_vars.mode = "build"
+global_vars.t = 0
 global_vars.focus = None
 global_vars.told, global_vars.told_for = "", 0
 global_vars.tool = "driver"
@@ -39,6 +40,7 @@ music_play("tune", volume=0.2)
 
 # === step
 mode = global_vars.mode
+global_vars.t += 1
 # A Python check question waits for a fair moment: never while the car's moving, or
 # halfway through drawing parts into the grid.
 question_ok((mode != "run" or stuck()) and not mouse_check("left"))
@@ -55,6 +57,8 @@ if mode == "build":
     for b in instances("Button"):
         if b.act == "pick":
             b.lit = b.arg == global_vars.tool
+        elif b.act == "go":
+            b.hot = not (not_ready(plan()) or advice(plan()))      # bright once there's a car that will go
     build_step(self)
 elif mode == "run":
     run_step(self)

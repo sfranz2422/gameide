@@ -111,14 +111,16 @@ def go():
     clear_buttons()
     drive_off()
     global_vars.mode = "run"
-    global_vars.steps = 0
+    global_vars.steps = global_vars.idle = 0
     global_vars.far, global_vars.far_at = global_vars.driver.x, 0      # the furthest yet, and when
     camera_zoom(ROAD_ZOOM, 40)
     sound_play("go", volume=0.8)
     y = VIEW_H - 62
-    make_button(16, y, 110, 46, "Back up", "reverse")
-    make_button(134, y, 110, 46, "Drive", "gas")
-    x = 262
+    x = 16
+    if working("motor"):
+        make_button(16, y, 110, 46, "Back up", "reverse")
+        make_button(134, y, 110, 46, "Drive", "gas")
+        x = 262
     for kind, act, words in (("rocket", "rocket", "Rocket"), ("fan", "fans", "Fans"), ("balloon", "balloon", "Let go")):
         if working(kind):
             b = make_button(x, y, 124, 46, words, act)

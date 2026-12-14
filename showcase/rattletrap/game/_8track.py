@@ -1,6 +1,7 @@
 # script: track
 # What the Track does each step in the workshop and on the road, and what it draws.
 
+IDLE_AFTER = 45          # steps slow and not driven before it says which key to press
 STUCK_AFTER = 240        # steps without getting anywhere before the game says R starts again
 
 
@@ -55,7 +56,13 @@ def run_step(t):
         do_act("rebuild")
         return
     check_joints()
-    drive((1 if held("gas") else 0) - (1 if held("reverse") else 0))
+    if (pressed("gas") or pressed("reverse")) and not working("motor") and global_vars.told_for == 0:
+        tell("There's no motor on this car, so it only rolls.")
+    gas = (1 if held("gas") else 0) - (1 if held("reverse") else 0)
+    drive(gas)
+    # How long it's been slow with nobody driving it: see what_to_press().
+    slow = abs(global_vars.driver.hspeed) < 2.5
+    global_vars.idle = global_vars.idle + 1 if slow and gas == 0 else 0
     if pressed("rocket"):
         fire_rocket()
     if pressed("fans"):
@@ -77,6 +84,43 @@ def stuck():
     return global_vars.mode == "run" and global_vars.steps - global_vars.far_at > STUCK_AFTER
 
 
+def why_stuck():
+    """Why the car isn't getting anywhere, in words. "Stuck!" alone left a class holding
+    Right for 46 seconds in a car whose motor had fallen off."""
+    had = [kind for kind, _ in plan().values()]
+    if "motor" in had and not working("motor"):
+        return "Your motor broke off, so nothing turns the wheels."
+    if any(k in WHEELS for k in had) and not (working("wheel") or working("tire")):
+        return "All its wheels broke off."
+    if advice(plan()):
+        return advice(plan())
+    turned = abs((global_vars.driver.image_angle + 180) % 360 - 180)
+    if turned > 60:
+        return "It tipped over."
+    if global_vars.lost:
+        return "Too much of it fell off."
+    if working("motor") and any(abs(w.spin) > 8 for w in working("wheel")):
+        return "The wheels are slipping." + (" Truck tires grip." if "tire" in level()["parts"] else " Take a run at it.")
+    return ""
+
+
+def what_to_press():
+    """
+    The key that would get this car going, while it's slow and nobody's pressing it, or
+    "". A good car sat still on level 2 with only "Stuck!" to go by: nothing on the road
+    ever said to hold Right.
+    """
+    if global_vars.mode != "run" or global_vars.idle < IDLE_AFTER:
+        return ""
+    if working("motor"):
+        return "Hold the Right arrow (or Drive) to go!"
+    if working("fan") and not fans_on():
+        return "Press Up to switch the fans on!"
+    if any(not o.lit for o in working("rocket")):
+        return "Press Space to set off a rocket!"
+    return ""
+
+
 # ---------------------------------------------------------------- drawing: the room
 
 def draw_workshop():
@@ -93,6 +137,10 @@ def draw_workshop():
         draw_line(x1 + c * CELL, y1, x1 + c * CELL, y2, 1)
     for r in range(up + 1):
         draw_line(x1, y1 + r * CELL, x2, y1 + r * CELL, 1)
+    if next_to_show():
+        for c, r, kind in level()["show"]:
+            if (c, r) not in plan():
+                draw_sprite_ext("part_" + kind, 0, *cell_xy(c, r), 0.5, 0.5, 0, "white", 0.7)
     draw_set_alpha(1)
 
 
@@ -105,6 +153,13 @@ def draw_over_grid():
             tip, dx, dy = 13, math.cos(a), -math.sin(a)
             draw_set_color("#ffffff")
             draw_triangle(x + dx * tip, y + dy * tip, x + dx * 6 - dy * 5, y + dy * 6 + dx * 5, x + dx * 6 + dy * 5, y + dy * 6 - dx * 5)
+    show = next_to_show()
+    if show:
+        x, y = cell_xy(show[0], show[1])
+        grow = 2 + 2 * math.sin(global_vars.t / 9)
+        draw_set_color(GOOD)
+        for k in (0, 1):
+            draw_rect(x - CELL / 2 - grow + k, y - CELL / 2 - grow + k, x + CELL / 2 + grow - k, y + CELL / 2 + grow - k, True)
     cell = global_vars.at if keyed() else cell_at(mouse_x, mouse_y)
     if cell is None:
         return
@@ -146,15 +201,24 @@ def draw_build_gui():
     title(236, 8, f"{global_vars.level + 1}. {l['name']}", GOLD, 22)
     draw_map(240, 34, 714, 92)
     draw_goals(734, 4)
-    text(475, 102, l["tip"], INK, 17, "center", 480)
+    show = next_to_show()
     tool = global_vars.tool
+    wrong = not_ready(plan())
+    if show:
+        name = PARTS[show[2]]["name"]
+        what = "Now click the green square." if tool == show[2] else f"Click {name} in the shop on the left."
+        title(475, 100, what, GOOD, 24, "center")
+    elif "show" in l and not wrong and not stars_of(global_vars.level)[0]:
+        title(475, 100, "Your car's ready. Press Go!", GOOD, 24, "center")
+    else:
+        text(475, 102, l["tip"], INK, 17, "center", 480)
     words = PARTS[tool]["tell"] if tool != "none" else "Click a part to take it out. A right click does too, whatever is picked."
     if tool != "none" and PARTS[tool].get("turns"):
         words += " Click it again to turn it."
     panel(4, VIEW_H - 62, VIEW_W - 376, VIEW_H - 4)
     text(16, VIEW_H - 54, words, INK, 15, "left", VIEW_W - 400)
-    wrong = not_ready(plan())
-    if plan() and wrong:
+    wrong = wrong or advice(plan())
+    if plan() and wrong and not show:
         text(VIEW_W / 2 + 110, VIEW_H - 92, wrong, GOLD, 16, "center")
 
 
@@ -165,8 +229,12 @@ def draw_run_gui():
     text(214, 14, "All in one piece" if not lost else f"{lost} fell off", GOOD if not lost else BAD, 16, "right")
     panel(232, 4, 728, 60, 0.6)
     draw_map(244, 6, 716, 58)
-    if stuck():
-        text(VIEW_W / 2, 92, "Stuck? Press R to go back to the workshop.", GOLD, 20, "center")
+    key = what_to_press()
+    if key:
+        title(VIEW_W / 2, 84, key, GOOD if global_vars.t // 20 % 2 else GOLD, 30, "center")
+    elif stuck():
+        title(VIEW_W / 2, 84, "Stuck! " + why_stuck(), GOLD, 24, "center")
+        text(VIEW_W / 2, 116, "Press R, or Workshop, to change the car.", INK, 18, "center")
     if question_waiting():
         text(VIEW_W / 2, 66, "Python question after this run", GOLD, 14, "center")
 

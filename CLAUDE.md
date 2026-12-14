@@ -1382,3 +1382,9 @@ changing any number, since one part's weight moves every level. The board is tot
 - Art: the teacher's 9 Gemini sheets (`raw/`), cut by `cut_sheets.py` into `art/`. The cart wheel came
   with its bracket, which would have gone round with it, so `whole_wheel` makes it from one clean fifth;
   magenta seen through the fan's blades goes grey; the junk heaps are hazed or the car is lost in front of them.
+- **A picture cut into frames and shown by `image_index` needs `image_speed = 0`**: the Dirt's 32 pieces
+  animated and the whole ground slid, which no screenshot shows. `advice(plan)` says in words what will stop
+  a car that's allowed to go; level 1's `show` walks a new player through building one until it's won.
+- **A level is fair when ordinary cars finish it with Right just held down** (`ORDINARY` in the test), not when
+  some car can win it: tuned only on cars.py's winners, levels 3, 5 and 6 stopped the teacher and nearly every
+  sensible car. Run a pool of cars a class would build after changing any level or part.

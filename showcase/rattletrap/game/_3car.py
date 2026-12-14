@@ -134,6 +134,34 @@ def not_ready(p):
     return ""
 
 
+def advice(p):
+    """
+    What will stop a car that's allowed to go from getting anywhere, or "". The first
+    classes to play put Bandit on the ground with a wheel beside him, pressed Go!, and sat
+    there with nothing to say why.
+    """
+    wheels = [cell for cell, (kind, _) in p.items() if kind in WHEELS]
+    low = max((r for (_, r), (kind, _) in p.items() if kind != "balloon"), default=0)
+    if not wheels:
+        return "It has no wheels, so it won't roll."
+    if any(r == low and p[(c, r)][0] not in WHEELS and p[(c, r)][0] != "balloon" for c, r in p):
+        return "It drags on the ground. Only wheels go in its lowest row."
+    if len({c for c, r in wheels if r == low}) < 2:
+        return "It tips over. It needs two wheels, spread apart."
+    engines = [k for k in ("motor", "fan", "rocket") if k in level()["parts"]]
+    if engines and not any(kind in engines for kind, _ in p.values()):
+        return f"Nothing pushes it. Add a {PARTS[engines[0]]['name'].lower()}."
+    return ""
+
+
+def next_to_show():
+    """On a level that shows you how, the next part to put in: (c, r, kind). None when
+    it's all there, when you've made a car of your own that'll go, or once it's been won."""
+    if stars_of(global_vars.level)[0] or (not not_ready(plan()) and not advice(plan())):
+        return None
+    return next((s for s in level().get("show", []) if plan().get((s[0], s[1]), [None])[0] != s[2]), None)
+
+
 def save_plan():
     save_set(f"car_{global_vars.level}", [[c, r, kind, turn] for (c, r), (kind, turn) in sorted(plan().items())])
 
@@ -224,7 +252,11 @@ def check_joints():
             if o.kind == "balloon":
                 o.tied = None
     sound_play("snap", volume=0.8)
-    return count_lost()
+    had = len(working("motor"))
+    n = count_lost()
+    if had and not working("motor") and global_vars.mode == "run":
+        tell("The motor broke off!")
+    return n
 
 
 def count_lost():

@@ -15,26 +15,26 @@ CELL = 32
 METER = 32
 
 PARTS = {
-    "driver": {"name": "Bandit", "object": "Bandit", "price": 0, "weight": 2.0, "strength": 11,
+    "driver": {"name": "Bandit", "object": "Bandit", "price": 0, "weight": 2.0, "strength": 16.5,
                "tell": "The driver. Every car needs one, and Bandit has to cross the finish line."},
-    "crate": {"name": "Crate", "object": "Crate", "price": 2, "weight": 1.0, "strength": 8.5,
+    "crate": {"name": "Crate", "object": "Crate", "price": 2, "weight": 1.0, "strength": 12.75,
               "tell": "Holds other parts together. Light and cheap, but it snaps in a hard crash."},
-    "steel": {"name": "Steel frame", "object": "Steel", "price": 5, "weight": 2.0, "strength": 30,
+    "steel": {"name": "Steel frame", "object": "Steel", "price": 5, "weight": 2.0, "strength": 45,
               "tell": "Much stronger than a crate, and twice as heavy."},
-    "wheel": {"name": "Cart wheel", "object": "CartWheel", "price": 3, "weight": 0.8, "strength": 10,
+    "wheel": {"name": "Cart wheel", "object": "CartWheel", "price": 3, "weight": 0.8, "strength": 15,
               "radius": 12, "grip": 0.4,
               "tell": "Off a shopping cart. Rolls fine, slips on steep hills. Hangs from the part next to it."},
-    "tire": {"name": "Truck tire", "object": "Tire", "price": 6, "weight": 1.4, "strength": 26,
+    "tire": {"name": "Truck tire", "object": "Tire", "price": 6, "weight": 1.4, "strength": 39,
              "radius": 15, "grip": 2.2,
              "tell": "Grips hills and takes big bumps. Heavier than a cart wheel."},
-    "motor": {"name": "Motor", "object": "Motor", "price": 8, "weight": 2.5, "strength": 11, "force": 2.1,
+    "motor": {"name": "Motor", "object": "Motor", "price": 8, "weight": 2.5, "strength": 16.5, "force": 2.1,
               "tell": "Turns every wheel on the car. Hold Right to drive and Left to back up. Two motors pull twice as hard."},
-    "fan": {"name": "Fan", "object": "Fan", "price": 6, "weight": 1.2, "strength": 10, "force": 0.8, "turns": True,
+    "fan": {"name": "Fan", "object": "Fan", "price": 6, "weight": 1.2, "strength": 15, "force": 0.8, "turns": True,
             "tell": "Pushes the way its arrow points, for as long as you like. Up turns the fans on and off."},
-    "rocket": {"name": "Soda rocket", "object": "Rocket", "price": 5, "weight": 1.0, "strength": 11,
+    "rocket": {"name": "Soda rocket", "object": "Rocket", "price": 5, "weight": 1.0, "strength": 16.5,
                "force": 1.6, "burn": 45, "turns": True,
                "tell": "One big push the way its arrow points, then it's empty. Space sets off the next one."},
-    "balloon": {"name": "Balloon", "object": "Balloon", "price": 4, "weight": 0.2, "strength": 10, "force": 0.95,
+    "balloon": {"name": "Balloon", "object": "Balloon", "price": 4, "weight": 0.2, "strength": 15, "force": 0.95,
                 "tell": "Lifts whatever it's tied to. Down lets one go."},
 }
 PART_ORDER = ["driver", "crate", "wheel", "motor", "tire", "steel", "fan", "rocket", "balloon"]
@@ -52,7 +52,7 @@ BRAKE = 0.25             # a wheel with the motor off slows by this many degrees
 JUNK = {
     "Barrel": {"weight": 1.0, "grip": 0.25, "tall": 30},
     "Box": {"weight": 0.3, "grip": 0.3, "tall": 28},
-    "Fridge": {"weight": 4.0, "grip": 0.35, "tall": 56},
+    "Fridge": {"weight": 3.2, "grip": 0.35, "tall": 56},
 }
 PLANK = 48               # how long each plank of a bridge is
 PLANK_WEIGHT = 0.8

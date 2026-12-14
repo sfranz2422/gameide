@@ -18,10 +18,13 @@ def lay_road():
                 continue                          # a wall: the dirt's own edge shows it
             d = instance_create(x1, max(y1, y2) + 6, "Dirt")
             d.image_index = int(x1 // STEP) % DIRT_FRAMES
+            # Their frames are pieces of one picture. Left to animate, the whole ground slid along.
+            d.image_speed = 0
             c = instance_create(x1, y1, "Crust")
             c.image_angle = point_direction(x1, y1, x2, y2)
             c.image_xscale = (point_distance(x1, y1, x2, y2) + 1) / STEP
             c.image_index = int(x1 // STEP) % CRUST_FRAMES
+            c.image_speed = 0
     for b in road["bridges"]:
         build_bridge(b)
     for kind, x, y, k in road["things"]:

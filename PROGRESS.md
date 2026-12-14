@@ -30,10 +30,24 @@ is total stars, and each level gives a budget.
   line, nothing falls off, and a time or spending goal. Each level's car is remembered.
 - **Every level is known to be winnable with all three stars:** `cars.py` holds a car that does
   it, and the test drives it through the keys. Random cars were tried too: on the last level
-  about 1 in 8 finish and 1 in 16 win all three.
+  about 1 in 8 finish and 1 in 16 win all three (before the retuning below).
 - The teacher's 9 Gemini pictures are cut in by `cut_sheets.py`, and are an art library pack.
   The level cards moved to the left so the title's car shows. Bandit cheers, or goes dizzy.
 - Fixed: parts that fell off after the line were counted in the result window.
+
+After the teacher's first try ("the ground moving and I'm not going anywhere"):
+- The ground's pictures were animating, so it slid along. They're held still, with a test.
+- Level 1 walks you through a car part by part (green square, faint picture) until it's won.
+- Level 2: a good car sat still because nothing on the road said to hold Right. A car that's
+  slow and not being driven now says which key to press, and level 2's bumps are gentler.
+- **Every level was too hard.** The teacher lost a motor on level 3 with a good car, holding
+  Right. Driving 26 ordinary cars that way showed 0 of 7 finishing level 3, 1 of 15 level 5 and
+  0 of 3 level 6: only the one winning car per level had ever been tested. Joints are half as
+  strong again, and the bumps, drops, gaps and fridge are gentler; now 7 of 7, 14 of 15, 3 of 3.
+  Levels 4, 8 and 11 still need their part (tires, a rocket, balloons). A test holds it.
+- "Stuck!" says the real reason: the motor broke off, the wheels are slipping, it tipped over.
+- The workshop says what will stop a car (no wheels, dragging, one wheel, nothing to push it),
+  Go! lights up once it will go, and a stuck car says why.
 
 New in GameIDE, for any game:
 - `physics_join(..., strength=10)` makes a joint that can break; `physics_broken()` says which did.
