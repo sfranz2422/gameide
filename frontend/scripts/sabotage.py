@@ -64,6 +64,8 @@ GLOOM = "gloom"    # …or Gloomwick's, rebuilt the same way
 RIVET = "rivet"    # …or Clockwork Rivet's, rebuilt the same way
 THIN = "thinair"   # …or Thin Air's, rebuilt the same way
 ADV = "adventure"  # …or Duskbell's, rebuilt the same way
+RATTLE = "rattletrap"  # …or Rattletrap's, rebuilt the same way
+def _rt(n): return f"../showcase/rattletrap/game/{n}.py"
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
 def _fl(n): return f"../showcase/flags/game/{n}.py"
@@ -2255,6 +2257,12 @@ CASES = [
  ('duskbell: a class choice for all', _dk("_2story"), '    if c.get("class") and h["cls"] not in c["class"]:', '    if False:', "offers choices by flag, class", ADV),
  ('duskbell: once effects every time', _dk("_2story"), '    if key not in h["seen"]:\n        h["seen"].append(key)\n        notes += apply(h, s["once"])', '    h["seen"].append(key)\n    notes += apply(h, s["once"])', "applies a scene's effects", ADV),
  ('duskbell: the story can kill', _dk("_2story"), '            n = min(n, h["hp"] - 1)', '            pass', "applies a scene's effects", ADV),
+ ('duskbell: the circle at the inn', "../showcase/adventure/scenes/01_village.txt", '* "Someone should go down into that crypt." :: if heard_bell, !cellar_asked; go inn_ask\n', '', "is built from today's source", ADV),
+ ('duskbell: circles pass', "../showcase/adventure/check_scenes.py", '    return bad or stuck(scenes) ', '    return bad ', "refuses a story that can't go on", ADV),
+ ('duskbell: a way out may need luck', "../showcase/adventure/check_scenes.py", 'c.get("check", {}).get("fail")', 'c.get("check", {}).get("pass")', "refuses a story that can't go on", ADV),
+ ('duskbell: a way out may be used up', "../showcase/adventure/check_scenes.py", '("class", "has", "gold", "once", "wears"))\n            counts', '("class", "has", "gold", "wears"))\n            counts', "refuses a story that can't go on", ADV),
+ ('duskbell: a failed check never comes back', _dk("_2story"), '                try_again(h)\n', '', "comes back after a night's rest", ADV),
+ ('duskbell: passed checks come back too', _dk("_2story"), 'and c["check"]["pass"] not in h["seen"]:', 'and True:', "comes back after a night's rest", ADV),
  ('duskbell: a lost scene passes', "../showcase/adventure/check_scenes.py", '        if k not in seen:', '        if False:', "refuses a story that can't go on", ADV),
  ('duskbell: misspelt flags pass', "../showcase/adventure/check_scenes.py", '            bad.append(f"{where}: the flag {f} is never set anywhere (misspelt?)")', '            pass', "refuses a story that can't go on", ADV),
  ('duskbell: no new slots on a level', _dk("_2hero"), '        h["slots"] = slot_list(h)       # a new level', '        pass       # a new level', "levels up at 300 and 900 XP", ADV),
@@ -2817,6 +2825,34 @@ CASES = [
 
  ('tell: the page drops them', NETS, '    if (o.tells && !this.away) this.tells.push(...o.tells);\n', '', "one player on a WebSocket and one polling", E2E),
 
+ ('joint strength ignored', PH, '    if (strength > 0) this.strengths.set(id, strength);\n', '', "break when pulled harder"),
+ ('a weld never snaps by bending', PH, 'const twist = j instanceof WeldJoint ?', 'const twist = j instanceof WeldJoint && !strength ?', "breaks by bending"),
+ ('joints made in Create vanish', EN, '  physics_reset() {\n    this.physics.reset();', '  physics_reset() {\n    queueMicrotask(() => this.physics.reset());', "made in a room's Create events"),
+ ('ground made of nothing', PH, '    if (line.length < 2) return;\n    this.slopes', '    if (line.length > 1) return;\n    this.slopes', "physics_ground"),
+ ('rattletrap: money no object', _rt("_3car"), '    if spent(new) > level()["money"]:', '    if False:', "never spends more than the level's money", RATTLE),
+ ('rattletrap: two Bandits', _rt("_3car"), '        new = {k: v for k, v in new.items() if v[0] != "driver"}', '        pass', "has one Bandit", RATTLE),
+ ('rattletrap: a fan never turns', _rt("_3car"), '        part[1] = (part[1] + 1) % 4', '        pass', "clicking a fan again turns it", RATTLE),
+ ('rattletrap: wheels welded on', _rt("_3car"), '"rope" if kind == "balloon" else "hinge"))', '"rope" if kind == "balloon" else "weld"))', "joins parts side by side", RATTLE),
+ ('rattletrap: loose parts drive off', _rt("_3car"), '    if loose_parts(p):\n        return "Some', '    if False:\n        return "Some', "won't go without Bandit", RATTLE),
+ ('rattletrap: the car is forgotten', _rt("_3car"), '    for c, r, kind, turn in save_get(f"car_{i}", []):', '    for c, r, kind, turn in []:', "keeps each level's car", RATTLE),
+ ('rattletrap: joints never break', _rt("_3car"), '        strength = (one.strength + two.strength) / 2', '        strength = 9999', "flat out over the speed bumps", RATTLE),
+ ('rattletrap: nothing lost is counted', _rt("_3car"), '        global_vars.lost += n\n', '        pass\n', "what breaks off is counted", RATTLE),
+ ('rattletrap: a lost motor still drives', _rt("_3car"), '    return [o for o in instances(PARTS[kind]["object"]) if o.on_car]', '    return list(instances(PARTS[kind]["object"]))', "what breaks off is counted", RATTLE),
+ ('rattletrap: the second motor is for show', _rt("_3car"), '    pull = gas * sum(m.force for m in working("motor"))', '    pull = gas * max([m.force for m in working("motor")] + [0])', "two motors pull harder", RATTLE),
+ ('rattletrap: parts lost past the line counted', _rt("_3car"), '    if global_vars.mode == "run":        # what', '    if True:        # what', "falls off past the line", RATTLE),
+ ('rattletrap: no reverse', _rt("_3car"), '    pull = gas * sum', '    pull = abs(gas) * sum', "a motor drives the wheels forward and back", RATTLE),
+ ('rattletrap: every wheel grips', _rt("_3car"), '    o.friction = PARTS[o.kind].get("grip", PART_GRIP)', '    o.friction = 2.2', "cart wheels slip", RATTLE),
+ ('rattletrap: all rockets at once', _rt("_3car"), '            sound_play("whoosh", volume=0.7)\n            return True', '            sound_play("whoosh", volume=0.7)', "one rocket at a time", RATTLE),
+ ('rattletrap: fans never switch off', _rt("_3car"), '    on = not fans_on()', '    on = True', "a fan pushes the way it points", RATTLE),
+ ('rattletrap: a balloon let go is lost', _rt("_3car"), '            o.on_car = False\n            sound_play("pop"', '            sound_play("pop"', "one let go floats away", RATTLE),
+ ('rattletrap: a worse run takes stars back', _rt("_4run"), '    best = [max(a, b) for a, b in zip(won, had)]', '    best = won', "are kept once won", RATTLE),
+ ('rattletrap: every level open', _rt("_4run"), '    return i == 0 or stars_of(i - 1)[0] == 1', '    return True', "are kept once won", RATTLE),
+ ('rattletrap: parts lost cost nothing', _rt("_4run"), '1 if global_vars.lost == 0 else 0', '1', "costs the second star", RATTLE),
+ ('rattletrap: the board gets one level', _rt("_4run"), '        high_score(all_stars())', '        high_score(sum(best))', "is every star won", RATTLE),
+ ('rattletrap: questions on the road', _rt("Track"), 'question_ok((mode != "run" or stuck()) and not', 'question_ok(not', "never while the car's moving", RATTLE),
+ ('rattletrap: pictures back to PNG', "../showcase/rattletrap/build.py", '    SMALL_PICTURES = True', '    SMALL_PICTURES = False', "a first play downloads at most its budget: rattletrap", RATTLE),
+ ('rattletrap: a car its shop cannot sell', "../showcase/rattletrap/cars.py", 'car(["", "CDM", "o o"])', 'car(["R", "CDM", "o o"])', "is built from today's source", RATTLE),
+
 ]
 only = sys.argv[1:]
 # A name that matches no case would otherwise run nothing and still say
@@ -2851,7 +2887,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -2862,6 +2898,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")

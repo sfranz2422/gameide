@@ -36,7 +36,7 @@
  * all), and the next step rebuilds the bodies from the instances, whose
  * speeds were kept in hspeed, vspeed and spin.
  */
-import { AABB, Box as BoxShape, Circle, DistanceJoint, RevoluteJoint, RopeJoint, Settings, Vec2, WeldJoint, World, type Body, type Contact, type Fixture, type Joint } from "planck";
+import { AABB, Box as BoxShape, Chain, Circle, DistanceJoint, RevoluteJoint, RopeJoint, Settings, Vec2, WeldJoint, World, type Body, type Contact, type Fixture, type Joint } from "planck";
 import { F, G, STRIDE } from "./layout";
 import { tileNumber } from "./game";
 import { SHAPE, type SpriteInfo } from "./sprites";
@@ -99,6 +99,12 @@ export class Physics {
   private ground: Body | null = null;
   private wallsFor = -1;
   private joints = new Map<number, Joint>();
+  /** Joints made with a strength, and how hard a pull in one step each takes (px/step × weight). */
+  private strengths = new Map<number, number>();
+  /** Joints that gave way in the last step, for physics_broken(). */
+  private broke: number[] = [];
+  /** physics_ground()'s lines: one static body, made with the first of them. */
+  private slopes: Body | null = null;
   /** Joint numbers go on rising across rooms, so an old number never ends a new joint. */
   private nextJoint = 1;
   private host: PhysicsHost | null = null;
@@ -107,9 +113,11 @@ export class Physics {
   reset() {
     this.world = null;
     this.entries = [];
-    this.walls = this.ground = null;
+    this.walls = this.ground = this.slopes = null;
     this.wallsFor = -1;
     this.joints.clear();
+    this.strengths.clear();
+    this.broke = [];
   }
 
   setGravity(x: number, y: number) {
@@ -151,8 +159,10 @@ export class Physics {
     }
     if (this.wallsFor !== host.tilesVersion) this.buildWalls(host);
     for (let s = 0; s < Math.max(n, this.entries.length); s++) this.syncSlot(s);
+    this.broke = []; // before the pause: a paused game breaks nothing, so nothing is told twice
     if (paused) return true;
     this.world!.step(1 / host.stepsPerSecond);
+    this.breakJoints();
     this.writeBack();
     return true;
   }
@@ -247,7 +257,7 @@ export class Physics {
     const e = this.entries[s];
     if (!e) return;
     // planck ends a body's joints with it; forget their numbers too.
-    for (const [id, j] of this.joints) if (j.getBodyA() === e.body || j.getBodyB() === e.body) this.joints.delete(id);
+    for (const [id, j] of this.joints) if (j.getBodyA() === e.body || j.getBodyB() === e.body) this.forget(id);
     this.world!.destroyBody(e.body);
     this.entries[s] = undefined;
   }
@@ -380,9 +390,10 @@ export class Physics {
    * hinge and weld pin them at (x, y), by default a's origin; rope and
    * spring tie a's origin to (x, y) on b, by default b's origin, at the
    * distance they are apart now. Returns the joint's number, or 0 when a
-   * body isn't there (no physics, or no sprite).
+   * body isn't there (no physics, or no sprite). A strength above 0 is the
+   * hardest pull in one step it takes before it breaks (breakJoints).
    */
-  join(host: PhysicsHost, a: number, b: number, kind: string, x: number, y: number, hasPoint: boolean): number {
+  join(host: PhysicsHost, a: number, b: number, kind: string, x: number, y: number, hasPoint: boolean, strength: number): number {
     this.host = host;
     if (!this.world) this.makeWorld(host);
     if (this.wallsFor !== host.tilesVersion) this.buildWalls(host);
@@ -409,6 +420,7 @@ export class Physics {
     A.setAwake(true);
     const id = this.nextJoint++;
     this.joints.set(id, joint);
+    if (strength > 0) this.strengths.set(id, strength);
     return id;
   }
 
@@ -417,7 +429,60 @@ export class Physics {
     const j = this.joints.get(id);
     if (!j || !this.world) return;
     this.world.destroyJoint(j);
+    this.forget(id);
+  }
+
+  private forget(id: number) {
     this.joints.delete(id);
+    this.strengths.delete(id);
+  }
+
+  /**
+   * After a step: any joint that had to pull harder than its strength is
+   * ended. The measure is push()'s own, weight × change of speed in one step,
+   * so "strength 10" is a joint that a push of 10 on one side of it can just
+   * break. A weld also holds its two things at one angle, and the twist of
+   * that counts as a pull at half a metre (PPM / 2 pixels), about the edge of
+   * a 32-pixel block: without it a plank is only ever pulled off, never
+   * snapped by bending.
+   */
+  private breakJoints() {
+    if (!this.strengths.size) return;
+    const sps = this.host!.stepsPerSecond;
+    for (const [id, strength] of this.strengths) {
+      const j = this.joints.get(id)!;
+      const force = j.getReactionForce(sps).length();
+      const twist = j instanceof WeldJoint ? Math.abs(j.getReactionTorque(sps)) / 0.5 : 0;
+      if (((force + twist) / sps) * (PPM / sps) <= strength) continue;
+      this.broke.push(id);
+    }
+    for (const id of this.broke) this.unjoin(id);
+  }
+
+  /** The joints that broke in the last step. */
+  broken(): number[] {
+    return this.broke;
+  }
+
+  // ------------------------------------------------------------ sloping ground
+
+  /**
+   * A line of ground through these points, in pixels: [x, y, x, y, …]. One
+   * chain, not a row of boxes: planck smooths a chain's corners, so a wheel
+   * doesn't trip on every join. Belongs to the room, like the rest of the world.
+   */
+  addGround(host: PhysicsHost, points: number[], friction: number) {
+    this.host = host;
+    if (!this.world) this.makeWorld(host);
+    this.slopes ??= this.world!.createBody();
+    const line: Vec2[] = [];
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      const p = new Vec2(points[i]! / PPM, points[i + 1]! / PPM);
+      // planck can't have two points in one place (it divides by the distance between them).
+      if (!line.length || Vec2.distance(line[line.length - 1]!, p) > 0.01) line.push(p);
+    }
+    if (line.length < 2) return;
+    this.slopes.createFixture(new Chain(line, false), { friction });
   }
 
   get jointCount() {

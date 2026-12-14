@@ -99,7 +99,7 @@ __all__ = [
     # collision
     "place_meeting", "place_free", "instance_place", "collision_point", "tile_at", "tile_set",
     "collision_line", "path_find",
-    "physics_gravity", "physics_join", "physics_unjoin",
+    "physics_gravity", "physics_join", "physics_unjoin", "physics_broken", "physics_ground",
     # input
     "keyboard_check", "keyboard_check_pressed", "keyboard_check_released", "touch_controls",
     "keyboard_typed", "mouse_check", "mouse_check_pressed", "mouse_check_released", "mouse_wheel", "mouse_x", "mouse_y",
@@ -787,7 +787,7 @@ def physics_gravity(x, y):
     _js.physics_gravity(_num(x, "physics_gravity", "x"), _num(y, "physics_gravity", "y"))
 
 
-def physics_join(a, b=None, kind="hinge", x=None, y=None):
+def physics_join(a, b=None, kind="hinge", x=None, y=None, strength=None):
     """
     Joins two physics instances (or `a` to the room itself, when b is None)
     and gives back the joint, for physics_unjoin:
@@ -797,6 +797,8 @@ def physics_join(a, b=None, kind="hinge", x=None, y=None):
       "spring"  like a rope that pulls back, and pushes back too
     (x, y) is in the room. A hinge or weld is at a's origin if it's left out,
     a rope or spring at b's (or a's own place, for the room).
+    strength is the hardest pull it takes in one step before it breaks, counted
+    as push() counts (weight times speed); left out, it never breaks.
     """
     if kind not in _JOINTS:
         raise ValueError(f"physics_join: kind is one of {', '.join(repr(k) for k in _JOINTS)}, not {kind!r}."
@@ -815,9 +817,12 @@ def physics_join(a, b=None, kind="hinge", x=None, y=None):
     has_point = x is not None or y is not None
     if has_point and (x is None or y is None):
         raise ValueError("physics_join: give both x and y, or neither.")
+    if strength is not None and _num(strength, "physics_join", "strength") <= 0:
+        raise ValueError("physics_join: strength is more than 0. Leave it out for a joint that never breaks.")
     j = _js.physics_join(a._slot, -1 if b is None else b._slot, kind,
                          _num(x, "physics_join", "x") if has_point else 0.0,
-                         _num(y, "physics_join", "y") if has_point else 0.0, has_point)
+                         _num(y, "physics_join", "y") if has_point else 0.0, has_point,
+                         0.0 if strength is None else float(strength))
     return j or None
 
 
@@ -825,6 +830,29 @@ def physics_unjoin(joint):
     """Ends a joint physics_join made. One already ended (an instance in it was destroyed) is no matter."""
     if joint is not None:
         _js.physics_unjoin(int(joint))
+
+
+def physics_broken():
+    """The joints that broke in the last step, each a number physics_join gave back (see its strength)."""
+    ids = str(_js.physics_broken())
+    return [int(i) for i in ids.split(",")] if ids else []
+
+
+def physics_ground(points, friction=0.5):
+    """
+    Sloping ground: a line through these (x, y) points that physics things
+    rest on and roll along. It can't be seen, so draw your own over it, and
+    it's gone when the room changes.
+    """
+    flat = []
+    try:
+        for px, py in points:
+            flat += [float(_num(px, "physics_ground", "x")), float(_num(py, "physics_ground", "y"))]
+    except (TypeError, ValueError) as err:
+        raise ValueError("physics_ground: points is a list of (x, y) pairs, like [(0, 300), (200, 260)].") from err
+    if len(flat) < 4:
+        raise ValueError("physics_ground: a line of ground needs at least two points.")
+    _js.physics_ground(json.dumps(flat), _num(friction, "physics_ground", "friction"))
 
 
 def point_direction(x1, y1, x2, y2):
@@ -3038,6 +3066,7 @@ def _goto(index, first=False):
         # must leave the lists too, or coming back would list them twice.
         _prune()
     _restarting_room = False
+    _js.physics_reset()      # now, not as the engine changes room: that's after the Create events below
     room = _rooms[index]
     _room_now = index
     _room_changed = True

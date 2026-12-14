@@ -1,5 +1,50 @@
 # Progress
 
+## Duskbell: nobody can get stuck (2026-12-14)
+
+The teacher and several students were stuck, "just an endless circle". Two causes:
+- Asking Odile about the bell and then for a bed (not "Someone should go down into that
+  crypt") meant the cellar was never mentioned again, so the hill to the bell tower never
+  opened. She can now be asked any time, and the square says why the hill is closed.
+- One-time checks that failed were gone for good (the tower, the vestry, the rope, the house
+  in the vale, the founder's workbench). Now they come back after a long rest, and the
+  failed roll says so.
+
+Both mend the heroes already stuck, once the game is updated. The build now walks every state a
+hero can be in (about 10,400) and refuses the story unless each can still reach an ending
+with every roll failed. It found the inn's circle and no other. 3 new or longer tests,
+6 sabotage cases.
+
+## Rattletrap, phase 1: the junkyard (2026-12-14, waiting for review)
+
+The teacher asked for "a game like bad piggies. you build a car and try to make it to the
+finish line before falling apart." An original game in that genre: Bandit the raccoon and a
+junkyard crew build cars from scrap. The teacher's choices: raccoons in a junkyard, the board
+is total stars, and each level gives a budget.
+- **The workshop:** put parts in a grid by clicking, dragging or the keys (so it works on a
+  Chromebook's trackpad), each with its price. Nine parts: Bandit, crate, cart wheel, motor,
+  truck tire, steel frame, fan, soda rocket, balloon. Parts not joined to Bandit show red.
+- **The road:** real physics. Every joint has a strength and gives way when something pulls
+  harder, so a bad landing shakes a car apart. Drive, back up, rockets, fans, let a balloon go.
+- **12 levels**, each opening when the one before is finished. Three stars each: cross the
+  line, nothing falls off, and a time or spending goal. Each level's car is remembered.
+- **Every level is known to be winnable with all three stars:** `cars.py` holds a car that does
+  it, and the test drives it through the keys. Random cars were tried too: on the last level
+  about 1 in 8 finish and 1 in 16 win all three.
+- The teacher's 9 Gemini pictures are cut in by `cut_sheets.py`, and are an art library pack.
+  The level cards moved to the left so the title's car shows. Bandit cheers, or goes dizzy.
+- Fixed: parts that fell off after the line were counted in the result window.
+
+New in GameIDE, for any game:
+- `physics_join(..., strength=10)` makes a joint that can break; `physics_broken()` says which did.
+- `physics_ground(points)` is sloping ground.
+- **Fixed:** joints made in a room's Create events vanished with no error, because the physics
+  world was emptied after them.
+
+### Tests
+rattletrap.test.ts (39 tests), a board test, a download budget, 3 new physics tests for joints
+and 3 for ground, 27 sabotage cases, all caught.
+
 ## Duskbell, phase 3: Mourning Vale, three endings, awards (2026-12-11, waiting for review)
 
 The teacher played chapter two ("looks good, lets continue"). Chapter three

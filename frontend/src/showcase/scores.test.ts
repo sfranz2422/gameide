@@ -489,3 +489,21 @@ on("adventure")("Duskbell's board", () => {
     expect(g.scores).toEqual([3, 18]);
   });
 });
+
+on("rattletrap")("Rattletrap's board", () => {
+  it("is every star won, all levels added up; a run that wins no new star sends nothing", async () => {
+    const g = await start(builtAt("rattletrap"), { stars_0: [1, 1, 1] });
+    expect(g.project.settings.scoreboard).toEqual({ unit: "stars" });
+    // Over level 2's line with a part gone, slower than its goal: one star.
+    const finish = (lost: number, seconds: number) => {
+      g.py(`global_vars.level, global_vars.plan, global_vars.lost, global_vars.steps = 1, {}, ${lost}, 60 * ${seconds}\nglobal_vars.driver = instance_create(0, 0, "Bandit")\nfinish_run()`);
+      g.step();
+    };
+    finish(1, 99);
+    expect(g.scores).toEqual([4]);
+    finish(2, 99);
+    expect(g.scores).toEqual([4]);
+    finish(0, 99);
+    expect(g.scores).toEqual([4, 5]);
+  });
+});

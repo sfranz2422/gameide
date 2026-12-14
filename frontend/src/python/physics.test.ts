@@ -222,12 +222,91 @@ describe("joints", () => {
     expect(game.engine.physics.jointCount).toBe(0);
   });
 
+  it("with a strength break when pulled harder than that, and physics_broken says which, once", async () => {
+    const { game } = await room(FLOOR, [{ object: "Ball", x: 60, y: 60 }, { object: "Ball", x: 160, y: 60 }], { Ball: PHYS }, { Ball: "ball" });
+    py(game, "physics_gravity(0, 0); a, b = instances('Ball'); global_vars.j = [physics_join(k, None, 'weld', strength=10) for k in (a, b)]");
+    run(game, 5);
+    expect(py(game, "physics_broken()")).toEqual([]);
+    py(game, "a.push(8, 0); b.push(12, 0)"); // strength counts as push does: 8 holds, 12 doesn't
+    run(game);
+    expect(py(game, "physics_broken() == [global_vars.j[1]]")).toBe(true);
+    py(game, "game_pause()");
+    run(game, 2);
+    expect(py(game, "physics_broken()")).toEqual([]); // told once, even by a paused game
+    py(game, "game_pause(False); b.push(3, 0)");
+    run(game, 20);
+    expect(num(game, "a.x")).toBeCloseTo(60, 0); // still held
+    expect(num(game, "b.x")).toBeGreaterThan(200); // gone
+    expect(game.engine.physics.jointCount).toBe(1);
+  });
+
+  it("weld breaks by bending, at the edge of a heavy plank; without a strength it never does", async () => {
+    const hang = async (strength: string) => {
+      const { game } = await room(FLOOR, [{ object: "Ball", x: 60, y: 40 }, { object: "Ball", x: 124, y: 40 }], { Ball: PHYS }, { Ball: "ball" });
+      // Held at one end, a weight of 4 sixty-four pixels out: it pulls down with 4 × 0.3 = 1.2, and bends with far more.
+      py(game, `a, b = instances('Ball'); a.fixed = True; b.weight = 4; physics_join(b, a, 'weld', 60, 40${strength})`);
+      run(game, 90);
+      return num(game, "b.y");
+    };
+    expect(await hang("")).toBeLessThan(60);
+    expect(await hang(", strength=8")).toBeLessThan(60);
+    expect(await hang(", strength=3")).toBeGreaterThan(120); // fell: 3 is more than the 1.2 of its weight alone
+  });
+
+  it("and ground made in a room's Create events are there when it starts, in the first room and after a restart", async () => {
+    const { game } = await room([], [{ object: "Ball", x: 60, y: 40 }, { object: "Maker", x: 200, y: 40 }], {
+      Ball: PHYS,
+      Maker: PHYS + "        physics_join(self, None, 'weld')\n        physics_ground([(0, 100), (120, 100)])\n",
+    }, { Ball: "ball", Maker: "ball" });
+    for (const again of [false, true]) {
+      if (again) py(game, "room_restart()");
+      run(game, 90);
+      expect(num(game, "instances('Maker')[0].y")).toBeCloseTo(40, 0);
+      expect(num(game, "instances('Ball')[0].y")).toBeCloseTo(91.5, 0);
+    }
+  });
+
   it("says what's wrong in plain words", async () => {
     const { game } = await room(FLOOR, [{ object: "Ball", x: 100, y: 60 }, { object: "Still", x: 10, y: 10 }], { Ball: PHYS, Still: "" }, { Ball: "ball" });
     expect(() => py(game, "physics_join(instances('Ball')[0], None, 'hindge')")).toThrow(/"hinge"|'hinge'/);
     expect(() => py(game, "physics_join(instances('Ball')[0], instances('Still')[0])")).toThrow(/physics = True/);
     expect(() => py(game, "physics_join(instances('Ball')[0], instances('Ball')[0])")).toThrow(/itself/);
     expect(() => py(game, "physics_join(instances('Ball')[0], None, 'rope', 5)")).toThrow(/both x and y/);
+    expect(() => py(game, "physics_join(instances('Ball')[0], None, strength=0)")).toThrow(/more than 0/);
+  });
+});
+
+describe("physics_ground", () => {
+  it("is sloping ground: a ball rolls down it and rests in the dip, and it goes with the room", async () => {
+    const { game } = await room([], [{ object: "Ball", x: 40, y: 20 }], { Ball: PHYS }, { Ball: "ball" });
+    py(game, "physics_ground([(0, 60), (160, 120), (320, 60)], 0.8)");
+    run(game, 60);
+    expect(num(game, "instances('Ball')[0].x")).toBeGreaterThan(50);
+    expect(num(game, "instances('Ball')[0].spin")).toBeLessThan(-1); // rolling to the right, not sliding
+    run(game, 1500);
+    expect(num(game, "instances('Ball')[0].x")).toBeCloseTo(160, -1);
+    expect(num(game, "instances('Ball')[0].y")).toBeCloseTo(111.5, 0);
+    py(game, "room_restart()");
+    run(game, 120);
+    expect(num(game, "instances('Ball')[0].y")).toBeGreaterThan(150); // nothing there now
+  });
+
+  it("joins up without a bump, even with a point given twice", async () => {
+    const { game } = await room([], [{ object: "Ball", x: 20, y: 92 }], { Ball: PHYS + "        self.hspeed = 4\n" }, { Ball: "ball" });
+    py(game, "physics_ground([(x, 100) for x in range(0, 330, 10) for _ in (0, 1)])");
+    let high = 200;
+    for (let i = 0; i < 60; i++) {
+      run(game);
+      high = Math.min(high, num(game, "instances('Ball')[0].y"));
+    }
+    expect(high).toBeGreaterThan(91);
+    expect(num(game, "instances('Ball')[0].x")).toBeGreaterThan(150);
+  });
+
+  it("says what it wants", async () => {
+    const { game } = await room([], [], { Ball: PHYS }, { Ball: "ball" });
+    expect(() => py(game, "physics_ground([1, 2, 3])")).toThrow(/list of \(x, y\) pairs/);
+    expect(() => py(game, "physics_ground([(1, 2)])")).toThrow(/at least two/);
   });
 });
 

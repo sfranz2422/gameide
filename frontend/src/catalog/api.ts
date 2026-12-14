@@ -121,11 +121,15 @@ export const API: ApiEntry[] = [
   // Physics (engine/physics.ts): self.physics = True and the properties beside it do most of it.
   fn("Physics", "physics_gravity", [p("x", "number"), p("y", "number")], "nothing",
     "Which way, and how hard, physics pulls everything with self.physics = True: pixels per step, added each step. It starts as physics_gravity(0, 0.3); (0, 0) floats, like space."),
-  fn("Physics", "physics_join", [p("a", "instance"), p("b", "instance", "None"), p("kind", "string", '"hinge"'), p("x", "number", "None"), p("y", "number", "None")],
+  fn("Physics", "physics_join", [p("a", "instance"), p("b", "instance", "None"), p("kind", "string", '"hinge"'), p("x", "number", "None"), p("y", "number", "None"), p("strength", "number", "None")],
     "a joint, for physics_unjoin",
-    `Joins two physics instances, or a to the room itself when b is None. "hinge": pinned at (x, y) and free to turn — wheels, doors, pendulums. "weld": stuck together as one. "rope": never further apart than now. "spring": a rope that pulls back. (x, y) is a's origin if left out (b's, for a rope or spring).`),
+    `Joins two physics instances, or a to the room itself when b is None. "hinge": pinned at (x, y) and free to turn — wheels, doors, pendulums. "weld": stuck together as one. "rope": never further apart than now. "spring": a rope that pulls back. (x, y) is a's origin if left out (b's, for a rope or spring). Give a strength and a harder pull than that in one step breaks it (see physics_broken); left out, it never breaks.`),
   fn("Physics", "physics_unjoin", [p("joint", "any")], "nothing",
     "Ends a joint physics_join made: cut the rope. A joint already gone (one of its instances was destroyed) is no matter."),
+  fn("Physics", "physics_broken", [], "a list of joints",
+    "The joints that broke in the last step, because something pulled harder than their strength: if self.joint in physics_broken():"),
+  fn("Physics", "physics_ground", [p("points", "any"), p("friction", "number", "0.5")], "nothing",
+    "Sloping ground for physics things to rest on and roll along: a line through a list of (x, y) points, like [(0, 300), (200, 260), (400, 300)]. It can't be seen (draw over it), and it's gone when the room changes."),
 
   // Input
   fn("Input", "keyboard_check", [p("key", "key")], "True or False", "Is this key held down?"),

@@ -604,5 +604,45 @@ export const GEMINI_PACKS: LibraryPack[] = [
         "use": "sprites"
       }
     ]
+  },
+  {
+    "id": "gemini-rattletrap",
+    "name": "Rattletrap",
+    "author": "Google Gemini",
+    "licence": "Free for your games: please credit Gemini",
+    "credit": "Art made with Google Gemini",
+    "url": "https://gemini.google.com/",
+    "preview": "library/gemini/rattletrap/preview.png",
+    "about": "Car parts out of a junkyard (crates, steel frames, wheels, a motor, a fan, soda rockets, a balloon), Bandit the raccoon in his seat, junk to crash into, stars and a checkered flag.",
+    "sheets": [
+      {
+        "name": "Characters",
+        "file": "library/gemini/rattletrap/characters.png",
+        "tileWidth": 128,
+        "tileHeight": 128,
+        "use": "sprites"
+      },
+      {
+        "name": "Things",
+        "file": "library/gemini/rattletrap/things.png",
+        "tileWidth": 192,
+        "tileHeight": 128,
+        "use": "sprites"
+      },
+      {
+        "name": "Big things",
+        "file": "library/gemini/rattletrap/big-things.png",
+        "tileWidth": 109,
+        "tileHeight": 200,
+        "use": "sprites"
+      },
+      {
+        "name": "Backgrounds",
+        "file": "library/gemini/rattletrap/backgrounds.png",
+        "tileWidth": 480,
+        "tileHeight": 581,
+        "use": "sprites"
+      }
+    ]
   }
 ];

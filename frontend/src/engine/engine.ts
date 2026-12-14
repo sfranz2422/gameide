@@ -740,7 +740,6 @@ export class Engine {
     });
     this.tileChanges = [];
     this.tilesVersion++;
-    this.physics.reset();
     const cam = room.camera;
     const c = this.camera;
     c.enabled = !!cam;
@@ -1108,9 +1107,29 @@ export class Engine {
   }
 
   /** physics_join(): see Physics.join. b = -1 joins a to the room itself. */
-  physics_join(a: number, b: number, kind: string, x: number, y: number, hasPoint: boolean): number {
+  physics_join(a: number, b: number, kind: string, x: number, y: number, hasPoint: boolean, strength = 0): number {
     this.flushDirty();
-    return this.physics.join(this.physicsHost(), a, b, kind, x, y, hasPoint);
+    return this.physics.join(this.physicsHost(), a, b, kind, x, y, hasPoint, strength);
+  }
+
+  /**
+   * A room is being left: its world, joints and ground go. Python says so
+   * before the new room's Create events run. Done in setRoom (which comes
+   * after them), it threw away the joints and the ground those events had
+   * just made, with no error.
+   */
+  physics_reset() {
+    this.physics.reset();
+  }
+
+  /** The joints that broke last step, "3,17", or "" (one string: no list to cross the bridge for). */
+  physics_broken(): string {
+    return this.physics.broken().join(",");
+  }
+
+  /** physics_ground(): points as JSON, [x, y, x, y, …]. */
+  physics_ground(points: string, friction: number) {
+    this.physics.addGround(this.physicsHost(), JSON.parse(points) as number[], friction);
   }
 
   physics_unjoin(id: number) {

@@ -79,6 +79,8 @@ GAMES = {
                 0.5, [r"^(pip)_\d$"]),
     "undertow": ("undertow", "Undertow", "Divers in eight colours (walking, working, frozen, ghosts), sea creatures, a submarine base's floors, walls, doors and machines.",
                  1.0, [r"^(crew_[a-z]+)_"]),
+    "rattletrap": ("rattletrap", "Rattletrap", "Car parts out of a junkyard (crates, steel frames, wheels, a motor, a fan, soda rockets, a balloon), Bandit the raccoon in his seat, junk to crash into, stars and a checkered flag.",
+                   0.5, []),
 }
 
 TILE = re.compile(r"^(tile|floor|ground)_")

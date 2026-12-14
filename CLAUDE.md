@@ -377,7 +377,7 @@ code (the harness turns bytecode caching off for that reason), or a
 mistyped case name ran nothing and still reported success (the harness now
 refuses unknown names).
 
-**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN`, `ADV` — not `CL`, which is classes.py) rebuild
+**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN`, `ADV`, `RATTLE` — not `CL`, which is classes.py) rebuild
 that game from the sabotaged source before its playtest and again after. A
 build that **refuses** (Greenside's course checks, Ridgeline Rally's stage
 checks) leaves the old `out/project.json`, and the test passes on it: a
@@ -1341,7 +1341,9 @@ only show what they did (a battle's `events`, played back by `_6fight.py`; a rel
 ones not yet shown). **Dice come from the hero's seed and a count** (`die`), never the clock, so a
 reload can't reroll a check. **The story is `scenes/*.txt`** (the format is at the top of
 `check_scenes.py`), and the build refuses a scene nothing leads to, one with no way on for
-everyone, or a misspelt flag, skill, scene or fight; a refused build leaves the old `out/`, so
+everyone, or a misspelt flag, skill, scene or fight, and (`stuck`, 2026-12-14: students went round
+a circle at the inn, every page with a button) any state no ending can be reached from with every roll failed and no class,
+thing, gold or one-time choice; a failed one-time check comes back after a long rest (`try_again`); a refused build leaves the old `out/`, so
 `out/source.txt` is checked as Rivet's is. A won fight sets a flag that hides its fight choice:
 refighting the same dead was an XP farm. A hero alone gets twice the hit die at level 1
 (`SOLO_FIRST_HP`): the SRD's numbers expect a party. A screen's draw events must cope with the fight being
@@ -1360,3 +1362,23 @@ came as painted cards with backdrops, not cut-out figures), tiles split evenly a
 black lines between them were too broken to cut by). Tokens are a square about the face (`FACE`):
 a whole body at 48 pixels didn't read, so picture 11's standing heroes are only `extra_*`. Type:
 Pirata One and Crimson Pro (OFL, `fonts/`).
+
+## Rattletrap
+
+`showcase/rattletrap/`: build a car from junk and reach the line before it falls apart (the
+teacher's ask, 2026-12-14: in the genre of Bad Piggies, an ORIGINAL one: Bandit the raccoon, a
+junkyard; never pigs or birds). Phases, each stopped for review: 1 the workshop and 12 levels
+(built 2026-12-14), 2 more worlds and parts, 3 awards. Every part's numbers are `_1parts.py`,
+every level `_2levels.py` (a road is a list of pieces `make_road` lays). The car is a plan,
+`{(c, r): [kind, turn]}`, until `drive_off` makes it real; a joint's strength is the average of its two
+parts', and what `joined_to` still reaches from Bandit is the car. **`cars.py` holds a car and how to
+drive it for every level, and rattletrap.test.ts must win all three stars with each**: rerun it after
+changing any number, since one part's weight moves every level. The board is total stars.
+- **The engine's part** (physics.ts): `physics_join(…, strength)` breaks when a step's pull, in
+  push()'s units, passes it (a weld's twist counts too); `physics_broken()` lists them for one step only,
+  so a game must ask every step. `physics_ground(points)` is one planck chain, not boxes, or wheels
+  trip on the joins. **`_goto` empties the physics world before the new room's Create events**: done in
+  `setRoom`, which comes after them, it wiped their joints and ground with no error.
+- Art: the teacher's 9 Gemini sheets (`raw/`), cut by `cut_sheets.py` into `art/`. The cart wheel came
+  with its bracket, which would have gone round with it, so `whole_wheel` makes it from one clean fifth;
+  magenta seen through the fan's blades goes grey; the junk heaps are hazed or the car is lost in front of them.

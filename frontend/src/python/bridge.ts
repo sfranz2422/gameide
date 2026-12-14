@@ -197,7 +197,10 @@ export class PythonGame {
       text_size: (text: string, font: number, size: number, which: number) => measureText(text, font, size)[which]!,
       collision_line: (x1: number, y1: number, x2: number, y2: number, t: number, self: number) => e().collision_line(x1, y1, x2, y2, t, self),
       physics_gravity: (x: number, y: number) => e().physics_gravity(x, y),
-      physics_join: (a: number, b: number, kind: string, x: number, y: number, has: boolean) => e().physics_join(a, b, kind, x, y, has),
+      physics_join: (a: number, b: number, kind: string, x: number, y: number, has: boolean, strength: number) => e().physics_join(a, b, kind, x, y, has, strength),
+      physics_reset: () => e().physics_reset(),
+      physics_broken: () => e().physics_broken(),
+      physics_ground: (points: string, friction: number) => e().physics_ground(points, friction),
       physics_unjoin: (id: number) => e().physics_unjoin(id),
       path_find: (x1: number, y1: number, x2: number, y2: number, cell: number, self: number) => e().path_find(x1, y1, x2, y2, cell, self),
     };
