@@ -1400,3 +1400,30 @@ changing any number, since one part's weight moves every level. The board is tot
 - **A level is fair when ordinary cars finish it with Right just held down** (`ORDINARY` in the test), not when
   some car can win it: tuned only on cars.py's winners, levels 3, 5 and 6 stopped the teacher and nearly every
   sensible car. Run a pool of cars a class would build after changing any level or part.
+
+## Wickjack
+
+`showcase/wickjack/`: blackjack in Gloomwick's dark (the teacher's ask, 2026-12-15: "chess and blackjack
+using the same theme feel of gloomwick with some of the same gameplay elements, dread, powerups"; two
+separate games, blackjack first). Phases, each stopped for review: 1 the table (built 2026-12-15), 2 the
+Peddler (relics, rites on cards) and a camp, 3 omens and the Lightless One, 4 pilgrims and awards.
+Its cards, Wardens, doors, candlestick, sounds and fonts are **Gloomwick's, made by Gloomwick's build**
+(build.py loads `showcase/gloom/build.py` as `GW`); its own pictures (PROMPTS.md: title, table, coins) take
+their place as they're cut into `art/`. A descent is three tables a floor, the third a Warden's with a
+blackjack curse (`WARDENS`: Gloomwick's names and portraits); each table has `HANDS` hands to win its toll
+(net winnings) from bets out of the purse. A toll won pays a `BONUS`; missed, Dread rises and a Warden
+takes the toll from the purse. Over when Dread is full or the purse can't pay the smallest bet. Fearful
+turns one of your first two cards down, Haunted the dealer's showing card too. Every number is
+`_1rules.py`, every rule `_2table.py`; the whole descent is one dict, `run`, saved after every move with
+the shoe's order in it, and every shuffle comes from the seed and the shuffle count, so a reload deals
+the same card. Questions only between hands. Board: deepest floor. Blackjack loses a little money in the
+long run, so the bonuses carry a purse down: tuned with wickjack.test.ts's chart-playing bot (half its
+descents reach floor 3).
+**Phase 2** (built 2026-12-15): the Peddler after every table, the camp after each Warden's (`_2relics.py`).
+The purse buys everything, so a relic is bets you won't make; prices are in biggest bets (`price_of`).
+Relics (`RELICS`, Gloomwick's pictures) are found by `has(run, key)` in the rule each bends, in
+`_2table.py`; rites are one use, at a hand (`when` "hand") or any time. A purse too light for the next
+table is judged as you leave the stall or the camp, so selling a relic can save you. With relics a hand
+can win more than it loses, and a bot reached floor 86: `TOLL_GROWTH` makes each floor's toll bigger in
+biggest bets, so the Deep outgrows any set (the bot now: half reach floor 5, the best about 28).
+

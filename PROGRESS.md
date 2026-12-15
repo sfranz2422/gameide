@@ -1,5 +1,33 @@
 # Progress
 
+## Wickjack, phase 2: the Peddler (2026-12-15, waiting for review)
+
+- The Peddler after every table: two relics and two rites, a fresh stock (dearer each time), selling.
+  Everything costs purse gold, the same gold you bet with.
+- 20 relics, each with Gloomwick's picture: see the dealer's hidden card, see the next card, a 22 that
+  counts as 21, ties that win, blackjack 2 to 1, give up a hand for half (G), five cards win, a bigger
+  bet, two more hands, Wardens' curses warded off, and more.
+- 8 rites, one use each: burn or raise or swap your last card, turn your cards face up, see the hidden
+  card and the next, a hand that pays double, Dread down 15, gold.
+- The camp after each Warden: rest (Dread down 25), a free rite, or gold.
+- Tolls grow faster than bets as you go deeper: with relics the bot went on for ever (floor 86); now
+  half its descents reach floor 5 and the best about 28.
+- After review: a card a curse makes count nothing is greyed with a red 0; the candle's glow is over the
+  candle painted in the corner, and the shoe moved below it.
+
+## Wickjack, phase 1: the table (2026-12-15, reviewed: "remove the glow in the middle")
+
+Blackjack in Gloomwick's dark, the first of the two games the teacher asked for (chess next).
+- Three tables a floor (the Hall, the Crypt, a Warden's), each with a toll to win in 8 hands; bets
+  from your purse; a bonus for each toll won. Hit, stand, double, split; blackjack pays 3 to 2; the
+  dealer peeks and stands on 17.
+- Dread from Gloomwick: rises with every table, busts and missed tolls, falls with blackjacks and
+  tolls won early. Fearful hides one of your cards, Haunted the dealer's too; full, the descent ends.
+- Seven Wardens with blackjack curses, Gloomwick's portraits.
+- Gloomwick's cards, art, fonts and sounds; three pictures of its own asked for in PROMPTS.md.
+- Every key (H S D P Enter), every button, saving mid-hand, questions only between hands, the board
+  (deepest floor); a bot playing the usual chart tunes it (half reach floor 3, one in ten floor 6).
+
 ## Rattletrap, phase 2: snow and marsh (2026-12-14). The game is finished: the teacher chose no phase 3 (awards).
 
 The teacher liked the plan: 24 more levels in two places, five parts, their pictures 10-20.

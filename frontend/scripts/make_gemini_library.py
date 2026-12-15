@@ -73,6 +73,8 @@ GAMES = {
                 0.5, [r"^([a-z_]+?)_\d$"]),
     "gloom": ("gloom", "Gloomwick", "A dark gothic card game: four suit emblems (candle, bone, key, crow), a card back and a blank card, twelve painted Knaves, Queens and Kings, seven grim Wardens, dungeon doors, a candlestick and three candle-lit crypt scenes.",
               0.5, [r"^(face_[a-z]+)_\d+$"]),
+    "wickjack": ("wickjack", "Wickjack", "A candle-lit gambling table in a crypt, an empty card table seen from above, a stack of gold coins, a single candle-stamped coin and a purse spilling coins.",
+              1.0, []),
     "rivet": ("rivet", "Clockwork Rivet", "Pixel art for a clockwork platformer: a tin robot in three forms, Baron Rustbolt's machines, crates and powers, tiles for meadow, boiler, ice and tower, and four backdrops.",
               1.0, []),
     "thinair": ("thinair", "Thin Air", "A storybook climb in eight scenes, from a flowery meadow up a mountain, through the clouds and the sky to space and the moon, and Pip the goat walking, under balloons and in a rocket.",

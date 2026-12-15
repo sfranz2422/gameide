@@ -65,6 +65,8 @@ RIVET = "rivet"    # …or Clockwork Rivet's, rebuilt the same way
 THIN = "thinair"   # …or Thin Air's, rebuilt the same way
 ADV = "adventure"  # …or Duskbell's, rebuilt the same way
 RATTLE = "rattletrap"  # …or Rattletrap's, rebuilt the same way
+WICK = "wickjack"  # …or Wickjack's, rebuilt the same way
+def _wj(n): return f"../showcase/wickjack/game/{n}.py"
 def _rt(n): return f"../showcase/rattletrap/game/{n}.py"
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
@@ -2855,6 +2857,38 @@ CASES = [
  ('rattletrap: level 3 as hard as it was', _rt("_2levels"), '("bumps", 4, 6, 1.1)', '("bumps", 4, 5, 1.8)', "gets over level 3", RATTLE),
  ('rattletrap: parts as weak as they were', _rt("_3car"), '(one.strength + two.strength) / 2', '(one.strength + two.strength) / 3', "gets over level", RATTLE),
  ('rattletrap: only says Stuck', _rt("_8track"), '    if "motor" in had and not working("motor"):', '    if False:', "told the real reason when stuck", RATTLE),
+ ('wickjack: Aces never come down', _wj("_2table"), '    while t > 21 and aces:', '    while False:', "counts a hand as 21 does", WICK),
+ ('wickjack: blackjack pays even money', _wj("_2table"), 'int(round(bet * BLACKJACK_PAYS))', 'bet', "pays a blackjack 3 to 2", WICK),
+ ('wickjack: busts cost nothing', _wj("_2table"), '            h["end"] = "bust"\n            add_dread(run, DREAD_BUST)', '            h["end"] = "bust"', "pays a blackjack 3 to 2", WICK),
+ ('wickjack: the dealer never peeks', _wj("_2table"), 'if is_blackjack(run, run["dealer"], mine=False) or is_blackjack', 'if is_blackjack', "the dealer looks for a blackjack at once", WICK),
+ ('wickjack: the dealer hits soft 17', _wj("_2table"), "while total(run, run[\"dealer\"], mine=False)[0] < DEALER_STANDS:", "while total(run, run[\"dealer\"], mine=False)[0] < DEALER_STANDS or total(run, run[\"dealer\"], mine=False) == (17, True):", "draws to 17 and stands on a soft 17", WICK),
+ ('wickjack: a double keeps its bet', _wj("_2table"), '    h["bet"] *= 2\n', '', "doubling doubles the bet", WICK),
+ ('wickjack: split Aces draw on', _wj("_2table"), '        if aces or total(', '        if total(', "split Aces get one card each", WICK),
+ ('wickjack: no bonus for a toll', _wj("_2table"), '        run["purse"] += bonus\n', '', "a toll won pays a bonus", WICK),
+ ('wickjack: Wardens take nothing', _wj("_2table"), 'taken = min(run["purse"], toll(run)) if ch == "warden" else 0', 'taken = 0', "a Warden's missed takes the toll", WICK),
+ ('wickjack: Fearful sees everything', _wj("_2table"), '    if lvl >= 2:\n', '    if lvl >= 9:\n', "Fearful, one of your two cards", WICK),
+ ('wickjack: the Hound is tame', _wj("_2table"), 'not (curse(run) == "hound")', 'True', "every Warden's curse", WICK),
+ ('wickjack: a reload reshuffles', _wj("_5acts"), '        save_set("run", run)', '        save_set("run", {**run, "pile": []})', "a reload mid-hand has the same cards", WICK),
+ ('wickjack: questions mid-hand', _wj("Table"), 'question_ok(run["stage"] in ("bet", "settled") and landed())', 'question_ok(True)', "asks a question only between hands", WICK),
+ ('wickjack: double always open', _wj("_5acts"), '            b.off = not can[b.act]', '            b.off = False', "grey out what can't be done", WICK),
+ ('wickjack: the board never hears', _wj("_2table"), '    high_score(run["floor"])', '    pass', "Wickjack's board", WICK),
+ ('wickjack: the Crow sees nothing', _wj("_5acts"), 'return has(run, "crows_eye") or run.get("mirror", False)', 'return run.get("mirror", False)', "every relic does what it says", WICK),
+ ('wickjack: the Lucky Coin is plain', _wj("_2table"), '(2 * bet if has(run, "lucky_coin") else', '(int(round(bet * BLACKJACK_PAYS)) if has(run, "lucky_coin") else', "every relic does what it says", WICK),
+ ('wickjack: the Idol keeps ties', _wj("_2table"), 'elif t == d and not has(run, "tallow_idol"):', 'elif t == d:', "every relic does what it says", WICK),
+ ('wickjack: the Mirror is cracked', _wj("_2table"), 'if mine and t == 22 and has(run, "black_mirror"):', 'if False:', "every relic does what it says", WICK),
+ ('wickjack: the Death Mask sleeps', _wj("_2table"), '        k *= 1.5', '        k *= 1', "every relic does what it says", WICK),
+ ('wickjack: giving up costs nothing', _wj("_2table"), '            run["purse"] += bet // 2', '            run["purse"] += bet', "every relic does what it says", WICK),
+ ('wickjack: the Hood forgets five', _wj("_2table"), 'elif has(run, "headsman_hood") and len(h["cards"]) >= CHARLIE:', 'elif False:', "every relic does what it says", WICK),
+ ('wickjack: the Censer wards nothing', _wj("_2table"), '    if has(run, "myrrh_censer"):\n        return None\n', '', "every relic does what it says", WICK),
+ ('wickjack: the Hand adds none', _wj("_2table"), '(SEVERED_HANDS if has(run, "severed_hand") else 0)', '0', "every relic does what it says", WICK),
+ ('wickjack: a gilded hand pays plain', _wj("_2table"), '    if h.get("gilded"):', '    if False:', "every rite does what it says", WICK),
+ ('wickjack: burning burns nothing', _wj("_2relics"), '        gone = h["cards"].pop()', '        gone = h["cards"][-1]', "every rite does what it says", WICK),
+ ('wickjack: a reload restocks', _wj("_2relics"), 'rng = random.Random(f"wickjack:{run[\'seed\']}:shop:{run[\'floor\']}:{run[\'room\']}:{sh[\'rerolls\']}")', 'rng = random.Random()', "the Peddler comes after every table", WICK),
+ ('wickjack: fresh stock never dearer', _wj("_2relics"), 'REROLL_PRICE * (1 + 0.5 * run["shop"]["rerolls"])', 'REROLL_PRICE', "the Peddler comes after every table", WICK),
+ ('wickjack: relics sell at full price', _wj("_2relics"), 'int(relic_price(run, key) * SELL_SHARE)', 'relic_price(run, key)', "the Peddler comes after every table", WICK),
+ ('wickjack: the fire warms nobody', _wj("_2relics"), '        add_dread(run, -CAMP_REST)', '        pass', "after a Warden's table the camp", WICK),
+ ('wickjack: an empty purse walks on', _wj("_2relics"), '    if run["stage"] == "path" and run["purse"] < min_bet(run["floor"]):', '    if False:', "after a Warden's table the camp", WICK),
+ ('wickjack: old saves left old', _wj("_2table"), '        run.setdefault(k, v)', '        pass', "an old save from before the Peddler", WICK),
  ('rattletrap: ice like road', _rt("_4run"), 'ICE_GRIP if made_of == "ice" else ROAD_GRIP', 'ROAD_GRIP', "cart wheels hardly move off on ice", RATTLE),
  ('rattletrap: spikes forgotten', _rt("SnowTire"), 'if on_ice(self.x)', 'if False', "cart wheels hardly move off on ice", RATTLE),
  ('rattletrap: springs are stiff', _rt("_3car"), '"shock" if by == "spring" else "hinge"', '"hinge"', "a wheel under a spring gives", RATTLE),
@@ -2914,7 +2948,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -2925,6 +2959,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")

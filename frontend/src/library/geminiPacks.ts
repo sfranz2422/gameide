@@ -500,6 +500,32 @@ export const GEMINI_PACKS: LibraryPack[] = [
     ]
   },
   {
+    "id": "gemini-wickjack",
+    "name": "Wickjack",
+    "author": "Google Gemini",
+    "licence": "Free for your games: please credit Gemini",
+    "credit": "Art made with Google Gemini",
+    "url": "https://gemini.google.com/",
+    "preview": "library/gemini/wickjack/preview.png",
+    "about": "A candle-lit gambling table in a crypt, an empty card table seen from above, a stack of gold coins, a single candle-stamped coin and a purse spilling coins.",
+    "sheets": [
+      {
+        "name": "Things",
+        "file": "library/gemini/wickjack/things.png",
+        "tileWidth": 128,
+        "tileHeight": 128,
+        "use": "sprites"
+      },
+      {
+        "name": "Backgrounds",
+        "file": "library/gemini/wickjack/backgrounds.png",
+        "tileWidth": 480,
+        "tileHeight": 270,
+        "use": "sprites"
+      }
+    ]
+  },
+  {
     "id": "gemini-rivet",
     "name": "Clockwork Rivet",
     "author": "Google Gemini",

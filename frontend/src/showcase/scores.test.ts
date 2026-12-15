@@ -412,6 +412,22 @@ on("alchemy")("Mix Lab's board", () => {
   });
 });
 
+on("wickjack")("Wickjack's board", () => {
+  it("is the deepest floor reached, told as each floor is entered", async () => {
+    const g = await start(builtAt("wickjack"));
+    expect(g.project.settings.scoreboard).toEqual({ unit: "floor" });
+    g.py("run = new_run(4)");
+    g.step();
+    expect(g.scores).toEqual([1]);
+    g.py('run["room"] = 2\nrun["stage"] = "settled"\nrun["hands_left"] = 0\nnext_hand(run)');
+    g.step();
+    expect(g.scores).toEqual([1, 2]);
+    g.py('run["room"] = 0\nrun["stage"] = "settled"\nrun["hands_left"] = 0\nnext_hand(run)');
+    g.step();
+    expect(g.scores).toEqual([1, 2]);
+  });
+});
+
 on("gloom")("Gloomwick's board", () => {
   it("is the deepest floor reached, told as each floor is entered", async () => {
     const g = await start(builtAt("gloom"));
