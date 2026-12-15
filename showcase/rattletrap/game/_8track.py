@@ -56,6 +56,8 @@ def run_step(t):
         do_act("rebuild")
         return
     check_joints()
+    float_things()
+    lean()
     if (pressed("gas") or pressed("reverse")) and not working("motor") and global_vars.told_for == 0:
         tell("There's no motor on this car, so it only rolls.")
     gas = (1 if held("gas") else 0) - (1 if held("reverse") else 0)
@@ -74,6 +76,8 @@ def run_step(t):
         global_vars.far, global_vars.far_at = d.x, global_vars.steps
     if d.x >= global_vars.road["finish"]:
         finish_run()
+    elif global_vars.under > UNDER_MOST:
+        lose_run("Bandit went under!")
     elif d.y > global_vars.road["low"] + PIT:
         lose_run("Into the pit!")
     elif d.x < START_X - 400:
@@ -90,7 +94,7 @@ def why_stuck():
     had = [kind for kind, _ in plan().values()]
     if "motor" in had and not working("motor"):
         return "Your motor broke off, so nothing turns the wheels."
-    if any(k in WHEELS for k in had) and not (working("wheel") or working("tire")):
+    if any(k in WHEELS for k in had) and not any(working(k) for k in WHEELS):
         return "All its wheels broke off."
     if advice(plan()):
         return advice(plan())
@@ -99,6 +103,10 @@ def why_stuck():
         return "It tipped over."
     if global_vars.lost:
         return "Too much of it fell off."
+    if global_vars.driver.wet or any(o.wet for k in WHEELS for o in working(k)):
+        return "Nothing pushes it along in the water." if not working("paddle") and not working("fan") else "It can't get out of the water."
+    if on_ice(global_vars.driver.x) and working("motor") and not working("snow"):
+        return "The wheels are slipping on the ice." + (" Snow tires grip." if "snow" in level()["parts"] else "")
     if working("motor") and any(abs(w.spin) > 8 for w in working("wheel")):
         return "The wheels are slipping." + (" Truck tires grip." if "tire" in level()["parts"] else " Take a run at it.")
     return ""

@@ -12,7 +12,8 @@ parts: [across, down, kind, turn], as a car is saved. drive: what the driver doe
 
 def car(rows, turns=None):
     """A car drawn with letters, one row of the grid a string."""
-    kinds = {"D": "driver", "C": "crate", "S": "steel", "o": "wheel", "O": "tire", "M": "motor", "F": "fan", "R": "rocket", "B": "balloon"}
+    kinds = {"D": "driver", "C": "crate", "S": "steel", "o": "wheel", "O": "tire", "M": "motor", "F": "fan", "R": "rocket", "B": "balloon",
+             "G": "spring", "A": "umbrella", "N": "snow", "U": "drum", "P": "paddle"}
     return [[c, r, kinds[ch], (turns or {}).get((c, r), 0)] for r, row in enumerate(rows) for c, ch in enumerate(row) if ch != " "]
 
 
@@ -28,5 +29,29 @@ CARS = [
     {"parts": car(["", " BB", "CDMC", "o  o"]), "drive": {"gas": 99}},
     {"parts": car(["", "", "MDMSS", "O   O"]), "drive": {"gas": 99}},
     {"parts": car(["", "BBB", "FDM", "o o"]), "drive": {"gas": 99, "fans": [0]}},
-    {"parts": car(["", "BBB", "FMD", "O O"]), "drive": {"gas": 99, "fans": [0]}},
+    {"parts": car(["", "", "CDMC", "O  O"]), "drive": {"gas": 99}},
+    {"parts": car(["", "CDM", "N N"]), "drive": {"gas": 99}},
+    {"parts": car(["", "CDM", "N N"]), "drive": {"gas": 99}},
+    {"parts": car(["", "CDMS", "N  N"]), "drive": {"gas": 99}},
+    {"parts": car(["", "CDM", "G G", "O O"]), "drive": {"gas": 99}},
+    {"parts": car(["", "CDM", "G G", "O O"]), "drive": {"gas": 99}},
+    {"parts": car(["A A", "CDM", "G G", "o o"]), "drive": {"gas": 99}},
+    {"parts": car(["", "FDC", "o o"]), "drive": {"fans": [0]}},
+    {"parts": car(["", "CDMS", "N  N"]), "drive": {"gas": 99}},
+    {"parts": car(["A A", "CDM", "G G", "o o"]), "drive": {"gas": 99}},
+    {"parts": car(["", "SDM", "G G", "N N"]), "drive": {"gas": 99}},
+    {"parts": car(["", "A A", "CDM", "N N"]), "drive": {"gas": 99}},
+    {"parts": car(["A A", "SDMS", "G  G", "N  N"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDFU", "o  o"]), "drive": {"fans": [0]}},
+    {"parts": car(["", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "A  A", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDMU", "G  G", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDMU", "P  P"]), "drive": {"gas": 99}},
+    {"parts": car(["", "UDMU", "P  O"]), "drive": {"gas": 99}},
+    {"parts": car(["", "A  A", "UDMMU", "P   P"]), "drive": {"gas": 99}},
+    {"parts": car(["A  A", "UDMMU", "G   G", "P   O"]), "drive": {"gas": 99}},
 ]

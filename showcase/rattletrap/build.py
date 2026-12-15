@@ -383,27 +383,48 @@ def dirt_columns():
     return [im.crop((k * STEP, 0, (k + 1) * STEP, h)) for k in range(DIRT_FRAMES)]
 
 
-def dirt_art():
-    """The same columns out of art/dirt.png (cut_sheets.py makes it meet itself at the ends)."""
-    if not (ART / "dirt.png").exists():
-        return None
+def dirt(art):
+    """The same columns for one of the places, out of art/dirt<art>.png (cut_sheets.py makes
+    it meet itself at the ends); without it, the junkyard's, tinted."""
+    f = ART / f"dirt{art}.png"
+    if not f.exists():
+        return dirt_columns() if not art else strip_columns(tinted(strip(dirt("")), *TINTS[art]["dirt"]))
     w, h = STEP * DIRT_FRAMES, 620
-    im = Image.open(ART / "dirt.png").convert("RGBA").resize((w, h), Image.LANCZOS)
+    return strip_columns(Image.open(f).convert("RGBA").resize((w, h), Image.LANCZOS))
+
+
+def strip(columns):
+    """The columns side by side again."""
+    im = Image.new("RGBA", (STEP * len(columns), columns[0].height))
+    for k, c in enumerate(columns):
+        im.paste(c, (k * STEP, 0))
+    return im
+
+
+def strip_columns(im):
+    h = im.height
     return [im.crop((k * STEP, 0, (k + 1) * STEP, h)) for k in range(DIRT_FRAMES)]
 
 
-def crust_pieces():
+CRUSTS = {  # the top of the road elsewhere: (under, its top, its lip, specks)
+    "crust_1": ((120, 146, 170), (214, 228, 240), (250, 253, 255), (170, 192, 212)),
+    "crust_2": ((74, 66, 40), (112, 112, 62), (146, 160, 82), (86, 84, 48)),
+    "crust_ice": ((86, 150, 186), (146, 212, 236), (232, 250, 255), (200, 238, 250)),
+}
+
+
+def crust_pieces(under=(128, 76, 46), top=(190, 132, 78), lip=(232, 186, 120), speck=(150, 98, 56)):
     """The top of the road: pale packed dirt with a lip, STEP long. Its origin is on the
     line wheels roll along, and it reaches a little past each end to cover the joins."""
     out = []
     for k in range(CRUST_FRAMES):
         rng = random.Random(100 + k)
         p = Pen(STEP + 4, 26)
-        p.d.rectangle((0, 2 * S, (STEP + 4) * S, 26 * S), (128, 76, 46))
-        p.d.rectangle((0, 2 * S, (STEP + 4) * S, 13 * S), (190, 132, 78))
-        p.d.rectangle((0, 2 * S, (STEP + 4) * S, 5 * S), (232, 186, 120))
+        p.d.rectangle((0, 2 * S, (STEP + 4) * S, 26 * S), under)
+        p.d.rectangle((0, 2 * S, (STEP + 4) * S, 13 * S), top)
+        p.d.rectangle((0, 2 * S, (STEP + 4) * S, 5 * S), lip)
         for _ in range(4):
-            p.oval(rng.uniform(2, STEP), rng.uniform(8, 13), rng.uniform(1, 2.4), rng.uniform(0.8, 1.6), (150, 98, 56), None)
+            p.oval(rng.uniform(2, STEP), rng.uniform(8, 13), rng.uniform(1, 2.4), rng.uniform(0.8, 1.6), speck, None)
         out.append(p.done())
     return out
 
@@ -510,6 +531,162 @@ def icon():
     return [p]
 
 
+# ---------------------------------------------------------------- phase 2's stand-ins
+
+def spring():
+    p = Pen(64, 64)
+    pts = [(12 + 40 * (k % 2), 14 + k * 5.2) for k in range(8)]
+    p.line(pts, INK, 10)
+    p.line(pts, (190, 200, 210), 6)
+    for y in (2, 52):
+        p.box(4, y, 60, y + 10, (120, 134, 150), r=2, w=2.5)
+    return [p.done()]
+
+
+def umbrella():
+    shut, wide = Pen(64, 64), Pen(64, 64)
+    for p, top in ((shut, 30), (wide, 20)):
+        p.line([(32, top), (32, 56), (38, 61), (43, 56)], INK, 6)
+        p.line([(32, top), (32, 56), (38, 61), (43, 56)], (176, 122, 70), 3)
+    shut.shape([(32, 2), (42, 40), (32, 46), (22, 40)], (244, 196, 56), w=2.5)
+    shut.line([(32, 6), (32, 44)], (200, 146, 30), 2)
+    wide.shape([(32 + 30 * math.cos(math.pi * k / 16), 32 - 26 * math.sin(math.pi * k / 16)) for k in range(17)], (244, 196, 56), w=2.5)
+    for x in (18, 46):
+        wide.line([(32, 7), (x, 31)], (200, 146, 30), 2)
+    return [shut.done(), wide.done()]
+
+
+def snow_tire():
+    p = Pen(64, 64)
+    for k in range(14):
+        a = math.radians(360 / 14 * k)
+        p.line([(32 + 24 * math.cos(a), 32 + 24 * math.sin(a)), (32 + 29.5 * math.cos(a), 32 + 29.5 * math.sin(a))], (206, 218, 228), 4)
+    p.oval(32, 32, 26, fill=(44, 46, 56), w=3)
+    p.oval(32, 32, 14, fill=(150, 206, 230), w=2.5)
+    for k in range(5):
+        a = math.radians(72 * k)
+        p.oval(32 + 9 * math.cos(a), 32 + 9 * math.sin(a), 2, fill=(60, 90, 110), line=None)
+    p.oval(32, 32, 4, fill=(236, 244, 248), w=2)
+    return [p.done()]
+
+
+def drum():
+    p = Pen(64, 64)
+    p.box(2, 8, 62, 56, (62, 148, 150), r=8, w=3)
+    for x in (18, 46):
+        p.line([(x, 9), (x, 55)], (38, 100, 104), 4)
+        p.line([(x - 5, 4), (x - 5, 60)], (206, 176, 120), 3.5)
+    p.line([(8, 16), (56, 16)], (130, 206, 204), 3)
+    return [p.done()]
+
+
+def paddle():
+    p = Pen(64, 64)
+    for k in range(8):
+        a = math.radians(45 * k)
+        p.line([(32, 32), (32 + 20 * math.cos(a), 32 + 20 * math.sin(a))], (150, 100, 58), 4)
+        x, y = 32 + 24 * math.cos(a), 32 + 24 * math.sin(a)
+        dx, dy = 7 * math.cos(a + math.pi / 2), 7 * math.sin(a + math.pi / 2)
+        p.line([(x - dx, y - dy), (x + dx, y + dy)], INK, 10)
+        p.line([(x - dx, y - dy), (x + dx, y + dy)], (190, 132, 78), 6)
+    p.oval(32, 32, 17, fill=None, line=(110, 70, 38), w=3)
+    p.oval(32, 32, 7, fill=(166, 96, 54), w=2.5)
+    return [p.done()]
+
+
+def snowball():
+    p = Pen(64, 64)
+    p.oval(32, 32, 30, fill=(236, 244, 250), line=(96, 120, 144), w=3)
+    for x, y, r in ((22, 22, 6), (42, 36, 8), (26, 44, 5)):
+        p.oval(x, y, r, r * 0.7, (206, 222, 236), None)
+    return [p.done()]
+
+
+def ice_block():
+    p = Pen(64, 64)
+    p.box(2, 2, 62, 62, (170, 218, 238, 235), (70, 120, 150), r=5, w=3)
+    p.line([(10, 20), (22, 8)], (240, 252, 255), 4)
+    p.line([(10, 32), (34, 8)], (240, 252, 255), 2.5)
+    p.shape([(24, 24), (34, 24), (34, 44), (48, 46), (48, 54), (24, 54)], (130, 92, 70), (70, 80, 90), 2)
+    return [p.done()]
+
+
+def snowman():
+    p = Pen(72, 108)                 # squeezed to 100 x 100 at the end
+    p.oval(36, 76, 31, 30, (238, 245, 250), (96, 120, 144), 3)
+    p.oval(36, 34, 22, 21, (238, 245, 250), (96, 120, 144), 3)
+    for x in (28, 43):
+        p.oval(x, 30, 2.6, fill=INK, line=None)
+    p.shape([(36, 35), (54, 39), (36, 41)], (236, 140, 50), w=1.5)
+    for y in (64, 78):
+        p.oval(36, y, 3, fill=INK, line=None)
+    p.box(16, 3, 56, 18, (120, 130, 142), r=2, w=2.5)
+    p.line([(56, 8), (70, 6)], INK, 4)
+    return [p.done().resize((100, 100), Image.LANCZOS)]
+
+
+def buoy():
+    p = Pen(64, 64)
+    p.oval(32, 32, 30, fill=(240, 132, 50), w=3)
+    p.d.pieslice((4 * S, 4 * S, 60 * S, 60 * S), -20, 20, (248, 244, 232))
+    p.d.pieslice((4 * S, 4 * S, 60 * S, 60 * S), 160, 200, (248, 244, 232))
+    p.oval(32, 32, 30, fill=None, w=3)
+    p.oval(32, 32, 8, fill=(90, 80, 80), w=2)
+    return [p.done()]
+
+
+def log():
+    p = Pen(64, 64)
+    p.oval(32, 32, 30, fill=(120, 82, 52), w=3)
+    for r, c in ((24, (214, 170, 116)), (17, (196, 148, 96)), (10, (214, 170, 116)), (4, (170, 120, 76))):
+        p.oval(32, 32, r, fill=c, line=(150, 104, 66), w=1.5)
+    p.line([(32, 32), (48, 20)], (120, 82, 52), 2)
+    return [p.done()]
+
+
+def fish_crate():
+    p = Pen(64, 64)
+    p.box(2, 2, 62, 62, (84, 66, 50), r=2, w=3)
+    for y in (4, 24, 44):
+        p.box(3, y, 61, y + 15, (178, 150, 106), (110, 86, 58), 1, 2)
+    for x in range(6, 60, 9):
+        p.line([(x, 2), (x + 5, 18)], (70, 132, 100), 1.8)
+        p.line([(x + 5, 2), (x, 18)], (70, 132, 100), 1.8)
+    p.box(2, 2, 62, 62, None, r=2, w=2.5)
+    return [p.done()]
+
+
+# Until the teacher's pictures of the two new places are cut in, each is the junkyard's own
+# picture in other colors: (dark, light) for its shadows and its lights.
+TINTS = {"_1": {"sky": ((60, 100, 140), (232, 238, 226)), "far": ((110, 136, 160), (206, 222, 234)), "near": ((78, 100, 126), (190, 208, 222)), "dirt": ((38, 52, 72), (150, 176, 196))},
+         "_2": {"sky": ((126, 146, 124), (240, 236, 210)), "far": ((120, 136, 112), (196, 204, 176)), "near": ((70, 88, 64), (160, 168, 124)), "dirt": ((34, 34, 22), (124, 116, 74))}}
+
+
+def tinted(im, dark, light):
+    from PIL import ImageOps
+    out = ImageOps.colorize(ImageOps.autocontrast(im.convert("L"), 1), dark, light).convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def postcards():
+    out = []
+    for art in ("", "_1", "_2"):
+        im = Image.new("RGBA", (VIEW_W, VIEW_H))
+        for name, size, y in (("sky", (VIEW_W, VIEW_H), 0), ("far", (VIEW_W, 420), 130), ("near", (VIEW_W, 410), 205)):
+            im.alpha_composite(place_art(name, art, size)[0], (0, y))
+        out.append(im.crop((0, 0, VIEW_W, VIEW_H)).resize((236, 180), Image.LANCZOS))
+    return out
+
+
+def place_art(name, art, size):
+    """A backdrop for one of the places: its own picture if it's cut in, else the junkyard's, tinted."""
+    first = frames_of(name, size, {"sky": sky, "far": far_heaps, "near": near_heaps}[name])
+    if not art:
+        return first
+    return frames_of(name + art, size, lambda: [tinted(first[0], *TINTS[art][name])])
+
+
 # ---------------------------------------------------------------- the pictures
 
 def frames_of(name, size, stand_in):
@@ -540,7 +717,8 @@ def middle(P, name, frames, inset=0, radius=None):
 
 def make_sprites(P):
     parts = {"driver": driver, "crate": crate, "steel": steel, "wheel": cart_wheel, "tire": tire, "motor": motor,
-             "fan": fan, "rocket": rocket, "balloon": balloon}
+             "fan": fan, "rocket": rocket, "balloon": balloon, "spring": spring, "umbrella": umbrella,
+             "snow": snow_tire, "drum": drum, "paddle": paddle}
     for kind, draw in parts.items():
         name = f"part_{kind}"
         middle(P, name, frames_of(name, (64, 64), draw), 2, PARTS[kind].get("radius", 14 if kind == "balloon" else None))
@@ -551,11 +729,20 @@ def make_sprites(P):
     P.sprite("flag", frames_of("flag", (72, 132), flag), (12, 130))
     P.sprite("star", frames_of("star", (64, 64), star), (32, 32))
     P.sprite("take_out", take_out(), (32, 32))
-    P.sprite("dirt", dirt_art() or dirt_columns(), (0, 0))
+    for name, draw in (("snowball", snowball), ("buoy", buoy), ("log", log)):
+        middle(P, name, frames_of(name, (64, 64), draw), 0, 15)
+    for name, draw in (("ice_block", ice_block), ("fish_crate", fish_crate)):
+        middle(P, name, frames_of(name, (64, 64), draw), 2)
+    # His arms and hat handle stick out past what the car hits.
+    P.sprite("snowman", frames_of("snowman", (100, 100), snowman), (50, 50), mask=(20, 2, 80, 98))
+    for art in ("", "_1", "_2"):
+        P.sprite("dirt" + art, dirt(art), (0, 0))
+        for name, size in (("sky", (VIEW_W, VIEW_H)), ("far", (VIEW_W, 420)), ("near", (VIEW_W, 410))):
+            P.sprite(name + art, place_art(name, art, size), (0, 0))
     P.sprite("crust", crust_pieces(), (2, 2))
-    P.sprite("sky", frames_of("sky", (VIEW_W, VIEW_H), sky), (0, 0))
-    P.sprite("far", frames_of("far", (VIEW_W, 420), far_heaps), (0, 0))
-    P.sprite("near", frames_of("near", (VIEW_W, 410), near_heaps), (0, 0))
+    for name, colours in CRUSTS.items():
+        P.sprite(name, crust_pieces(*colours), (2, 2))
+    P.sprite("postcards", frames_of("postcard", (236, 180), postcards), (0, 0))
     P.sprite("title_art", frames_of("title", (VIEW_W, VIEW_H), title_art), (0, 0))
     P.sprite("icon", frames_of("icon", (128, 128), icon), (0, 0))
 
@@ -570,6 +757,7 @@ def make_sounds(P):
     P.sound("snap", mix(lowpass(noise(0.12, 0.8, 5), 0.8, 0.1), tone(0.07, 700, 160, "square", 0.25)))
     P.sound("thud", mix(tone(0.14, 120, 45, "sine", 0.8), lowpass(noise(0.09, 0.4, 6), 0.3, 0.05)))
     P.sound("clatter", join(*[mix(tone(0.05, f, f * 0.7, "square", 0.16), lowpass(noise(0.05, 0.4, int(f)), 0.6, 0.1)) for f in (520, 380, 600, 300)]))
+    P.sound("splash", lowpass(noise(0.35, 0.7, 9), 0.6, 0.12))
     P.sound("whoosh", lowpass(noise(1.1, 0.7, 7), 0.7, 0.06))
     P.sound("pop", mix(tone(0.05, 900, 200, "square", 0.3), noise(0.04, 0.4, 8)))
     P.sound("go", join(tone(0.1, 330, 330, "square", 0.2), tone(0.1, 440, 440, "square", 0.2), tone(0.25, 660, 660, "square", 0.22)))

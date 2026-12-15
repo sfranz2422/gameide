@@ -89,3 +89,75 @@ in the grid.
 > wide gaps: a black and white checkered flag flying to the right on a straight metal pole;
 > a gold five-pointed star cut from sheet metal with a rivet in the middle; the same star
 > as a dull, rusted, empty outline.
+
+# Phase 2: two new worlds
+
+Eleven pictures would be a lot at once: if you only have time for some, do 10 and 11 first.
+
+Two new places and five new parts (the spring, umbrella, snow tire, float drum and paddle wheel; the
+umbrella opens). These have the style line already in them, so each block is one copy and paste. Use the
+**same Gemini chat** as pictures 1–9 if you still have it, or attach `raw/02.jpeg` and say "match this style".
+Save them in this order as `raw/10.jpeg`, `11` and so on.
+
+## Parts and junk (pictures 10–11)
+
+**10. The new parts.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A sheet of 6 separate game pieces in 2 rows of 3, on a completely flat magenta (#FF00FF) background with wide gaps between them and nothing touching, no shadows on the background. Nothing in the drawings is pink, purple or magenta. Each piece is drawn straight on from the side, not at an angle. Top row: a thick steel coil spring standing upright between two flat square metal plates, filling a square; a closed yellow umbrella standing straight up, with a wooden handle at the bottom; the same yellow umbrella wide open, seen from the side, its handle straight down. Bottom row: a chunky black snow tire with short steel spikes all round its edge and a pale blue hub, a perfect circle, only the wheel with no bracket or axle; a sealed teal oil drum lying on its side in a square rope harness, filling a square; an old wooden paddle wheel with eight flat paddles and a rusty iron hub, a perfect circle, only the wheel with no bracket or axle.
+```
+
+**11. Things on the road.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A sheet of 6 separate objects in 2 rows of 3, on a completely flat magenta (#FF00FF) background with wide gaps between them and nothing touching, no shadows on the background. Nothing in the drawings is pink, purple or magenta. Each is drawn straight on from the side. Top row: a big packed snowball, a perfect circle; a square block of clear pale blue ice with an old boot frozen inside; a scruffy snowman of two snowballs with a saucepan for a hat. Bottom row: a round orange and white harbor buoy, a perfect circle; the round sawn end of a log with its rings showing, a perfect circle; a square wooden fishing crate with a bit of green net hanging over it.
+```
+
+## World 2: Frostbite Dump (pictures 12–15)
+
+**12. The winter sky.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A wide empty winter sky at dusk, 16 by 9: deep blue-teal at the top fading to pale icy yellow at the bottom, a small pale moon at the upper left, a few long soft clouds, a few faint stars. Sky only: no ground, no buildings, no falling snow.
+```
+
+**13. The far snowy heaps.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A wide strip of distant junkyard skyline in winter, 16 by 6: heaps of stacked cars under thick snow, a crane with a hanging claw and icicles, a frozen water tower, all in pale hazy blue-grey with few details. The left and right edges are at the same height so it can repeat. Everything above the heaps is flat magenta (#FF00FF), with no sky and no haze. The bottom edge is solid pale blue-grey snow all the way across, with no gaps.
+```
+
+**14. The near snowy heaps.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A wide strip of nearer junk heaps in winter, 16 by 5: a half-buried car, a bathtub full of snow, old refrigerators, a pile of tires with snow on top, a leaning street lamp with icicles, in darker blue-greys with a few touches of rust. The left and right edges are at the same height so it can repeat. Everything above the heaps is flat magenta (#FF00FF), with no sky and no haze. The bottom edge is solid blue-grey snow all the way across, with no gaps.
+```
+
+**15. The frozen ground.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A square cutaway of frozen earth seen from the side, filling the whole picture: cold blue-grey at the top getting darker toward the bottom, small pale stones, a few streaks of clear ice, and a few buried things (a tin can, a gear, a fish skeleton, an old skate). No snow on top, no surface line, no row of rocks at the top, no sky. The left edge matches the right edge so it can repeat.
+```
+
+## World 3: Soggy Bottom (pictures 16–19)
+
+**16. The marsh sky.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A wide empty sky over a marsh on a misty morning, 16 by 9: soft grey-green at the top fading to pale warm cream at the bottom, a low hazy white sun at the left, a few thin layers of mist. Sky only: no ground, no trees, no water.
+```
+
+**17. The far shipyard.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A wide strip of a distant sunken shipyard, 16 by 6: leaning masts, the rusty front end of an old ship, a crooked lighthouse, bare crooked trees, all in pale hazy grey-green with few details. The left and right edges are at the same height so it can repeat. Everything above the shapes is flat magenta (#FF00FF), with no sky and no haze. The bottom edge is solid pale grey-green all the way across, with no gaps.
+```
+
+**18. The near marsh.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A wide strip of nearer marsh junk, 16 by 5: an upside-down rowboat, wooden pier posts with ropes, tall reeds, a half-sunk car, a stack of fishing crates, an old anchor, in darker mossy greens and browns. The left and right edges are at the same height so it can repeat. Everything above the junk is flat magenta (#FF00FF), with no sky and no haze. The bottom edge is solid dark mossy green all the way across, with no gaps.
+```
+
+**19. The muddy ground.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A square cutaway of wet mud seen from the side, filling the whole picture: dark olive-brown at the top getting darker toward the bottom, small round pebbles, a few roots, and a few buried things (a shell, a bottle, a fish hook, a rusty chain). No grass, no water, no surface line, no row of rocks at the top, no sky. The left edge matches the right edge so it can repeat.
+```
+
+## Choosing a world (picture 20)
+
+**20. Three postcards.**
+```
+Chunky cartoon game art: bold dark brown outlines of even thickness, flat colours with one soft shadow and one highlight, cheerful and scruffy, clean edges, no text, no letters, no numbers. A sheet of 3 separate pictures in one row, on a completely flat magenta (#FF00FF) background with wide gaps between them and nothing touching, no shadows on the background. Nothing in the drawings is pink, purple or magenta. Each is the same size, a wide rectangle with rounded corners and a thick riveted metal frame. The first: a junkyard of stacked cars at golden hour, in oranges and browns. The second: the same junkyard under deep snow at dusk, in blues. The third: a misty green marsh with a half-sunk ship and a wooden pier. No animals or people in any of them.
+```

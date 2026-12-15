@@ -72,23 +72,25 @@ def turn_part(cell):
 
 
 def solid_part(p, cell):
-    """Can something be fixed to this cell? Not to a wheel (it turns) or a balloon."""
-    return cell in p and p[cell][0] not in WHEELS and p[cell][0] != "balloon"
+    """Can something be fixed to this cell? Not to a wheel (it turns), or what goes on top."""
+    return cell in p and p[cell][0] not in WHEELS and p[cell][0] not in ON_TOP
 
 
 def links(p):
     """
     How a plan's parts are joined: [(cell, cell, kind of joint), ...]. Parts side by
     side are welded. A wheel hangs from one part (above it if there is one), so it's
-    free to turn, and a balloon is tied to one (below it if there is one).
+    free to turn, and gives up and down if that's a spring. A balloon is tied to one
+    (below it if there is one), and an umbrella is fixed to one the same way.
     """
     out = []
     for (c, r), (kind, _) in sorted(p.items()):
-        if kind in WHEELS or kind == "balloon":
+        if kind in WHEELS or kind in ON_TOP:
             order = NEXT_TO if kind in WHEELS else ((0, 1), (-1, 0), (1, 0), (0, -1))
             for dc, dr in order:
                 if solid_part(p, (c + dc, r + dr)):
-                    out.append(((c, r), (c + dc, r + dr), "rope" if kind == "balloon" else "hinge"))
+                    by = p[(c + dc, r + dr)][0]
+                    out.append(((c, r), (c + dc, r + dr), "rope" if kind == "balloon" else "weld" if kind == "umbrella" else "shock" if by == "spring" else "hinge"))
                     break
         else:
             for dc, dr in ((1, 0), (0, 1)):
@@ -141,16 +143,32 @@ def advice(p):
     there with nothing to say why.
     """
     wheels = [cell for cell, (kind, _) in p.items() if kind in WHEELS]
-    low = max((r for (_, r), (kind, _) in p.items() if kind != "balloon"), default=0)
+    low = max((r for (_, r), (kind, _) in p.items() if kind not in ON_TOP), default=0)
     if not wheels:
         return "It has no wheels, so it won't roll."
-    if any(r == low and p[(c, r)][0] not in WHEELS and p[(c, r)][0] != "balloon" for c, r in p):
+    if any(r == low and p[(c, r)][0] not in WHEELS and p[(c, r)][0] not in ON_TOP for c, r in p):
         return "It drags on the ground. Only wheels go in its lowest row."
     if len({c for c, r in wheels if r == low}) < 2:
         return "It tips over. It needs two wheels, spread apart."
     engines = [k for k in ("motor", "fan", "rocket") if k in level()["parts"]]
     if engines and not any(kind in engines for kind, _ in p.values()):
         return f"Nothing pushes it. Add a {PARTS[engines[0]]['name'].lower()}."
+    if any(piece[0] == "water" for piece in level()["road"]):
+        kinds = [kind for kind, _ in p.values()]
+        if sum(FLOAT[k] - PARTS[k]["weight"] * 0.3 for k in kinds) < 0.2 and "drum" in level()["parts"]:
+            return "It'll sink in the water. Add a float drum."
+        # Held up in one place and heavy in another, it tips Bandit in.
+        heavy = sum(PARTS[k]["weight"] for k in kinds)
+        lift = sum(FLOAT[k] for k in kinds)
+        middle = sum(c * PARTS[k]["weight"] for (c, _), (k, _) in p.items()) / heavy
+        held = sum(c * FLOAT[k] for (c, _), (k, _) in p.items()) / lift
+        deep = max(piece[2] for piece in level()["road"] if piece[0] == "water")
+        if abs(middle - held) > 0.68 and deep > 2 and "drum" in level()["parts"]:
+            return "It'll tip over in the water. Put a drum at each end."
+        if not any(k in kinds for k in ("paddle", "fan", "rocket")):
+            push = next((k for k in ("paddle", "fan") if k in level()["parts"]), None)
+            if push:
+                return f"Nothing pushes it along in water. Add a {PARTS[push]['name'].lower()}."
     return ""
 
 
@@ -222,21 +240,26 @@ def drive_off():
     cells = global_vars.cells
     for o in cells.values():
         start_part(o)
+        o.wet = 0
     global_vars.joints = {}
-    for a, b, kind in links(plan()):
+    joins = links(plan())
+    sprung = 1 + SPRUNG * min(2, sum(kind == "shock" for _, _, kind in joins))
+    for a, b, kind in joins:
         one, two = cells[a], cells[b]
-        strength = (one.strength + two.strength) / 2
+        strength = (one.strength + two.strength) / 2 * sprung
         if kind == "weld":
             j = physics_join(one, two, "weld", (one.x + two.x) / 2, (one.y + two.y) / 2, strength)
-        elif kind == "hinge":
-            j = physics_join(one, two, "hinge", one.x, one.y, strength)
+        elif kind in ("hinge", "shock"):
+            j = physics_join(one, two, kind, one.x, one.y, strength)
+            if kind == "shock":
+                two.wheel = one
         else:
             j = physics_join(one, two, "rope", strength=strength)
             one.tied = two
         global_vars.joints[j] = (one, two)
     for o in cells.values():
         o.hspeed = PUSH_OFF          # the crew gives every car a shove to start it
-    global_vars.lost = 0
+    global_vars.lost = global_vars.under = 0
     global_vars.driver = next(o for o in cells.values() if o.kind == "driver")
 
 
@@ -280,12 +303,43 @@ def working(kind):
 
 def drive(gas):
     """gas: 1 forward, -1 back, 0 off. The motors share their pull between the wheels."""
-    wheels = working("wheel") + working("tire")
+    wheels = [w for kind in WHEELS for w in working(kind)]
     pull = gas * sum(m.force for m in working("motor"))
     for m in working("motor"):
         m.running = gas != 0
     for w in wheels:
         turn_wheel(w, pull / len(wheels))
+        if w.kind == "paddle" and w.wet and pull:
+            # In water a paddle wheel pushes with what's under, less the faster it's going.
+            w.push(pull / len(wheels) * min(1, w.wet * 2) * clamp(1 - w.hspeed * sign(pull) / PADDLE_TOP, 0, 1), 0)
+
+
+def lean():
+    """
+    In the air, Bandit leans to bring the car down on its wheels. Without it, a car that
+    drove off an edge went on turning the way its front wheel dropped, and landed on its
+    nose from anything higher than a meter or two, however well it was built. The whole
+    car is turned as one, so leaning never pulls on a joint.
+    """
+    car = [o for o in instances("Part") if o.on_car and o.kind != "balloon"]
+    d = global_vars.driver
+    tilt = (d.image_angle + 180) % 360 - 180
+    if abs(tilt) > 100:
+        return
+    # From the moment its front is over the edge: waiting for the back wheels to leave the
+    # ground too was too late, with the car already pitching over.
+    front = max((o for o in car if o.kind in WHEELS), key=lambda o: o.x * sign(d.hspeed or 1), default=d)
+    if height_at(front.x) - front.y < 30 or not (abs(d.hspeed) > 2 or all(height_at(o.x) - o.y > 26 for o in car)):
+        return
+    heavy = sum(o.weight for o in car)
+    cx = sum(o.x * o.weight for o in car) / heavy
+    cy = sum(o.y * o.weight for o in car) / heavy
+    turn = -d.spin * LEAN_STEADY - tilt * LEAN * 0.25
+    by = math.radians(turn)
+    for o in car:
+        o.spin += turn
+        o.hspeed += (o.y - cy) * by
+        o.vspeed -= (o.x - cx) * by
 
 
 def fire_rocket():

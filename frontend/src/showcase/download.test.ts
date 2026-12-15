@@ -27,7 +27,7 @@ const BUDGETS: [game: string, zip: string, mb: number][] = [
   ["lemon", "Lemon.zip", 3.4],
   ["rpg", "Hollowmere.zip", 2.1],
   ["adventure", "Duskbell.zip", 3.2],
-  ["rattletrap", "Rattletrap.zip", 1.3],
+  ["rattletrap", "Rattletrap.zip", 1.9],
 ];
 
 describe("showcase downloads", () => {

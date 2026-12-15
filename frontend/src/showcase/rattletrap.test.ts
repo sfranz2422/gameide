@@ -86,7 +86,8 @@ async function workshop(i: number, parts: Part[] = [], save: Record<string, unkn
   return g;
 }
 /** A car drawn as cars.py draws them. */
-const KINDS: Record<string, string> = { D: "driver", C: "crate", S: "steel", o: "wheel", O: "tire", M: "motor", F: "fan", R: "rocket", B: "balloon" };
+const KINDS: Record<string, string> = { D: "driver", C: "crate", S: "steel", o: "wheel", O: "tire", M: "motor", F: "fan", R: "rocket", B: "balloon",
+  G: "spring", A: "umbrella", N: "snow", U: "drum", P: "paddle" };
 const car = (...rows: string[]): Part[] => rows.flatMap((row, r) => [...row].flatMap((ch, c) => (ch === " " ? [] : [[c, r, KINDS[ch]!, 0] as Part])));
 
 /** Drives a run to its end, through the keys. Gives back how it went. */
@@ -306,12 +307,36 @@ describe.skipIf(!have)("Rattletrap", () => {
       [4, [["", "CDM", "O O"], ["", "MDC", "O O"], ["", "CDMC", "O  O"], [" D", "CMC", "O O"]]],
       [5, [["", "CDM", "o o"], ["", "CDMC", "o  o"], ["", "CDM", "O O"], ["", "SDMS", "O  O"], ["", "MDC", "o o"]]],
       [6, [["", "CDF", "o o"], ["", "FDC", "o o"], ["", "FDFC", "o  o"]], { fans: [0] }],
-      [7, [["", "", "SDMS", "O  O"], ["", "", "SMDS", "O  O"], ["", "", "CDMC", "o  o"], ["", "", "MDC", "O O"]]],
+      [7, [["", "", "SDMS", "O  O"], ["", "", "SMDS", "O  O"], ["", "", "CDM", "O O"], ["", "", "MDC", "O O"]]],
       [8, [["", "RDMC", "o  o"], ["", "RDMC", "O  O"]], { rockets: [29] }],
       [9, [["", "", "CDM", "o o"], ["", "", "MDC", "o o"], ["", "BB", "CDM", "o o"], ["", "BBB", "SDM", "O O"]]],
       [10, [["", "", "CDM", "o o"], ["", "", "CDMC", "O  O"], ["", "", "SDMS", "O  O"], ["", "", "RDMC", "o  o"]]],
       [11, [["", "BB", "CDM", "o o"], ["", "BBB", "SDM", "O O"], ["", "BBB", "FDM", "o o"]], { fans: [0] }],
       [12, [["", "", "CDM", "o o"], ["", "", "CDMC", "O  O"], ["", "", "SDMS", "O  O"], ["", "", "MDC", "O O"], ["", "", "CDF", "o o"]], { fans: [0] }],
+      [13, [["", "CDM", "N N"], ["", "CDM", "o N"], ["", "CDM", "N o"], [" D", "CMC", "N N"]]],
+      [14, [["", "CDM", "N N"], ["", "MDC", "N N"], ["", "CDMC", "N  N"], ["", "CDMC", "o  N"]]],
+      [15, [["", "CDM", "N N"], ["", "MDC", "N N"], ["", "SDMS", "N  N"], ["", "CDMC", "N  N"]]],
+      [16, [["", "CDM", "G G", "O O"], ["", "MDC", "G G", "O O"], ["", "CDMC", "G  G", "O  O"], ["", "", "CDM", "O O"]]],
+      [17, [["", "CDM", "G G", "o o"], ["", "CDM", "G G", "O O"], ["", "CDMC", "G  G", "O  O"], ["", "SDMS", "G  G", "O  O"]]],
+      [18, [["", "A A", "CDM", "o o"], ["A A", "CDM", "G G", "o o"], ["", "A  A", "CDMC", "o  o"], ["", "AAA", "CDM", "o o"]]],
+      [19, [["", "CDF", "o o"], ["", "FDC", "o o"], ["", "FDFC", "o  o"]], { fans: [0] }],
+      [20, [["", "CDM", "N N"], ["", "MDC", "N N"], ["", "SDMS", "N  N"]]],
+      [21, [["", "A A", "CDM", "o o"], ["A A", "CDM", "G G", "o o"], ["", "A  A", "CDMC", "o  o"]]],
+      [22, [["", "", "CDM", "N N"], ["", "CDM", "G G", "N N"], ["", "", "SDMS", "N  N"]]],
+      [23, [["", "", "CDM", "N N"], ["", "A A", "CDM", "N N"], ["", "B  B", "CDMC", "N  N"]]],
+      [24, [["", "", "SDMS", "N  N"], ["", "A  A", "CDMC", "N  N"], ["", "SDMS", "G  G", "N  N"], ["A  A", "CDMC", "G  G", "N  N"]]],
+      [25, [["", "UDM", "P P"], ["", "UDMU", "P  P"], ["", "UDMU", "P  o"], ["DM", "UCU", "P P"]]],
+      [26, [["", "UDMU", "P  P"], ["", "UMDU", "P  P"], ["", "UDMU", "P  o"], ["CDM", "UCU", "P P"]]],
+      [27, [["", "UDFU", "o  o"], ["", "FUDU", "o  o"], ["", "UDFF", "o  o"]], { fans: [0] }],
+      [28, [["", "UDMU", "P  P"], ["", "UDMU", "o  P"], ["CDM", "UCU", "P P"], ["D", "UMU", "P P"]]],
+      [29, [["", "UDMU", "P  P"], ["", "UMDU", "P  P"], ["CDM", "UCU", "P P"]]],
+      [30, [["", "", "UDMU", "P  P"], ["", "", "UMDU", "P  P"], ["", "D", "UMU", "P P"]]],
+      [31, [["", "", "UDMU", "P  P"], ["", "A  A", "UDMU", "P  P"], ["", "CDM", "UCU", "P P"]]],
+      [32, [["", "", "UDMU", "P  P"], ["", "UDMU", "G  G", "P  P"], ["", "D", "UMU", "P P"]]],
+      [33, [["", "UDMU", "P  P"], ["", "UMDU", "P  P"], ["CDM", "UCU", "P P"]]],
+      [34, [["", "UDMU", "P  O"], ["", "UDMU", "O  P"], ["", "UDMU", "P  P"]]],
+      [35, [["", "", "UDMU", "P  P"], ["", "", "UDMMU", "P   P"], ["", "A  A", "UDMU", "P  P"]]],
+      [36, [["", "", "UDMU", "P  P"], ["", "", "UDMMU", "P   P"], ["", "UDMU", "G  G", "P  O"]]],
     ];
     ORDINARY.forEach(([n, cars, how]) => {
       it(`gets over level ${n}'s line in ordinary cars, just holding Right`, async () => {
@@ -369,10 +394,10 @@ describe.skipIf(!have)("Rattletrap", () => {
       expect(drive(grip, { gas: 99 }, 15).mode).toBe("done");
     });
 
-    it("a crate car comes apart on the big drop, and a steel one doesn't", async () => {
-      const fast = drive(await workshop(6, car("", "", "CDM", "O O")), { gas: 99 }, 15);
+    it("a cart-wheel car comes apart on the icicle drop, and the same car on springs doesn't", async () => {
+      const fast = drive(await workshop(16, car("", "", "CDM", "o o")), { gas: 99 }, 15);
       expect(fast.lost).toBeGreaterThan(0);
-      const slow = drive(await workshop(6, car("", "", "SDMS", "O  O")), { gas: 99 }, 25);
+      const slow = drive(await workshop(16, car("", "CDM", "G G", "o o")), { gas: 99 }, 25);
       expect(slow).toEqual({ mode: "done", won: [1, 1, 1], lost: 0 });
     });
 
@@ -467,6 +492,127 @@ describe.skipIf(!have)("Rattletrap", () => {
       expect(mode(g)).toBe("build");
       expect(py(g, "len(plan())")).toBe(5);
       expect(py(g, "instances('Bandit')[0].x")).toBe(py(g, "cell_xy(1, 1)[0]"));
+    });
+  });
+
+  describe("snow and marsh", () => {
+    it("cart wheels hardly move off on ice, and snow tires go", async () => {
+      const after = async (wheels: string) => {
+        const g = await workshop(12, car("", "CDM", wheels));
+        press(g, "enter");
+        py(g, "for o in instances('Part'): o.x += 20 * METER; o.hspeed = 0");
+        down(g, "right");
+        step(g, 60);
+        expect(py(g, "on_ice(global_vars.driver.x)")).toBe(true);
+        return py<number>(g, "global_vars.driver.hspeed");
+      };
+      expect(await after("o o")).toBeLessThan(2);
+      expect(await after("N N")).toBeGreaterThan(4);
+      const s = await workshop(12, car("", "CDM", "o o"));
+      expect(drive(s, { gas: 99 }, 30).mode).toBe("run");
+      expect(py(s, "why_stuck()")).toBe("The wheels are slipping on the ice. Snow tires grip.");
+    });
+
+    it("a wheel under a spring gives, and the spring is drawn as far squashed", async () => {
+      const g = await workshop(16, car("", "CDM", "G G", "o o"));
+      expect(py(g, "[k for a, b, k in links(plan())].count('shock')")).toBe(2);
+      press(g, "enter");
+      py(g, "for o in instances('Part'): o.y -= 100; o.hspeed = 0");
+      let least = 99;
+      for (let n = 0; n < 120; n++) {
+        step(g);
+        least = Math.min(least, py<number>(g, "min(o.wheel.y - o.y for o in instances('Spring'))"));
+      }
+      expect(least).toBeLessThan(24); // came up…
+      expect(py<number>(g, "min(o.wheel.y - o.y for o in instances('Spring'))")).toBeGreaterThan(25); // …and went back
+      expect(py(g, "global_vars.lost")).toBe(0);
+    });
+
+    it("umbrellas open by themselves in a fall, slow it, and shut again", async () => {
+      const fall = async (parts: Part[]) => {
+        const g = await workshop(17, parts);
+        press(g, "enter");
+        py(g, "for o in instances('Part'): o.y -= 250; o.hspeed = 0");
+        let most = 0, open = false;
+        for (let n = 0; n < 130; n++) {
+          step(g);
+          most = Math.max(most, py<number>(g, "global_vars.driver.vspeed"));
+          open ||= py<boolean>(g, "any(o.open for o in instances('Umbrella'))");
+        }
+        return { most, open, after: py<boolean>(g, "any(o.open for o in instances('Umbrella'))") };
+      };
+      const bare = await fall(car("", "", "CDM", "o o")), slowed = await fall(car("", "A A", "CDM", "o o"));
+      expect(bare.most).toBeGreaterThan(9);
+      expect(slowed.most).toBeLessThan(5);
+      expect([slowed.open, slowed.after]).toEqual([true, false]);
+    });
+
+    it("drums float a car with Bandit's head up; without them he goes under and the run ends", async () => {
+      const dunk = async (parts: Part[]) => {
+        const g = await workshop(25, parts);
+        press(g, "enter");
+        py(g, "for o in instances('Part'): o.x += 24 * METER; o.hspeed = 0");
+        step(g, 200);
+        return g;
+      };
+      const boat = await dunk(car("", "UDMU", "P  P"));
+      expect(mode(boat)).toBe("run");
+      expect(py<number>(boat, "global_vars.driver.y - pond_at(global_vars.driver.x)")).toBeLessThan(8);
+      down(boat, "right");
+      step(boat, 60);
+      expect(py<number>(boat, "global_vars.driver.hspeed")).toBeGreaterThan(1.5); // the paddles push
+      const still = await dunk(car("", "UDMU", "o  o"));
+      down(still, "right");
+      step(still, 60);
+      expect(py<number>(still, "global_vars.driver.hspeed")).toBeLessThan(0.5); // ordinary wheels don't
+      const brick = await dunk(car("", "CDM", "o o"));
+      expect([mode(brick), py(brick, "global_vars.why")]).toEqual(["lost", "Bandit went under!"]);
+    });
+
+    it("the workshop warns of a car that will sink, tip, or have nothing to push it in water", async () => {
+      const g = await workshop(25);
+      const says = (...rows: string[]) => {
+        py(g, `global_vars.plan = {(c, r): [k, t] for c, r, k, t in ${JSON.stringify(car(...rows))}}`);
+        return py<string>(g, "advice(plan())");
+      };
+      expect(says("", "CDM", "P P")).toMatch(/sink/);
+      expect(says("", "UDM", "P P")).toMatch(/drum at each end/);
+      expect(says("", "UDMU", "o  o")).toMatch(/Add a paddle wheel/);
+      expect(says("", "UDMU", "P  P")).toBe("");
+    });
+
+    it("in the air the car levels out: off a ledge it doesn't land on its nose", async () => {
+      const g = await workshop(16, car("", "", "CDM", "O O"));
+      press(g, "enter");
+      down(g, "right");
+      let tilt = 0;
+      for (let n = 0; n < 400 && py<number>(g, "global_vars.driver.x / METER") < 35; n++) {
+        step(g);
+        tilt = Math.max(tilt, Math.abs(py<number>(g, "global_vars.driver.image_angle")));
+      }
+      expect(py<number>(g, "global_vars.driver.x / METER")).toBeGreaterThan(34); // off the first ledge
+      expect(tilt).toBeLessThan(40);
+    });
+
+    it("a lower far side of a gap is lower, not a wall over the gap", async () => {
+      const g = await workshop(20);
+      const tops = py<number[]>(g, "[l[1][1] for l in global_vars.road['lines'][1:]]");
+      const before = py<number[]>(g, "[l[-2][1] for l in global_vars.road['lines'][:-1]]");
+      tops.forEach((y, k) => expect(y).toBeGreaterThan(before[k]! + 60));
+    });
+
+    it("a place opens with enough stars, or by finishing the one before", async () => {
+      const few = await start({ stars_0: [1, 1, 1] });
+      expect(py(few, "[open_world(w) for w in range(3)]")).toEqual([true, false, false]);
+      click(few, buttonAt(few, "world", "1"));
+      expect(py(few, "(global_vars.world, global_vars.told)")).toEqual([0, "Win 15 stars, or finish level 12."]);
+      const last = await start({ stars_11: [1, 0, 0] });
+      expect(py(last, "[open_level(i) for i in (12, 13, 24)]")).toEqual([true, false, false]);
+      const many = await start(Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`stars_${i}`, [1, 1, 1]])));
+      expect(py(many, "open_level(12)")).toBe(true);
+      click(many, buttonAt(many, "world", "1"));
+      step(many, 2);
+      expect(py(many, "sorted(b.arg for b in instances('LevelCard'))")).toEqual(Array.from({ length: 12 }, (_, k) => 12 + k));
     });
   });
 

@@ -1,18 +1,27 @@
 # object: Title
 # depth: 1000
-# The front of the game: the name, and a card for every level.
+# The front of the game: the name, the places, and a card for every level of one of them.
 
 # === create
 global_vars.mode = "title"
 global_vars.t = 0
 global_vars.focus = None
-self.next = 0
-for i, l in enumerate(LEVELS):
-    b = make_button(22 + (i % 3) * 176, 198 + (i // 3) * 80, 168, 72, f"{i + 1}. {l['name']}", "level", i, "LevelCard")
+weather(None)
+if not hasattr(global_vars, "world"):
+    # Back where you were: the furthest place with a star in it.
+    global_vars.world = max([0] + [world_of(i) for i in range(len(LEVELS)) if stars_of(i)[0]])
+here = global_vars.world
+for w, place in enumerate(WORLDS):
+    b = make_button(566 + w * 130, 12, 118, 90, place["name"], "world", w, "WorldCard")
+    b.off = not open_world(w)
+    b.why = f"Win {place['stars']} stars, or finish level {w * LEVELS_EACH}."
+self.card = None
+for k in range(LEVELS_EACH):
+    i = here * LEVELS_EACH + k
+    b = make_button(22 + (k % 3) * 176, 198 + (k // 3) * 80, 168, 72, f"{i + 1}. {LEVELS[i]['name']}", "level", i, "LevelCard")
     b.off = not open_level(i)
     b.why = f"Finish level {i} first."
-    if not b.off:
-        self.next = i
+    if self.card is None or not b.off:
         self.card = b
 self.card.hot = True
 music_play("tune", volume=0.35)

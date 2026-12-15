@@ -1385,6 +1385,14 @@ changing any number, since one part's weight moves every level. The board is tot
 - **A picture cut into frames and shown by `image_index` needs `image_speed = 0`**: the Dirt's 32 pieces
   animated and the whole ground slid, which no screenshot shows. `advice(plan)` says in words what will stop
   a car that's allowed to go; level 1's `show` walks a new player through building one until it's won.
+- **Phase 2** (2026-12-14): Frostbite Dump (13-24: ice, snow tires, springs, umbrellas) and Soggy Bottom (25-36:
+  ponds, float drums, paddle wheels), `WORLDS` in `_2levels.py`; a place opens with its stars or by finishing the
+  place before. Ice is a road line of its own (`("ice",)`, `ICE_GRIP`); a snow tire's grip is its `ice` only on ice
+  (spikes that gripped dirt flipped cars). Water is `_9water.py`: every part floats by `FLOAT`, and Bandit's head
+  under for `UNDER_MOST` steps ends the run. A wheel under a spring hangs by the engine's **"shock" joint** (planck's
+  WheelJoint), and springs make every joint stronger (`SPRUNG`): alone they lifted the car a cell and the taller car
+  twisted apart. **`lean()`** levels a car in the air: without it any car off a ledge over a meter or two landed
+  on its nose. A drop right after a gap lowers the far side (it used to stand up as a wall over the gap).
 - **A level is fair when ordinary cars finish it with Right just held down** (`ORDINARY` in the test), not when
   some car can win it: tuned only on cars.py's winners, levels 3, 5 and 6 stopped the teacher and nearly every
   sensible car. Run a pool of cars a class would build after changing any level or part.

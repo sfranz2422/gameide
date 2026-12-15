@@ -222,6 +222,23 @@ describe("joints", () => {
     expect(game.engine.physics.jointCount).toBe(0);
   });
 
+  it("a shock is a wheel that turns freely and gives up and down, not sideways", async () => {
+    const { game } = await room(FLOOR, [{ object: "Ball", x: 60, y: 40 }, { object: "Ball", x: 60, y: 72 }], { Ball: PHYS }, { Ball: "ball" });
+    py(game, "physics_gravity(0, 0); a, b = instances('Ball'); a.fixed = True; physics_join(b, a, 'shock')");
+    py(game, "b.vspeed = -10; b.hspeed = 4; b.spin = 10");
+    let least = 99, side = 0;
+    for (let n = 0; n < 20; n++) {
+      run(game);
+      least = Math.min(least, num(game, "b.y"));
+      side = Math.max(side, Math.abs(num(game, "b.x") - 60));
+    }
+    expect(least).toBeLessThan(69);
+    expect(side).toBeLessThan(1);
+    expect(Math.abs(num(game, "b.spin"))).toBeGreaterThan(5);
+    run(game, 120);
+    expect(num(game, "b.y")).toBeCloseTo(72, 0);
+  });
+
   it("with a strength break when pulled harder than that, and physics_broken says which, once", async () => {
     const { game } = await room(FLOOR, [{ object: "Ball", x: 60, y: 60 }, { object: "Ball", x: 160, y: 60 }], { Ball: PHYS }, { Ball: "ball" });
     py(game, "physics_gravity(0, 0); a, b = instances('Ball'); global_vars.j = [physics_join(k, None, 'weld', strength=10) for k in (a, b)]");

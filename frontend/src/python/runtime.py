@@ -779,7 +779,7 @@ def move_towards(x, y, speed):
 
 # ---------------------------------------------------------------- physics (engine/physics.ts)
 
-_JOINTS = ("hinge", "rope", "weld", "spring")
+_JOINTS = ("hinge", "rope", "weld", "spring", "shock")
 
 
 def physics_gravity(x, y):
@@ -793,9 +793,10 @@ def physics_join(a, b=None, kind="hinge", x=None, y=None, strength=None):
     and gives back the joint, for physics_unjoin:
       "hinge"   pinned at (x, y), free to turn: a wheel, a door, a pendulum
       "weld"    pinned at (x, y), held at the angle they are now: one thing
+      "shock"   a is a wheel on b, free to turn, on a spring that soaks up bumps
       "rope"    a's middle tied to (x, y) on b, never further than now apart
       "spring"  like a rope that pulls back, and pushes back too
-    (x, y) is in the room. A hinge or weld is at a's origin if it's left out,
+    (x, y) is in the room. A hinge, weld or shock is at a's origin if it's left out,
     a rope or spring at b's (or a's own place, for the room).
     strength is the hardest pull it takes in one step before it breaks, counted
     as push() counts (weight times speed); left out, it never breaks.

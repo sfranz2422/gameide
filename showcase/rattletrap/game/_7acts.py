@@ -24,6 +24,7 @@ def clear_buttons():
 def open_track(i):
     """Into level i's workshop."""
     global_vars.level = i
+    global_vars.world = world_of(i)
     room_goto("Track")
 
 
@@ -36,6 +37,10 @@ def do_act(act, arg=None):
     elif act == "levels":
         sound_play("click", volume=0.6)
         room_goto("Title")
+    elif act == "world":
+        sound_play("click", volume=0.6)
+        global_vars.world = arg
+        room_restart()
     elif act == "pick":
         sound_play("click", volume=0.4)
         global_vars.tool = arg
@@ -135,7 +140,7 @@ def show_result():
     done = global_vars.mode == "done"
     i = global_vars.level
     y = 372
-    if done and i + 1 < len(LEVELS):
+    if done and i + 1 < len(LEVELS) and open_level(i + 1):
         b = make_button(VIEW_W / 2 + 60, y, 150, 48, "Next level", "level", i + 1)
         make_button(VIEW_W / 2 - 70, y, 120, 48, "Workshop", "rebuild")
     else:

@@ -11,26 +11,44 @@ PIT_WAIT, DONE_WAIT = 30, 45      # steps before the window, so you see it happe
 def lay_road():
     """The level's road: the ground physics feels, and the pictures drawn over it."""
     road = global_vars.road = make_road(level()["road"])
-    for line in road["lines"]:
-        physics_ground(line, ROAD_GRIP)
+    art = world()["art"]
+    for line, made_of in zip(road["lines"], road["grips"]):
+        physics_ground(line, ICE_GRIP if made_of == "ice" else ROAD_GRIP)
         for (x1, y1), (x2, y2) in zip(line, line[1:]):
             if x2 <= x1:
                 continue                          # a wall: the dirt's own edge shows it
             d = instance_create(x1, max(y1, y2) + 6, "Dirt")
+            d.sprite = "dirt" + art
             d.image_index = int(x1 // STEP) % DIRT_FRAMES
             # Their frames are pieces of one picture. Left to animate, the whole ground slid along.
             d.image_speed = 0
             c = instance_create(x1, y1, "Crust")
+            c.sprite = "crust_ice" if made_of == "ice" else "crust" + art
             c.image_angle = point_direction(x1, y1, x2, y2)
             c.image_xscale = (point_distance(x1, y1, x2, y2) + 1) / STEP
             c.image_index = int(x1 // STEP) % CRUST_FRAMES
             c.image_speed = 0
+    global_vars.heights = [y if y is not None and y < GROUND_Y + 1900 else 9999 for y in (ground_at(k * STEP) for k in range(int(road["end"] // STEP)))]
+    # How deep the water is at each column, worked out once: draw_water asks every step.
+    global_vars.beds = [[ground_at(x1 + k * STEP) for k in range(round((x2 - x1) / STEP) + 1)] for x1, x2, _ in road["water"]]
     for b in road["bridges"]:
         build_bridge(b)
     for kind, x, y, k in road["things"]:
         o = instance_create(x, y, kind)
         o.y = y - (k + 0.5) * o.tall
     instance_create(road["finish"], ground_at(road["finish"]), "Flag")
+
+
+def height_at(x):
+    """How high the road is at x's column, from the heights lay_road worked out: quick
+    enough to ask for every part, every step. Over a pit, far below everything."""
+    h = global_vars.heights
+    return h[int(clamp(x // STEP, 0, len(h) - 1))]
+
+
+def on_ice(x):
+    return any(made_of == "ice" and line[0][0] <= x <= line[-1][0]
+               for line, made_of in zip(global_vars.road["lines"], global_vars.road["grips"]))
 
 
 def build_bridge(b):
@@ -78,9 +96,26 @@ def all_stars():
     return sum(sum(stars_of(i)) for i in range(len(LEVELS)))
 
 
+def world_of(i):
+    return i // LEVELS_EACH
+
+
+def world():
+    """Where this level is (WORLDS)."""
+    return WORLDS[world_of(global_vars.level)]
+
+
+def open_world(w):
+    """A place opens with enough stars, or when the place before it is finished."""
+    return w == 0 or all_stars() >= WORLDS[w]["stars"] or stars_of(w * LEVELS_EACH - 1)[0] == 1
+
+
 def open_level(i):
-    """Is level i open? Each opens when the one before is finished."""
-    return i == 0 or stars_of(i - 1)[0] == 1
+    """Is level i open? A place's first is open when the place is, and each of the rest
+    when the one before it is finished."""
+    if i % LEVELS_EACH == 0:
+        return open_world(world_of(i))
+    return stars_of(i - 1)[0] == 1
 
 
 def finish_run():

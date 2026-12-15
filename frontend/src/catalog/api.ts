@@ -123,7 +123,7 @@ export const API: ApiEntry[] = [
     "Which way, and how hard, physics pulls everything with self.physics = True: pixels per step, added each step. It starts as physics_gravity(0, 0.3); (0, 0) floats, like space."),
   fn("Physics", "physics_join", [p("a", "instance"), p("b", "instance", "None"), p("kind", "string", '"hinge"'), p("x", "number", "None"), p("y", "number", "None"), p("strength", "number", "None")],
     "a joint, for physics_unjoin",
-    `Joins two physics instances, or a to the room itself when b is None. "hinge": pinned at (x, y) and free to turn — wheels, doors, pendulums. "weld": stuck together as one. "rope": never further apart than now. "spring": a rope that pulls back. (x, y) is a's origin if left out (b's, for a rope or spring). Give a strength and a harder pull than that in one step breaks it (see physics_broken); left out, it never breaks.`),
+    `Joins two physics instances, or a to the room itself when b is None. "hinge": pinned at (x, y) and free to turn — wheels, doors, pendulums. "weld": stuck together as one. "shock": a is a wheel on b, on a spring that soaks up bumps. "rope": never further apart than now. "spring": a rope that pulls back. (x, y) is a's origin if left out (b's, for a rope or spring). Give a strength and a harder pull than that in one step breaks it (see physics_broken); left out, it never breaks.`),
   fn("Physics", "physics_unjoin", [p("joint", "any")], "nothing",
     "Ends a joint physics_join made: cut the rope. A joint already gone (one of its instances was destroyed) is no matter."),
   fn("Physics", "physics_broken", [], "a list of joints",

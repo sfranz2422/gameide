@@ -36,7 +36,7 @@
  * all), and the next step rebuilds the bodies from the instances, whose
  * speeds were kept in hspeed, vspeed and spin.
  */
-import { AABB, Box as BoxShape, Chain, Circle, DistanceJoint, RevoluteJoint, RopeJoint, Settings, Vec2, WeldJoint, World, type Body, type Contact, type Fixture, type Joint } from "planck";
+import { AABB, Box as BoxShape, Chain, Circle, DistanceJoint, RevoluteJoint, RopeJoint, Settings, Vec2, WeldJoint, WheelJoint, World, type Body, type Contact, type Fixture, type Joint } from "planck";
 import { F, G, STRIDE } from "./layout";
 import { tileNumber } from "./game";
 import { SHAPE, type SpriteInfo } from "./sprites";
@@ -48,6 +48,9 @@ const DEG = Math.PI / 180;
 const WALL_FRICTION = 0.5;
 /** A kinematic body further than this from its instance jumps there instead of sweeping everything aside on the way. */
 const TELEPORT_PX = 64;
+/** A "shock" joint's spring: how stiff, and how quickly it stops bobbing (1 is at once). */
+const SHOCK_HZ = 7;
+const SHOCK_DAMPING = 0.6;
 /** One-way tiles: how far into one (px) a body's bottom may already be and still land on it. */
 const ONE_WAY_SLACK = 2;
 
@@ -387,7 +390,8 @@ export class Physics {
 
   /**
    * Joins two instances' bodies (b = -1: to the room itself, at (x, y)).
-   * hinge and weld pin them at (x, y), by default a's origin; rope and
+   * hinge and weld pin them at (x, y), by default a's origin; shock is a
+   * hinge that gives up and down on a spring (a car's wheel); rope and
    * spring tie a's origin to (x, y) on b, by default b's origin, at the
    * distance they are apart now. Returns the joint's number, or 0 when a
    * body isn't there (no physics, or no sprite). A strength above 0 is the
@@ -405,7 +409,13 @@ export class Physics {
     const st = host.st;
     const ax = st[a * STRIDE + F.X]!, ay = st[a * STRIDE + F.Y]!;
     let joint: Joint;
-    if (kind === "hinge" || kind === "weld") {
+    if (kind === "shock") {
+      // A car's wheel: a turns freely at its point, and gives along b's own up and down.
+      // planck counts the spring by what's lightest (the wheel), so its stiffness is set
+      // by how fast it would swing: SHOCK_HZ holds up several times the wheel's weight.
+      const at = hasPoint ? new Vec2(x / PPM, y / PPM) : new Vec2(ax / PPM, ay / PPM);
+      joint = new WheelJoint({ frequencyHz: SHOCK_HZ, dampingRatio: SHOCK_DAMPING }, B, A, at, B.getWorldVector(new Vec2(0, 1)));
+    } else if (kind === "hinge" || kind === "weld") {
       const at = hasPoint ? new Vec2(x / PPM, y / PPM) : new Vec2(ax / PPM, ay / PPM);
       joint = kind === "hinge" ? new RevoluteJoint({}, A, B, at) : new WeldJoint({}, A, B, at);
     } else {

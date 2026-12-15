@@ -64,17 +64,18 @@ def stars(x, y, won, size=30, gap=34):
 
 
 def backdrop():
-    """The junkyard behind: the further back, the slower it goes by. Drawn in the room, so
+    """The place behind: the further back, the slower it goes by. Drawn in the room, so
     it's shrunk by however far in the view is."""
     k = 1 / zoom()
+    art = world()["art"]
     # Everything reaches a little past the edges: the view moves on after this is worked out.
-    draw_sprite_ext("sky", 0, view_x - 24 * k, view_y - 14 * k, k * 1.05, k * 1.05)
+    draw_sprite_ext("sky" + art, 0, view_x - 24 * k, view_y - 14 * k, k * 1.05, k * 1.05)
     for name, slow, down in (("far", 0.12, 130), ("near", 0.3, 205)):
         # How far the road has climbed or dropped moves them a little too.
         lift = clamp((GROUND_Y - 380 - view_y) * slow * 0.25, -50, 50)
         off = (view_x * slow) % BACK_W
         for side in (0, 1, 2) if off > BACK_W - 30 else (0, 1):
-            draw_sprite_ext(name, 0, view_x + (side * BACK_W - off) * k, view_y + (down + lift) * k, k, k)
+            draw_sprite_ext(name + art, 0, view_x + (side * BACK_W - off) * k, view_y + (down + lift) * k, k, k)
 
 
 def draw_map(x1, y1, x2, y2):
@@ -89,7 +90,11 @@ def draw_map(x1, y1, x2, y2):
     def at(x, y):
         return x1 + x * k, mid + (y - GROUND_Y) * v
 
-    draw_set_color("#e0b070")
+    draw_set_color("#58b4d8")
+    for x_1, x_2, top in road["water"]:
+        (ax, ay), (bx, by) = at(x_1, top), at(x_2, top)
+        draw_rect(ax, ay, bx, ay + max(3, 2.5 * METER * v))
+    draw_set_color(world()["map"])
     for points in global_vars.map_lines:
         for (ax, ay), (bx, by) in zip(points, points[1:]):
             draw_line(*at(ax, ay), *at(bx, by), 2)

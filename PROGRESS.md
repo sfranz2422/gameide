@@ -1,5 +1,22 @@
 # Progress
 
+## Rattletrap, phase 2: snow and marsh (2026-12-14, waiting for review)
+
+The teacher liked the plan: 24 more levels in two places, five parts, their pictures 10-20.
+- **Frostbite Dump** (13-24): ice (ordinary wheels slide; snow tires' spikes grip), snowmen, snowballs and
+  ice blocks, springs (a wheel hung from one gives, and they make the whole car hold together better),
+  umbrellas (open by themselves in a fall), a fan level, gaps, and Avalanche.
+- **Soggy Bottom** (25-36): ponds. Float drums hold a car up, paddle wheels push it, fans work too;
+  Bandit's head under water for too long ends the run. Buoys, logs and fishing crates float.
+- The title has a postcard for each place; a place opens with 15 / 36 stars, or by finishing the
+  place before (a class stuck on one level still gets the rest).
+- Cars now level themselves in the air (Bandit leans), so drives off ledges don't end on the nose.
+  Levels 8 and 11 got easier: the far side of a gap used to be a wall.
+- The workshop says when a car will sink, tip over in the water, or have nothing to push it there.
+- Tested the way phase 1's retuning taught: 220 ordinary cars driven with Right held. Nearly every
+  sensible car finishes every level; an ORDINARY list for every level holds it.
+- Engine: physics_join's new kind "shock" (a wheel on a spring), in the docs.
+
 ## Duskbell: nobody can get stuck (2026-12-14)
 
 The teacher and several students were stuck, "just an endless circle". Two causes:

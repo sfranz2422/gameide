@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Cuts the teacher's Gemini pictures (raw/01.jpeg … 09.jpeg, PROMPTS.md) into art/, which
+Cuts the teacher's Gemini pictures (raw/01.jpeg … 20.jpeg, PROMPTS.md) into art/, which
 build.py uses in place of its stand-ins.
 
     python3 showcase/rattletrap/cut_sheets.py && python3 showcase/rattletrap/build.py
@@ -30,6 +30,9 @@ def key_magenta(im, near=46, flat=30, least=60):
     a = np.asarray(im).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     magenta = (b - g > 25) & (r - b > 20) & (r > 150) & (g < 130)
+    if not magenta.any() or (np.minimum(r, b) - g > 150).mean() > 0.1:
+        magenta = np.minimum(r, b) - g > 90                    # pictures 10 on came on pure magenta
+        near = 130
     back = np.median(a[magenta], axis=0)
     off = np.sqrt(((a - back) ** 2).sum(-1))
     like = magenta & (off < near)
@@ -138,6 +141,35 @@ def flag_on_a_pole(im):
     return out
 
 
+def ball(im):
+    """The round part of the buoy, without the ring on its top: physics has it as a circle."""
+    w = im.width
+    im = im.crop((0, im.height - w, w, im.height))
+    yy, xx = np.mgrid[0:w, 0:w] - (w - 1) / 2
+    a = np.asarray(im).copy()
+    a[..., 3][np.hypot(xx, yy) > w / 2] = 0
+    return Image.fromarray(a)
+
+
+def place(art, first, far_haze, near_haze, dirt_to, near_foot=300):
+    """The four pictures of one of the other places: sky, far, near and ground, in that order."""
+    save("sky" + art, raw(first).resize((960, 540), Image.LANCZOS))
+    far = key_magenta(raw(first + 1))
+    far = loop(haze(far, *far_haze), 200).resize((960, round(960 * far.height / (far.width - 200))), Image.LANCZOS)
+    save("far" + art, standing(far, 420, 360))
+    near = key_magenta(raw(first + 2))
+    near = loop(haze(near, *near_haze), 120).resize((960, round(960 * near.height / (near.width - 120))), Image.LANCZOS)
+    save("near" + art, standing(near, 410, near_foot))
+    save("dirt" + art, ground(first + 3, dirt_to))
+
+
+def standing(im, high, foot):
+    """The strip with its bottom at `foot` on a canvas this high, and its own ground under it."""
+    out = Image.new("RGBA", (im.width, foot))
+    out.paste(im, (0, foot - im.height))
+    return deeper(out, high - foot)
+
+
 def haze(im, colour, much):
     """Further away: everything nearer one color, so it stays behind the car."""
     rgb = Image.blend(im.convert("RGB"), Image.new("RGB", im.size, colour), much).convert("RGBA")
@@ -166,12 +198,12 @@ def loop(im, over):
     return Image.fromarray(a[:, :w].clip(0, 255).astype("uint8"))
 
 
-def ground():
+def ground(n=7, quiet=(96, 58, 40)):
     """Earth 512 wide that repeats: the picture at a quarter size, beside itself the other
     way round, so both ends meet. Below the picture it goes on as its darkest earth."""
-    im = raw(7)
+    im = raw(n)
     im = im.crop((0, round(im.height * 0.12), im.width, im.height))      # not the line of rocks at the top
-    im = Image.blend(im, Image.new("RGB", im.size, (96, 58, 40)), 0.25)   # quieter than the car
+    im = Image.blend(im, Image.new("RGB", im.size, quiet), 0.25)   # quieter than the car
     one = im.resize((512, round(im.height * 512 / im.width)), Image.LANCZOS)
     wide = Image.new("RGB", (1024, one.height))
     wide.paste(one, (0, 0))
@@ -183,6 +215,29 @@ def ground():
     t = np.linspace(0, 1, k)[:, None, None]
     base[one.height - k:one.height] = base[one.height - k:one.height] * (1 - t) + base[one.height + 1] * t
     return Image.fromarray(base.astype("uint8"))
+
+
+def phase_2():
+    """Pictures 10-20: the new parts and junk, the snow, the marsh, and the postcards."""
+    cell = (64, 64)
+    spring, shut, wide, snow, drum, paddle = cells(10, 3, 2)
+    save("part_spring", fit(spring, 64, 64, cell, stretch=True))
+    save("part_umbrella_0", fit(shut, 64, 64, cell))
+    save("part_umbrella_1", fit(wide, 64, 64, cell))
+    save("part_snow", fit(snow, 63, 63, cell, stretch=True))
+    save("part_drum", fit(drum, 64, 64, cell, stretch=True))
+    save("part_paddle", fit(paddle, 63, 63, cell, stretch=True))
+    snowball, ice, snowman, buoy, log, crate = cells(11, 3, 2)
+    save("snowball", fit(snowball, 62, 62, cell, stretch=True))
+    save("ice_block", fit(ice, 64, 64, cell, stretch=True))
+    save("snowman", fit(snowman, 100, 100, (100, 100), "foot", stretch=True))
+    save("buoy", fit(ball(buoy), 61, 61, cell, stretch=True))
+    save("log", fit(log, 62, 62, cell, stretch=True))
+    save("fish_crate", fit(crate, 64, 64, cell, stretch=True))
+    place("_1", 12, ((176, 200, 214), 0.35), ((150, 172, 192), 0.55), (52, 66, 84))
+    place("_2", 16, ((206, 212, 190), 0.3), ((166, 174, 146), 0.5), (70, 52, 32), 245)      # a flatter strip: raised, or the road hides it
+    for k, card in enumerate(cells(20, 3, 1)):
+        save(f"postcard_{k}", fit(card, 118, 90, (118, 90), stretch=True))
 
 
 def main():
@@ -224,6 +279,7 @@ def main():
     save("flag", flag_on_a_pole(flag))
     save("star_0", fit(star, 64, 64, cell))
     save("star_1", fit(gone, 64, 64, cell))
+    phase_2()
     print(f"{len(list(ART.glob('*.png')))} pictures in {ART}")
 
 

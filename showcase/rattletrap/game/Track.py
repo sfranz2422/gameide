@@ -37,6 +37,7 @@ self.cy = GROUND_Y - up * CELL / 2 - 10 / WORKSHOP_ZOOM
 self.dragging = None
 camera_zoom(WORKSHOP_ZOOM)
 music_play("tune", volume=0.2)
+weather("snow" if world()["art"] == "_1" else None, 0.5)
 
 # === step
 mode = global_vars.mode
@@ -64,6 +65,7 @@ elif mode == "run":
     run_step(self)
 else:
     check_joints()
+    float_things()
     drive(0)
     if global_vars.wait > 0:
         global_vars.wait -= 1
