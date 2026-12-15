@@ -1,6 +1,6 @@
 # Progress
 
-## Rattletrap, phase 2: snow and marsh (2026-12-14, waiting for review)
+## Rattletrap, phase 2: snow and marsh (2026-12-14). The game is finished: the teacher chose no phase 3 (awards).
 
 The teacher liked the plan: 24 more levels in two places, five parts, their pictures 10-20.
 - **Frostbite Dump** (13-24): ice (ordinary wheels slide; snow tires' spikes grip), snowmen, snowballs and

@@ -24,7 +24,8 @@ email. Explore lists nothing but approved public games.
 """
 import base64
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import os
 import re
 import secrets
@@ -598,6 +599,28 @@ def _score_rules(pub, board=""):
     return bool(rules.get("lowest")), str(rules.get("unit") or "")[:20]
 
 
+# A daily board (settings.scoreboard "daily", or a named board's): only scores made since the
+# school's midnight count, and a student's first score of a day replaces yesterday's, however
+# good (the kids' ask, 2026-12-15, for Thin Air, whose questions are the day's). Rows aren't
+# deleted: a day's start is a filter, so nothing has to run at midnight.
+SCHOOL_TZ = ZoneInfo(os.environ.get("GAMEIDE_TZ", "America/New_York"))
+
+
+def _daily(pub, board=""):
+    rules = (json.loads(pub.data).get("settings") or {}).get("scoreboard") or {}
+    if board:
+        own = next((b for b in rules.get("boards") or [] if isinstance(b, dict) and str(b.get("name") or "").strip() == board), {})
+        return bool(own.get("daily"))
+    return bool(rules.get("daily"))
+
+
+def day_start(at=None):
+    """The school's last midnight, as the database keeps times: UTC with no timezone."""
+    local = (at or datetime.now(timezone.utc)).astimezone(SCHOOL_TZ)
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight.astimezone(timezone.utc).replace(tzinfo=None)
+
+
 def _boards(pub):
     """The game's boards: its own ("", called by its settings' name, or High scores) and the
     other boards its settings name. Only these take scores."""
@@ -610,11 +633,16 @@ def _boards(pub):
     return out
 
 
-def _score_rows(db, pub, board):
-    """The query for one board's rows: the game's own board, or a named one."""
+def _score_rows(db, pub, board, today_only=True):
+    """The query for one board's rows: the game's own board, or a named one. A daily board's
+    shows only today's, unless `today_only` is False (finding the row to replace)."""
     if board:
-        return db.query(BoardScore).filter(BoardScore.published_id == pub.id, BoardScore.board == board), BoardScore
-    return db.query(HighScore).filter(HighScore.published_id == pub.id), HighScore
+        q, T = db.query(BoardScore).filter(BoardScore.published_id == pub.id, BoardScore.board == board), BoardScore
+    else:
+        q, T = db.query(HighScore).filter(HighScore.published_id == pub.id), HighScore
+    if today_only and _daily(pub, board):
+        q = q.filter(T.updated_at >= day_start())
+    return q, T
 
 
 def _board_name(user) -> str:
@@ -734,12 +762,13 @@ def post_score(slug):
             return err("This game has no board called that. Name it in Game settings, then publish again.", 400)
         lowest, unit = _score_rules(pub, board)
         score = round(score * 100) if unit == "time" else round(score)
-        q, T = _score_rows(db, pub, board)
+        q, T = _score_rows(db, pub, board, today_only=False)
         row = q.filter(T.user_id == user.id).first()
+        stale = row is not None and _daily(pub, board) and row.updated_at < day_start()
         if row is None:
             db.add(BoardScore(published_id=pub.id, user_id=user.id, board=board, score=score) if board
                    else HighScore(published_id=pub.id, user_id=user.id, score=score))
-        elif score < row.score if lowest else score > row.score:
+        elif stale or (score < row.score if lowest else score > row.score):
             row.score, row.updated_at = score, now()
         else:
             return jsonify(kept=False)

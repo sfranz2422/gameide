@@ -2089,6 +2089,28 @@ check("boards: a board's own rules (lowest wins, a time)", [r["score"] for r in 
 check("boards: …and the others keep the game's", _nb(_pat, "Unlimited")["lowest"] is False and _nb(_pat, "Unlimited")["unit"] == "points")
 _tnb = _pat.get(f"/api/play/{MB}/scores?board=Unlimited").get_data(as_text=True)
 check("boards: first names only, no email, on a named board too", "Yoder" not in _tnb and "Zebrowski" not in _tnb and "@" not in _tnb, _tnb)
+from datetime import datetime, timedelta, timezone  # noqa: E402
+# A daily board (the kids' ask, 2026-12-15, Thin Air): only today's scores, from the school's midnight.
+put(_amy, "hs7", project("hs7", "Daily", settings={"stepsPerSecond": 60, "scoreboard": {"daily": True, "boards": [{"name": "Ever"}]}}), 0)
+DY = _amy.post("/api/projects/hs7/publish", json={"title": "Daily", "visibility": "unlisted"}).get_json()["published"]["id"]
+_score(_amy, 500, DY); _score(_ben, 200, DY)
+_amy.post(f"/api/play/{DY}/score", json={"score": 50, "board": "Ever"})
+_dyid = _sdb.query(server.gamestore.Published).filter_by(slug=DY).first().id
+for _r in _sdb.query(server.gamestore.HighScore).filter_by(published_id=_dyid).all():
+    if _r.score == 500:
+        _r.updated_at = server.publishing.day_start() - timedelta(minutes=1)   # Amy's was last night
+_sdb.query(server.gamestore.BoardScore).filter_by(published_id=_dyid).update({"updated_at": server.publishing.day_start() - timedelta(days=3)})
+_sdb.commit()
+check("daily board: yesterday's scores are gone from it", [(r["name"], r["score"]) for r in _board(_pat, DY)["scores"]] == [("Ben", 200)]
+      and _board(_amy, DY)["mine"] is None, _board(_pat, DY))
+check("daily board: …and today's first score counts, though lower than yesterday's", _score(_amy, 100, DY).get_json()["kept"] is True
+      and [(r["name"], r["score"]) for r in _board(_pat, DY)["scores"]] == [("Ben", 200), ("Amy", 100)], _board(_pat, DY))
+check("daily board: a board not marked daily keeps old scores", [r["score"] for r in _pat.get(f"/api/play/{DY}/scores?board=Ever").get_json()["scores"]] == [50])
+_ny = lambda *a: datetime(*a, tzinfo=timezone.utc)
+check("daily board: the day starts at midnight in New York (winter and summer)",
+      server.publishing.day_start(_ny(2026, 12, 15, 4, 59)) == datetime(2026, 12, 14, 5, 0)
+      and server.publishing.day_start(_ny(2026, 12, 15, 5, 0)) == datetime(2026, 12, 15, 5, 0)
+      and server.publishing.day_start(_ny(2026, 7, 1, 12, 0)) == datetime(2026, 7, 1, 4, 0))
 _mbid = _sdb.query(server.gamestore.Published).filter_by(slug=MB).first().id
 check("boards: unpublishing takes every board's scores with it", _amy.delete("/api/projects/hs6/publish").status_code == 200
       and _sdb.query(server.gamestore.BoardScore).filter_by(published_id=_mbid).count() == 0)

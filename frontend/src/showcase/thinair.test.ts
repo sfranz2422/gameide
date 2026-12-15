@@ -334,8 +334,8 @@ describe.skipIf(!have)("Thin Air", () => {
     expect(py(g, "save_get(SAVE_UNLIMITED_BEST)")).toBe(10);
   }, 60_000);
 
-  it("the game names its two boards: the daily climb's and Unlimited", async () => {
+  it("the game names its two boards: today's climb (daily: it empties at midnight) and Unlimited", async () => {
     const project = JSON.parse(readFileSync(BUILT, "utf8")) as Project;
-    expect(project.settings.scoreboard).toEqual({ unit: "points", name: "Daily climb", boards: [{ name: "Unlimited" }] });
+    expect(project.settings.scoreboard).toEqual({ unit: "points", name: "Today's climb", daily: true, boards: [{ name: "Unlimited" }] });
   });
 });

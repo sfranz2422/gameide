@@ -467,14 +467,14 @@ on("rivet")("Clockwork Rivet's board", () => {
 });
 
 on("thinair")("Thin Air's board", () => {
-  it("is the best day's points, told when a day beats it (unlimited runs have a board of their own)", async () => {
+  it("is today's points, told every day, since the board is daily (unlimited runs have a board of their own)", async () => {
     const g = await start(builtAt("thinair"));
-    expect(g.project.settings.scoreboard).toEqual({ unit: "points", name: "Daily climb", boards: [{ name: "Unlimited" }] });
+    expect(g.project.settings.scoreboard).toEqual({ unit: "points", name: "Today's climb", daily: true, boards: [{ name: "Unlimited" }] });
     g.py("global_vars.today = 740000\nglobal_vars.climb = None\nc = climb()\nc['answers'] = [{'said': 'x', 'tier': 'rare', 'points': 50}] * 3\nkeep(c)");
     g.step();
     g.py("global_vars.today = 740001\nglobal_vars.climb = None\nc = climb()\nc['answers'] = [{'said': 'x', 'tier': 'find', 'points': 25}]\nkeep(c)");
-    g.step();                                       // a lower day: the best stays
-    expect(g.scores).toEqual([150]);
+    g.step();                                       // a lower day still goes: the board is today's
+    expect(g.scores).toEqual([150, 25]);
   });
 });
 

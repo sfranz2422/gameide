@@ -25,8 +25,9 @@ def keep(c):
     days = save_get(SAVE_DAYS, {})
     days[str(c["day"])] = total(c)
     save_set(SAVE_DAYS, days)
-    if total(c) > save_get(SAVE_BEST, 0):      # the board is the best day: told when it's beaten
+    if total(c) > save_get(SAVE_BEST, 0):
         save_set(SAVE_BEST, total(c))
+    if total(c) > 0:           # the board is today's (daily: the server keeps only today's scores)
         high_score(total(c))
 
 

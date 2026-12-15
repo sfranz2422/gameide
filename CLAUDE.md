@@ -718,6 +718,10 @@ games are untouched.
   rules from the game, never the page; each ranks as the game's own unless it says otherwise (`_score_rules(pub,
   board)`). Named boards' rows are `BoardScore` (the game's own stays `HighScore`, untouched), merged and deleted
   with the game. The play page shows a tab each and switches to the board just scored on; places pay XP per board.
+- **A daily board** (the kids' ask, 2026-12-15, Thin Air's): `daily` in `settings.scoreboard` (or one of its
+  `boards`). Only scores made since the school's midnight show (`publishing.day_start`, `GAMEIDE_TZ`, New York by
+  default), and a student's first score of a day replaces yesterday's however good. Nothing is deleted and nothing
+  runs at midnight: a day's start is a filter. Thin Air tells the board today's total, not its best day.
 - **Scores pay XP in showcase games** (the kids' ask, 2026-11-20; the teacher's numbers): students
   only, `publishing.score_xp`. A place on the school's board pays once per game (`PLACE_XP`: 1st 40,
   top 3 20, top 10 10, sources `place:<pub>:<n>`); a new best 3, at most `BEST_XP_DAY` (15) a day
