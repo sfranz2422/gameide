@@ -26,7 +26,7 @@ def run_now():
 def keep():
     """Save the descent as it is now (or forget it once it's over)."""
     run = run_now()
-    if run is None or run["stage"] == "lost":
+    if run is None or run["stage"] in ("lost", "done"):
         save_delete("run")
     else:
         save_set("run", run)
@@ -45,8 +45,10 @@ def load_run():
 def room_for(run):
     if run is None:
         return "Title"
-    if run["stage"] == "lost":
+    if run["stage"] in ("lost", "won", "done"):
         return "End"
+    if run.get("broke"):
+        return "Broken"
     if run["stage"] == "path":
         return "Path"
     if run["stage"] == "shop":
@@ -152,6 +154,17 @@ def do_act(name, arg=None):
         sit(run)
         keep()
         go_on()
+    elif name == "read":
+        read_break(run)
+        keep()
+        go_on()
+    elif name == "home":
+        if go_home(run):
+            keep()
+    elif name == "deep":
+        if go_deeper(run):
+            keep()
+            go_on()
     elif name == "bet":
         if deal(run, arg):
             sound_play("deal", volume=0.5)
@@ -208,6 +221,9 @@ def do_act(name, arg=None):
     elif name == "next":
         if not landed():
             return
+        if run.get("broke"):            # read what Dread did first; the table waits
+            go_on()
+            return
         next_hand(run)
         keep()
         if run["stage"] == "bet":
@@ -261,7 +277,7 @@ def set_buttons():
                 first = o
             x += w + 12
     elif run["stage"] == "settled":
-        words = "Leave the table" if table_over(run) else "Next hand"
+        words = "Your nerve breaks…" if run.get("broke") else ("Leave the table" if table_over(run) else "Next hand")
         first = make_button(TABLE_MIDDLE - 110, y, 220, 50, words, "next", None, 20)
         first.hot = True
     for i in range(len(run["rites"])):

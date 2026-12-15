@@ -1426,4 +1426,13 @@ Relics (`RELICS`, Gloomwick's pictures) are found by `has(run, key)` in the rule
 table is judged as you leave the stall or the camp, so selling a relic can save you. With relics a hand
 can win more than it loses, and a bot reached floor 86: `TOLL_GROWTH` makes each floor's toll bigger in
 biggest bets, so the Deep outgrows any set (the bot now: half reach floor 5, the best about 28).
+**Phase 3** (built 2026-12-15, `_2dark.py`): Gloomwick's omens, scars, resolves, Lightless One and Greater
+Wardens, names and pictures, each made a blackjack rule. An omen is decided as the path reaches a Hall or Crypt
+(`omen_ahead`, from the seed, only while Uneasy or worse) and kept in `run["omen"]` until the table's end;
+the Censer of Myrrh wards omens too (`omen_now`). **Relics are read through `awake(run)`** (Deathly Silence,
+the Mirror Saint), via `has`: a new relic rule must use `has`, never `run["relics"]`. Full Dread calls
+`dread_full`: the nerve breaks (a Scar, or Resolve), told on the Broken screen (`run["broke"]`, which
+`room_for` checks before the stage); full again with a Scar, the descent ends. Beating the Lightless One
+(floor `LAST_FLOOR`) sets stage "won" (End: home a winner, stage "done", forgotten like a lost one; or
+`go_deeper`). The bot beats it in about one descent in eight.
 

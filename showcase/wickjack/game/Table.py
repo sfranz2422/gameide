@@ -118,3 +118,6 @@ if run is not None:
     key = relic_under(run, mouse_x, mouse_y)
     if key:
         relic_tip(run, key, mouse_x + 12, mouse_y + 16)
+    tk = trait_under(run, mouse_x, mouse_y)
+    if tk:
+        trait_tip(tk, mouse_x + 12, mouse_y + 16)

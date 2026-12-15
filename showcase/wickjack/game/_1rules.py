@@ -164,7 +164,7 @@ RELICS = [
     ("headsman_hood", "Headsman's Hood",  "Five cards without going over win.",                        2.0),
     ("burial_shroud", "Burial Shroud",    "A hand lost adds no Dread (a bust still does).",            1.5),
     ("fear_eater",    "Fear-Eater",       "A blackjack eases 6 more Dread.",                           1.5),
-    ("myrrh_censer",  "Censer of Myrrh",  "Wardens' curses don't touch you.",                          4.0),
+    ("myrrh_censer",  "Censer of Myrrh",  "Wardens' curses and omens don't touch you.",               4.0),
 ]
 RELIC_INFO = {k: (n, w, p) for k, n, w, p in RELICS}
 TWIN_SPLITS = 3
@@ -200,3 +200,64 @@ CAMP = [
 ]
 CAMP_REST = 25
 CAMP_GOLD = 2.0
+
+# ======================================================================== phase 3
+# Dread in full: omens on tables, breaking (scars and resolve), and the bottom of the dark.
+# Every name and picture is Gloomwick's; what each does is blackjack's own.
+
+# ---- omens: while you're Uneasy or worse, a Hall or Crypt may have one, decided as the
+# path reaches it (shown on its door), from the seed. The chance by Dread level:
+OMEN_CHANCE = [0, 0.35, 0.6, 0.85]
+OMENS = [
+    # (key, name, what it does in words)
+    ("draught", "Cold Draught",     "Two hands fewer here."),
+    ("shadows", "Creeping Shadows", "Every card you draw after your first two comes face down."),
+    ("rats",    "Rats",             "A hand lost here costs half its bet again."),
+    ("rot",     "Rot",              "Eight cards in the shoe are Rotten here: in your hand they count nothing."),
+    ("silence", "Deathly Silence",  "Your first relic is silent here."),
+    ("gutter",  "Guttering Light",  "The toll here is half again as big."),
+]
+OMEN_NAMES = {k: n for k, n, _ in OMENS}
+OMEN_WORDS = {k: w for k, _, w in OMENS}
+DRAUGHT_FEWER = 2
+ROTTEN = 8
+GUTTER_TOLL = 1.5
+
+# ---- breaking: Dread reaching DREAD_MOST breaks your nerve instead of ending the descent.
+# Usually it leaves a Scar, sometimes Resolve (RESOLVE_CHANCE), and Dread falls back. Reaching
+# DREAD_MOST again with a Scar puts the candle out.
+RESOLVE_CHANCE = 0.25
+AFTER_SCAR = 60
+AFTER_RESOLVE = 40
+SCARS = [
+    # (key, name, what it does): each lasts the rest of the descent
+    ("paranoid", "Paranoid",     "You can't bring yourself to double down."),
+    ("hopeless", "Hopeless",     "One hand fewer at every table."),
+    ("shaking",  "Shaking",      "Each hand you lose adds 2 more Dread."),
+    ("haunted",  "Haunted Eyes", "One of your first two cards always comes face down."),
+]
+RESOLVES = [
+    ("steadfast", "Steadfast",  "One more hand at every table."),
+    ("clear",     "Clear-eyed", "Dread never turns your cards face down."),
+    ("fervent",   "Fervent",    "A won hand pays a quarter more."),
+]
+TRAIT_INFO = {k: (n, w) for k, n, w in SCARS + RESOLVES}
+SHAKING = 2
+FERVENT = 1.25
+
+# ---- the bottom of the dark: floor LAST_FLOOR's Warden is the Lightless One. Beat it and
+# the descent is won; you may go on into the Deep, where the Greater Wardens wait.
+LAST_FLOOR = 8
+LIGHTLESS = ("lightless", "The Lightless One", "The dealer wins ties, and every hand adds 3 Dread.")
+GREATER = [
+    ("bride",  "The Hollow Bride",    "Your first two hands here can't win: a win is only a push."),
+    ("tithe",  "The Tithe Collector", "Every hand costs the smallest bet more, win or lose."),
+    ("twins",  "The Pale Twins",      "The dealer draws to 18."),
+    ("worm",   "The Grave Worm",      "Your Aces count only 1."),
+    ("saint",  "The Mirror Saint",    "Your relics are silent."),
+]
+for _k, _n, _c in [LIGHTLESS] + GREATER:
+    WARDEN_NAMES[_k] = _n
+    WARDEN_CURSES[_k] = _c
+LIGHTLESS_DREAD = 3
+BRIDE_HANDS = 2

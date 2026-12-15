@@ -7,7 +7,8 @@ import random
 
 
 def has(run, key):
-    return any(r == key for r in run["relics"])
+    """Whether a relic is working here: carried, and not silenced (dark script's `awake`)."""
+    return key in awake(run)
 
 
 def price_of(run, units):
@@ -107,8 +108,10 @@ def leave_shop(run):
         return False
     run["shop"] = None
     run["stage"] = "camp" if run["after_warden"] else "path"
-    if run["stage"] == "path" and run["purse"] < min_bet(run["floor"]):
-        lose(run, "broke")
+    if run["stage"] == "path":
+        omen_ahead(run)
+        if run["purse"] < min_bet(run["floor"]):
+            lose(run, "broke")
     return True
 
 
@@ -133,6 +136,7 @@ def make_camp(run, choice):
     else:
         return False
     run["stage"] = "path"
+    omen_ahead(run)
     if run["purse"] < min_bet(run["floor"]):
         lose(run, "broke")
     return True

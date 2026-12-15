@@ -32,6 +32,8 @@ if run is not None:
         if lit:
             flicker(t, x + 70, 230, 110, "#f0a040", 0.12)
         draw_sprite_ext(f"door_{ch}", 0, x, 140, 0.7, 0.7, 0, "white", 1 if lit else (0.35 if k < run["room"] else 0.6))
+        if lit and run.get("omen"):     # the omen hangs on the door ahead
+            draw_sprite_ext(f"omen_{run['omen']}", 0, x + 40, 96, 60 / 128, 60 / 128, 0, "white", 0.85 + 0.15 * math.sin(t * 0.08))
     vignette(0.6 + 0.3 * dread_level(run))
 
 # === draw_gui
@@ -59,6 +61,11 @@ if run is not None:
         text(VIEW_W / 2 - 166, 414, f"Curse: {WARDEN_CURSES[w]}", INK, 15)
     else:
         text(VIEW_W / 2, 400, f"{hands_at_table(run)} hands to win {toll(run)} gold. Bets {min_bet(run['floor'])} to {max_bet(run['floor'])}.", INK, 16, "center")
+        o = run.get("omen")
+        if o:
+            text(VIEW_W / 2, 418, f"An omen on the door: {OMEN_NAMES[o]}", PURPLE, 16, "center", None, TITLE_FONT)
+            words = OMEN_WORDS[o] if omen_now(run) else "The Censer of Myrrh wards it off."
+            text(VIEW_W / 2, 442, words, INK if omen_now(run) else GREEN, 14, "center")
     draw_sprite_ext("purse", 0, 18, 16, 36 / 64, 36 / 64, 0, "white", 1)
     text(58, 24, f"{run['purse']}", GOLD, 20)
     dread_box(run, 14, 400, t)

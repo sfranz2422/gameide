@@ -91,6 +91,13 @@ def build(out):
         P.sprite(f"door_{ch}", [GW.picture(f"door_{ch}", (200, 260), lambda ch=ch: GW.door_stand_in(ch))], (0, 0))
     for key, _, _ in GAME["WARDENS"]:
         P.sprite(f"warden_{key}", [GW.picture(f"warden_{key}", (256, 256), lambda key=key: GW.warden_stand_in(key))], (0, 0))
+    # phase 3: the Lightless One and the Greater Wardens, omens, scars and resolve (Gloomwick's pictures)
+    for key, _, _ in [GAME["LIGHTLESS"]] + GAME["GREATER"]:
+        P.sprite(f"warden_{key}", [GW.picture(f"warden_{key}", (256, 256), lambda key=key: GW.warden_stand_in(key))], (0, 0))
+    for key, name, _ in GAME["OMENS"]:
+        P.sprite(f"omen_{key}", [GW.picture(f"omen_{key}", (128, 128), lambda n=name: GW.badge_stand_in(n, (170, 130, 210)))], (0, 0))
+    for key, name, _ in GAME["SCARS"] + GAME["RESOLVES"]:
+        P.sprite(f"trait_{key}", [GW.picture(f"trait_{key}", (128, 128), lambda n=name: GW.badge_stand_in(n, (210, 70, 60)))], (0, 0))
     P.sprite("candlestick", [GW.picture("candlestick", (64, 48), GW.candlestick_stand_in)], (0, 0))
     for key, name, _, price in GAME["RELICS"]:
         P.sprite(f"relic_{key}", [GW.picture(f"relic_{key}", (128, 128), lambda n=name, p=price: GW.badge_stand_in(n, GW.relic_colour(p * 3)))], (0, 0))
@@ -137,6 +144,7 @@ def build(out):
     room("End", [("End", 0, 0)])
     room("Peddler", [("Peddler", 0, 0)])
     room("Camp", [("Camp", 0, 0)])
+    room("Broken", [("Broken", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

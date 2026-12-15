@@ -16,6 +16,8 @@ def new_run(seed):
             deck.append({"id": len(deck), "rank": r, "suit": s})
     order = [k for k, _, _ in WARDENS]
     random.Random(f"wickjack:{seed}:wardens").shuffle(order)
+    greater = [k for k, _, _ in GREATER]
+    random.Random(f"wickjack:{seed}:greater").shuffle(greater)
     run = {
         "seed": seed, "floor": 1, "room": 0, "deck": deck, "wardens": order,
         "stage": "path", "purse": START_PURSE, "dread": 0,
@@ -25,6 +27,9 @@ def new_run(seed):
         "hands_played": 0, "blackjacks": 0, "best_purse": START_PURSE,
         # phase 2: what you carry, the stall, whether the camp comes next, a Mirroring this hand
         "relics": [], "rites": [], "shop": None, "after_warden": False, "mirror": False,
+        # phase 3: the omen ahead, its rotten cards, scars and resolve, the Deep's Wardens
+        "omen": None, "rotten": [], "traits": [], "broke": None, "breaks": 0,
+        "greater": greater, "won_game": False,
     }
     reached(run)
     return run
@@ -49,6 +54,10 @@ def warden(run):
     """The Warden at this table, or None."""
     if chamber(run) != "warden":
         return None
+    if run["floor"] == LAST_FLOOR:
+        return "lightless"
+    if run["floor"] > LAST_FLOOR:
+        return run["greater"][(run["floor"] - LAST_FLOOR - 1) % len(run["greater"])]
     order = run["wardens"]
     return order[(run["floor"] - 1) % len(order)]
 
@@ -61,11 +70,20 @@ def curse(run):
 
 
 def toll(run):
-    return toll_of(run["floor"], chamber(run))
+    t = toll_of(run["floor"], chamber(run))
+    return int(round(t * GUTTER_TOLL)) if omen_now(run) == "gutter" else t
 
 
 def hands_at_table(run):
-    return HANDS - (BELL_FEWER if curse(run) == "bell" else 0) + (SEVERED_HANDS if has(run, "severed_hand") else 0)
+    n = HANDS - (BELL_FEWER if curse(run) == "bell" else 0) + (SEVERED_HANDS if has(run, "severed_hand") else 0)
+    n -= DRAUGHT_FEWER if omen_now(run) == "draught" else 0
+    n += (1 if trait(run, "steadfast") else 0) - (1 if trait(run, "hopeless") else 0)
+    return max(1, n)
+
+
+def tithe(run):
+    """The Tithe Collector's price on every hand."""
+    return min_bet(run["floor"]) if curse(run) == "tithe" else 0
 
 
 def bets_for(run):
@@ -112,6 +130,10 @@ def worth(run, c, mine=True):
     your cards only."""
     if mine and curse(run) == "abbess" and c["suit"] == "candles":
         return 0
+    if mine and c["id"] in run["rotten"] and omen_now(run) == "rot":
+        return 0
+    if mine and c["rank"] == 14 and curse(run) == "worm":
+        return 1
     return card_value(c["rank"])
 
 
@@ -164,12 +186,14 @@ def sit(run):
     run["last"] = None
     add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0) - (ASH_CALM if has(run, "saints_ash") else 0))
     shuffle(run)
-    if run["dread"] >= DREAD_MOST:
-        lose(run, "dread")
+    run["rotten"] = []
+    if omen_now(run) == "rot":
+        rot_shoe(run)
+    dread_full(run)
 
 
 def can_bet(run, amount):
-    return (run["stage"] == "bet" and amount in bets_for(run) and amount <= run["purse"])
+    return (run["stage"] == "bet" and amount in bets_for(run) and amount + tithe(run) <= run["purse"])
 
 
 def deal(run, amount):
@@ -180,7 +204,7 @@ def deal(run, amount):
     if len(run["pile"]) < RESHUFFLE:
         shuffle(run)
     run["bet"] = amount
-    run["purse"] -= amount
+    run["purse"] -= amount + tithe(run)
     run["hands"] = [{"cards": [], "bet": amount, "done": False, "doubled": False, "split": False, "end": ""}]
     run["dealer"], run["hidden"], run["said"] = [], [], []
     run["at"] = 0
@@ -194,7 +218,8 @@ def deal(run, amount):
     for i in you:
         hide_if_cursed(run, i)
     lvl = dread_level(run)
-    if lvl >= 2 and not has(run, "bone_lantern"):
+    fearful = lvl >= 2 and not has(run, "bone_lantern")
+    if (fearful or trait(run, "haunted")) and not trait(run, "clear"):
         run["hidden"].append(you[1] if you[1] not in run["hidden"] else you[0])
     if lvl >= 3:
         run["hidden"].append(run["dealer"][0])
@@ -215,6 +240,8 @@ def your_draw(run, hand):
     i = draw(run)
     hand["cards"].append(i)
     hide_if_cursed(run, i)
+    if omen_now(run) == "shadows" and len(hand["cards"]) > 2 and not trait(run, "clear") and i not in run["hidden"]:
+        run["hidden"].append(i)
     if curse(run) == "lantern":
         add_dread(run, LANTERN_DREAD)
     return i
@@ -228,7 +255,7 @@ def can_hit(run):
 def can_double(run):
     h = hand_now(run)
     return (h is not None and not h["done"] and len(h["cards"]) == 2 and run["purse"] >= h["bet"]
-            and curse(run) != "mire")
+            and curse(run) != "mire" and not trait(run, "paranoid"))
 
 
 def can_split(run):
@@ -324,7 +351,8 @@ def finish(run, dealer_plays=True):
     run["hidden"] = []
     alive = any(total(run, h["cards"])[0] <= 21 and not h.get("gave_up") for h in run["hands"])
     if dealer_plays and alive:
-        while total(run, run["dealer"], mine=False)[0] < DEALER_STANDS:
+        stands = DEALER_STANDS + (1 if curse(run) == "twins" else 0)
+        while total(run, run["dealer"], mine=False)[0] < stands:
             run["dealer"].append(draw(run))
     settle(run)
 
@@ -334,6 +362,10 @@ def settle(run):
     d_bj = is_blackjack(run, run["dealer"], mine=False)
     before = run["purse"] + sum(h["bet"] for h in run["hands"])
     lost_dread = 0 if has(run, "burial_shroud") else DREAD_LOST
+    lost_dread += SHAKING if trait(run, "shaking") else 0
+    ties_lose = curse(run) in ("hound", "lightless")
+    # The Hollow Bride: the table's first hands can't win (a win comes back as a push)
+    widowed = curse(run) == "bride" and hands_at_table(run) - run["hands_left"] < BRIDE_HANDS
     for h in run["hands"]:
         t, _ = total(run, h["cards"])
         bet = h["bet"]
@@ -343,7 +375,11 @@ def settle(run):
             add_dread(run, lost_dread)
         elif t > 21:
             h["end"] = "bust"
-            add_dread(run, DREAD_BUST)
+            add_dread(run, DREAD_BUST + (SHAKING if trait(run, "shaking") else 0))
+            gnawed(run, bet)
+        elif widowed and (is_blackjack(run, h) and not d_bj or t <= 21 and (d > 21 or t > d)):
+            h["end"] = "push"
+            run["purse"] += bet
         elif is_blackjack(run, h) and not d_bj:
             h["end"] = "blackjack"
             pays = bet if curse(run) == "choir" else (2 * bet if has(run, "lucky_coin") else int(round(bet * BLACKJACK_PAYS)))
@@ -353,12 +389,14 @@ def settle(run):
         elif d_bj and not is_blackjack(run, h):
             h["end"] = "lost"
             add_dread(run, lost_dread)
+            gnawed(run, bet)
         elif has(run, "headsman_hood") and len(h["cards"]) >= CHARLIE:
             h["end"] = "won"
             run["purse"] += bet + int(bet * win_times(run, h, d))
-        elif t == d and curse(run) == "hound":       # the Hound wins ties, whatever you carry
+        elif t == d and ties_lose:       # the Hound and the Lightless One win ties, whatever you carry
             h["end"] = "lost"
             add_dread(run, lost_dread)
+            gnawed(run, bet)
         elif t == d and not has(run, "tallow_idol"):
             h["end"] = "push"
             run["purse"] += bet
@@ -369,15 +407,23 @@ def settle(run):
         else:
             h["end"] = "lost"
             add_dread(run, lost_dread)
-    change = run["purse"] - before
+            gnawed(run, bet)
+    if curse(run) == "lightless":
+        add_dread(run, LIGHTLESS_DREAD)
+    change = run["purse"] - before - tithe(run)
     run["won"] += change
     run["last"] = change
     run["hands_left"] -= 1
     run["hands_played"] += 1
     run["best_purse"] = max(run["best_purse"], run["purse"])
     run["stage"] = "settled"
-    if run["dread"] >= DREAD_MOST:
-        lose(run, "dread")
+    dread_full(run)
+
+
+def gnawed(run, bet):
+    """Rats: a hand lost costs half its bet again (what the purse has)."""
+    if omen_now(run) == "rats":
+        run["purse"] -= min(run["purse"], bet // 2)
 
 
 def win_times(run, h, d):
@@ -391,6 +437,8 @@ def win_times(run, h, d):
         k *= 2
     if run["hands_left"] == 1 and has(run, "last_rites"):
         k *= 2
+    if trait(run, "fervent"):
+        k *= FERVENT
     return k
 
 
@@ -431,8 +479,9 @@ def leave_table(run):
         taken = min(run["purse"], toll(run)) if ch == "warden" else 0
         run["purse"] -= taken
         run["cleared"] = {"made": False, "chamber": ch, "bonus": 0, "won": run["won"], "taken": taken}
-    if run["dread"] >= DREAD_MOST:
-        lose(run, "dread")
+    beat_lightless = made and warden(run) == "lightless" and not run["won_game"]
+    run["omen"], run["rotten"] = None, []
+    if dread_full(run):
         return
     run["after_warden"] = ch == "warden"
     if run["room"] == len(CHAMBERS) - 1:
@@ -441,6 +490,10 @@ def leave_table(run):
         reached(run)
     else:
         run["room"] += 1
+    if beat_lightless:      # the bottom of the dark: home a winner, or on into the Deep
+        run["won_game"] = True
+        run["stage"] = "won"
+        return
     open_shop(run)          # the Peddler after every table; a light purse is judged as you leave
 
 
@@ -451,6 +504,11 @@ def lose(run, why):
 
 def bring_up_to_date(run):
     """A save from an older Wickjack gets the fields it lacks."""
-    for k, v in (("relics", []), ("rites", []), ("shop", None), ("after_warden", False), ("mirror", False)):
+    for k, v in (("relics", []), ("rites", []), ("shop", None), ("after_warden", False), ("mirror", False),
+                 ("omen", None), ("rotten", []), ("traits", []), ("broke", None), ("breaks", 0), ("won_game", False)):
         run.setdefault(k, v)
+    if "greater" not in run:
+        greater = [k for k, _, _ in GREATER]
+        random.Random(f"wickjack:{run['seed']}:greater").shuffle(greater)
+        run["greater"] = greater
     return run

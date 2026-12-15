@@ -215,7 +215,7 @@ describe.runIf(have)("Wickjack", () => {
     py(g, 'sit(run); run["purse"] = 1; run["stage"] = "settled"; run["hands_left"] = 3');
     py(g, "next_hand(run)");
     expect([run(g, '["stage"]'), run(g, '["why"]')]).toEqual(["lost", "broke"]);
-    await seat(g, 'run["dread"] = 98');
+    await seat(g, 'run["dread"] = 98; run["traits"] = ["hopeless"]');     // full Dread with a Scar (phase 3: without, the nerve breaks)
     expect([run(g, '["stage"]'), run(g, '["why"]')]).toEqual(["lost", "dread"]);
     py(g, "go_on()");
     step(g, 3);
@@ -455,13 +455,183 @@ describe.runIf(have)("Wickjack", () => {
   it("an old save from before the Peddler is brought up to date", async () => {
     const g = await start();
     await seat(g);
-    py(g, 'old = dict(run)\nfor k in ("relics", "rites", "shop", "after_warden", "mirror"): del old[k]\nsave_set("run", old)');
+    py(g, 'old = dict(run)\nfor k in ("relics", "rites", "shop", "after_warden", "mirror", "omen", "rotten", "traits", "broke", "breaks", "greater", "won_game"): del old[k]\nsave_set("run", old)');
     step(g);
     const again = await start(g.saved());
     expect(py(again, 'global_vars.run["relics"]')).toEqual([]);
     py(again, 'do_act("continue")');
     step(again, 3);
     expect(room(again)).toBe("Table");
+  });
+
+  it("an omen hangs on a Hall or Crypt only when you're afraid, decided from the seed, and each does what it says", async () => {
+    const g = await start();
+    await seat(g);
+    py(g, `def omens():
+    out = []
+    for f in range(1, 9):
+        for rm in range(3):
+            run["floor"], run["room"], run["dread"] = f, rm, 0
+            omen_ahead(run)
+            calm = run["omen"]
+            run["dread"] = 80
+            omen_ahead(run)
+            afraid = run["omen"]
+            omen_ahead(run)
+            out.append([calm, afraid, run["omen"] == afraid, rm])
+    return out`);
+    const all = py<[string | null, string | null, boolean, number][]>(g, "omens()");
+    expect(all.every(([calm]) => calm == null)).toBe(true);    // Python's None arrives as undefined                 // Steady: never
+    expect(all.filter(([, , , rm]) => rm === 2).every(([, afraid]) => afraid == null)).toBe(true);   // never a Warden's
+    expect(all.filter(([, afraid]) => afraid != null).length).toBeGreaterThan(8);
+    expect(all.every(([, , same]) => same)).toBe(true);                     // the seed's, every time
+    // what each does
+    await seat(g, 'run["omen"] = "draught"');
+    expect(run(g, '["hands_left"]')).toBe(6);
+    await seat(g, 'run["omen"] = "gutter"');
+    expect(py(g, "toll(run)")).toBe(py<number>(g, 'int(round(toll_of(1, "hall") * 1.5))'));
+    await seat(g, 'run["omen"] = "rot"');
+    expect(run<number[]>(g, '["rotten"]').length).toBe(8);
+    expect(py(g, 'all(worth(run, card(run, i)) == 0 for i in run["rotten"])')).toBe(true);
+    expect(py(g, 'any(worth(run, card(run, i), mine=False) > 0 for i in run["rotten"])')).toBe(true);   // the dealer's count
+    await seat(g, 'run["omen"] = "silence"; run["relics"] = ["lucky_coin", "tallow_idol"]');
+    expect([py(g, 'has(run, "lucky_coin")'), py(g, 'has(run, "tallow_idol")')]).toEqual([false, true]);
+    await seat(g, 'run["omen"] = "shadows"');
+    rig(g, [10, 9, 5, 8, 2]);
+    py(g, "deal(run, 10); hit(run)");
+    expect([run(g, '["hidden"]'), py(g, 'known_total(run, run["hands"][0]) is None')]).toEqual([[id(2)], true]);
+    await seat(g, 'run["omen"] = "rats"');
+    rig(g, [10, 10, 7, 9]);
+    py(g, 'p = run["purse"]; deal(run, 10); stand(run)');
+    expect(py(g, 'run["purse"] - p')).toBe(-15);
+    await seat(g, 'run["omen"] = "draught"; run["relics"] = ["myrrh_censer"]');
+    expect([run(g, '["hands_left"]'), py(g, "omen_now(run) is None")]).toEqual([8, true]);
+  });
+
+  it("full Dread breaks the nerve: a Scar or Resolve, Dread falls back, told before play goes on; full again with a Scar ends it", async () => {
+    const g = await start();
+    py(g, `def first_breaks():
+    out = []
+    for b in range(60):
+        r = new_run(b)
+        r["dread"] = 100
+        dread_full(r)
+        out.append([r["traits"][0], r["dread"], r["stage"]])
+    return out`);
+    const breaks = py<[string, number, string][]>(g, "first_breaks()");
+    const scars = breaks.filter(([k]) => ["paranoid", "hopeless", "shaking", "haunted"].includes(k));
+    expect(scars.length).toBeGreaterThan(30);
+    expect(scars.length).toBeLessThan(58);                                   // and now and then Resolve
+    expect(breaks.every(([k, d, st]) => st === "path" && d === (scars.some(([s]) => s === k) ? 60 : 40))).toBe(true);
+    // at the table: a bust tips Dread over; the hand is shown, then the Broken screen
+    await seat(g);
+    rig(g, [10, 10, 6, 9, K]);
+    py(g, 'run["dread"] = 99; deal(run, 10); hit(run); keep()');
+    expect([run(g, '["stage"]'), run<string[]>(g, '["traits"]').length]).toEqual(["settled", 1]);
+    const left = run<string>(g, '["broke"]');
+    expect(left).toBe(run<string[]>(g, '["traits"]')[0]);
+    settle(g);
+    py(g, 'do_act("next")');
+    step(g, 3);
+    expect(room(g)).toBe("Broken");
+    const again = await start(g.saved());                                    // a reload still tells it
+    py(again, 'do_act("continue")');
+    step(again, 3);
+    expect(room(again)).toBe("Broken");
+    py(g, 'do_act("read")');
+    step(g, 3);
+    expect([room(g), run(g, '["broke"]') ?? null, run(g, '["stage"]')]).toEqual(["Table", null, "settled"]);
+    // with a Scar, full Dread again puts the candle out
+    py(g, 'run["traits"] = ["shaking"]; run["dread"] = 99; next_hand(run)');
+    rig(g, [10, 10, 6, 9, K]);
+    py(g, "deal(run, 10); hit(run)");
+    expect([run(g, '["stage"]'), run(g, '["why"]')]).toEqual(["lost", "dread"]);
+  });
+
+  it("each Scar and Resolve does what it says", async () => {
+    const g = await start();
+    await seat(g, 'run["traits"] = ["paranoid"]');
+    rig(g, [10, 9, 6, 8]);
+    py(g, "deal(run, 10)");
+    expect(py(g, "can_double(run)")).toBe(false);
+    await seat(g, 'run["traits"] = ["hopeless"]');
+    expect(run(g, '["hands_left"]')).toBe(7);
+    await seat(g, 'run["traits"] = ["steadfast"]');
+    expect(run(g, '["hands_left"]')).toBe(9);
+    await seat(g, 'run["traits"] = ["shaking"]');
+    rig(g, [10, 10, 7, 9]);
+    py(g, 'd = run["dread"]; deal(run, 10); stand(run)');
+    expect(py(g, 'run["dread"] - d')).toBe(1 + 2);
+    await seat(g, 'run["traits"] = ["haunted"]');
+    rig(g, [10, 9, 7, 8]);
+    py(g, "deal(run, 10)");
+    expect(run(g, '["hidden"]')).toEqual([id(7)]);
+    await seat(g, 'run["traits"] = ["haunted", "clear"]; run["dread"] = 60');
+    rig(g, [10, 9, 7, 8]);
+    py(g, "deal(run, 10)");
+    expect(run(g, '["hidden"]')).toEqual([]);
+    await seat(g, 'run["traits"] = ["fervent"]');
+    rig(g, [10, 10, 9, 7]);
+    py(g, 'p = run["purse"]; deal(run, 10); stand(run)');
+    expect(py(g, 'run["purse"] - p')).toBe(12);
+  });
+
+  it("the Lightless One waits on floor 8: beat it and go home a winner, or on into the Deep", async () => {
+    const g = await start();
+    await seat(g, "", 8, 2);
+    expect(py(g, "warden(run)")).toBe("lightless");
+    rig(g, [10, 10, 8, 8]);
+    py(g, 'd = run["dread"]; deal(run, 10); stand(run)');
+    expect([run(g, '["hands"][0]["end"]'), py(g, 'run["dread"] - d')]).toEqual(["lost", 1 + 3]);   // it wins ties; every hand +3
+    py(g, 'run["won"] = toll(run); run["hands_left"] = 0; run["stage"] = "settled"; run["dread"] = 0; next_hand(run); keep()');
+    expect([run(g, '["stage"]'), run(g, '["won_game"]'), run(g, '["floor"]')]).toEqual(["won", true, 9]);
+    py(g, "go_on()");
+    step(g, 3);
+    expect(room(g)).toBe("End");
+    const saved = g.saved();
+    py(g, 'do_act("deep")');
+    step(g, 3);
+    expect([room(g), run(g, '["stage"]')]).toEqual(["Peddler", "shop"]);
+    // the other way: home a winner ends the descent, the floor on the board
+    const home = await start(saved);
+    py(home, 'do_act("continue")');
+    step(home, 3);
+    expect(room(home)).toBe("End");
+    py(home, 'do_act("home")');
+    step(home, 3);
+    expect([room(home), "run" in home.saved(), home.saved().deepest]).toEqual(["End", false, 9]);
+    // the Deep's Wardens are the five Greater ones, each in turn
+    expect(py<string[]>(home, '[w for w in (lambda r: [ (r.update(floor=f, room=2), warden(r))[1] for f in range(9, 14)])(new_run(3))]').sort())
+      .toEqual(["bride", "saint", "tithe", "twins", "worm"]);
+  });
+
+  it("every Greater Warden's curse", async () => {
+    const g = await start();
+    const at = (w: string, extra = "") => seat(g, `run["greater"] = ["${w}"] + [k for k in run["greater"] if k != "${w}"]\nrun["purse"] = 5000\n${extra}`, 9, 2);
+    await at("bride");
+    rig(g, [10, 10, 10, 7]);
+    py(g, 'p = run["purse"]; deal(run, bets_for(run)[0]); stand(run)');
+    expect([run(g, '["hands"][0]["end"]'), py(g, 'run["purse"] - p')]).toEqual(["push", 0]);
+    py(g, 'run["hands_left"] = hands_at_table(run) - 2; next_hand(run)');
+    rig(g, [10, 10, 10, 7]);
+    py(g, "deal(run, bets_for(run)[0]); stand(run)");
+    expect(run(g, '["hands"][0]["end"]')).toBe("won");                       // her third hand may win
+    await at("tithe");
+    rig(g, [10, 10, 9, 9]);
+    py(g, 'p = run["purse"]; deal(run, bets_for(run)[0]); stand(run)');
+    expect(py(g, 'run["purse"] - p')).toBe(-py<number>(g, 'min_bet(run["floor"])'));
+    await at("twins");
+    rig(g, [10, 10, 9, 7, 2]);
+    py(g, "deal(run, bets_for(run)[0]); stand(run)");
+    expect([run<number[]>(g, '["dealer"]').length, run(g, '["hands"][0]["end"]')]).toEqual([3, "push"]);
+    await at("worm");
+    rig(g, [A, 9, K, 8]);
+    py(g, "deal(run, bets_for(run)[0])");
+    expect([py(g, 'total(run, run["hands"][0]["cards"])[0]'), py(g, 'is_blackjack(run, run["hands"][0])')]).toEqual([11, false]);
+    await at("saint", 'run["relics"] = ["lucky_coin"]');
+    expect(py(g, 'has(run, "lucky_coin")')).toBe(false);
+    await at("saint", 'run["relics"] = ["lucky_coin", "myrrh_censer"]');
+    expect([py(g, 'has(run, "lucky_coin")'), py(g, "curse(run) is None")]).toEqual([true, true]);
   });
 
   it("a bot playing by the usual chart, buying relics, gets a few floors down, not for ever and not nowhere", async () => {
@@ -517,7 +687,11 @@ def descent(seed):
     guard = 0
     while r["stage"] != "lost" and guard < 3000:
         guard += 1
-        if r["stage"] == "path":
+        if r["broke"]:
+            read_break(r)
+        elif r["stage"] == "won":
+            go_deeper(r)
+        elif r["stage"] == "path":
             sit(r)
         elif r["stage"] == "bet":
             bets = [b for b in bets_for(r) if b <= r["purse"]]

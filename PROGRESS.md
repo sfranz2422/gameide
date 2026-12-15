@@ -1,6 +1,19 @@
 # Progress
 
-## Wickjack, phase 2: the Peddler (2026-12-15, waiting for review)
+## Wickjack, phase 3: omens and the Lightless One (2026-12-15, waiting for review)
+
+- Omens on a Hall's or Crypt's door once you're Uneasy, more often the more afraid: Cold Draught (two hands
+  fewer), Creeping Shadows (cards you draw come face down), Rats (a lost hand costs half again), Rot (eight
+  cards count nothing in your hand), Deathly Silence (your first relic is silent), Guttering Light (the toll
+  half again). The Censer of Myrrh wards them off.
+- Full Dread no longer ends the descent at once: your nerve breaks, leaving a Scar (Paranoid, Hopeless,
+  Shaking, Haunted Eyes) or now and then Resolve (Steadfast, Clear-eyed, Fervent), and Dread falls back.
+  Full again with a Scar, the candle goes out.
+- Floor 8's Warden is the Lightless One. Beat it: home a winner, or on into the Deep, where the five Greater
+  Wardens wait (the Hollow Bride, the Tithe Collector, the Pale Twins, the Grave Worm, the Mirror Saint).
+- Every picture is Gloomwick's. The bot beats the Lightless One in about one descent in eight.
+
+## Wickjack, phase 2: the Peddler (2026-12-15, reviewed and pushed, aa5af34)
 
 - The Peddler after every table: two relics and two rites, a fresh stock (dearer each time), selling.
   Everything costs purse gold, the same gold you bet with.

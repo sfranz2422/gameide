@@ -9,6 +9,7 @@ import math
 
 INK, SHADOW, GOLD, DIM, RED, EMBER = "#efe6d2", "#0b0806", "#e8b85a", "#a89a86", "#c8423a", "#f08a3a"
 BLOOD, BONE, VOID, GREEN = "#7a1a16", "#d9d2bf", "#0e0b0a", "#8fc08a"
+PURPLE = "#b89ad8"          # omens
 TITLE_FONT, WORD_FONT = "Cinzel", "Alegreya"
 CARD_W, CARD_H = 84, 118          # a card as drawn
 CARD_SCALE = 0.5                  # the picture is twice that
@@ -210,6 +211,15 @@ def side_panel(run, t):
         else:
             text(96, y + 36, "Their curse can't touch you (the Censer of Myrrh).", GREEN, 13, "left", 130)
         y += 86
+    elif run.get("omen"):
+        o = run["omen"]
+        draw_sprite_ext(f"omen_{o}", 0, 14, y, 72 / 128, 72 / 128, 0, "white", 1)
+        text(96, y, f"Omen: {OMEN_NAMES[o]}", PURPLE, 14, "left", 128, TITLE_FONT)
+        if omen_now(run):
+            text(96, y + 36, OMEN_WORDS[o], INK, 13, "left", 130)
+        else:
+            text(96, y + 36, "It can't touch you (the Censer of Myrrh).", GREEN, 13, "left", 130)
+        y += 86
     won, need = run["won"], toll(run)
     text(18, y, f"Toll: {max(0, won)} of {need}" if won >= 0 else f"Toll: {won} of {need}",
          GREEN if won >= need else INK, 17)
@@ -267,7 +277,25 @@ def relic_shelf(run):
         draw_set_color("#5a4632")
         draw_rect(x, SHELF_Y, x + SLOT, SHELF_Y + SLOT, True)
         if i < len(run["relics"]):
-            relic_icon(run["relics"][i], x, SHELF_Y, SLOT)
+            key = run["relics"][i]
+            relic_icon(key, x, SHELF_Y, SLOT, 1 if has(run, key) else 0.3)   # silenced, dim
+    # scars and resolve, after a gap: red-edged for a Scar, green for Resolve
+    for i, key in enumerate(run["traits"]):
+        x = TRAIT_X + i * (SLOT + 6)
+        draw_set_color(RED if key in SCAR_KEYS else GREEN)
+        draw_rect(x - 2, SHELF_Y - 2, x + SLOT + 2, SHELF_Y + SLOT + 2, True)
+        draw_sprite_ext(f"trait_{key}", 0, x, SHELF_Y, SLOT / 128, SLOT / 128, 0, "white", 1)
+
+
+TRAIT_X = SHELF_X + RELIC_SLOTS * (SLOT + 6) + 24
+
+
+def trait_under(run, mx, my):
+    for i, key in enumerate(run["traits"]):
+        x = TRAIT_X + i * (SLOT + 6)
+        if x <= mx <= x + SLOT and SHELF_Y <= my <= SHELF_Y + SLOT:
+            return key
+    return None
 
 
 def relic_under(run, mx, my):
@@ -280,7 +308,14 @@ def relic_under(run, mx, my):
 
 def relic_tip(run, key, x, y, foot=""):
     name, words, _ = RELIC_INFO[key]
+    if not foot and key in run["relics"] and not has(run, key):
+        foot = "Silent here."
     tooltip(x, y, name, words, foot)
+
+
+def trait_tip(key, x, y):
+    name, words = TRAIT_INFO[key]
+    tooltip(x, y, name, words, "A Scar: full Dread again puts your candle out." if key in SCAR_KEYS else "Resolve: it lasts the descent.")
 
 
 def rite_tip(key, x, y, foot=""):
