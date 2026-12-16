@@ -362,7 +362,10 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     const g = await start();
     py(g, 'do_act("new")');
     step(g, 3);
-    expect(room(g)).toBe("Path");
+    expect(room(g)).toBe("Pilgrims");
+    press(g, "enter");                                                          // the Lamplighter goes down
+    step(g, 3);
+    expect([room(g), run(g, '["pilgrim"]')]).toEqual(["Path", "lamplighter"]);
     py(g, 'do_act("sit")');
     step(g, 3);
     expect(room(g)).toBe("Board");
@@ -823,5 +826,101 @@ play(run, move_named(position(run), "e2e3"))`);                                 
     expect([py(g, 'has(run, "crows_eye")'), py(g, 'has(run, "lucky_coin")')]).toEqual([false, false]);
     await greater("saint", 'run["relics"] = ["crows_eye", "myrrh_censer"]');
     expect(py(g, 'has(run, "crows_eye")')).toBe(true);
+  });
+
+  // ---------------------------------------------------------------- phase 4
+
+  it("pilgrims: only the Lamplighter at first; each other is opened by an award and brings what it says", async () => {
+    const g = await start();
+    py(g, 'do_act("new")');
+    step(g, 3);
+    expect(room(g)).toBe("Pilgrims");
+    const offs = py<boolean[]>(g, '[b.off for b in sorted(instances("Button"), key=lambda b: b.order) if b.act == "pilgrim"]');
+    expect(offs).toEqual([false, true, true, true, true, true]);
+    py(g, 'do_act("pilgrim", "heretic")');                                   // locked: refused
+    step(g, 3);
+    expect([room(g), py(g, "run_now()") ?? null]).toEqual(["Pilgrims", null]);
+    py(g, 'save_set("awards", [a for _, _, _, a in PILGRIMS if a])');
+    py(g, 'room_goto("Pilgrims")');
+    step(g, 3);
+    expect(py<boolean[]>(g, '[b.off for b in instances("Button") if b.act == "pilgrim"]').every((o) => !o)).toBe(true);
+    const out = (k: string) => py<[number, number[], string[], string[], string[]]>(g,
+      `r = set_out(new_run(3), "${k}")\n[r["gold"], r["army"], r["relics"], r["rites"], r["traits"]]`);
+    expect(out("lamplighter")).toEqual([5, [], [], [], []]);
+    expect(out("gravedigger")).toEqual([0, [1], ["grave_spade"], [], []]);
+    expect(out("thief")).toEqual([0, [], ["crows_eye"], [], []]);
+    expect(out("penitent")).toEqual([5, [], ["tooth_rosary"], ["candlemass"], []]);
+    expect(out("alchemist")).toEqual([5, [], [], ["gilding", "blooding"], []]);
+    expect(out("heretic")).toEqual([5, [2, 3], ["fear_eater"], [], ["shaking"]]);
+    // the Penitent sits down calmer; the Alchemist's rites are cheaper
+    expect(py(g, 'r = set_out(new_run(3), "penitent"); sit(r); r["dread"]')).toBe(1);
+    expect(py(g, 'r = set_out(new_run(3), "alchemist"); [rite_price(r, "candlemass"), rite_price(new_run(3), "candlemass")]')).toEqual([3, 5]);
+    // the chosen pilgrim goes down, and the End names them
+    py(g, 'do_act("pilgrim", "thief")');
+    step(g, 3);
+    expect([room(g), run(g, '["pilgrim"]'), run(g, '["relics"]')]).toEqual(["Path", "thief", ["crows_eye"]]);
+  });
+
+  it("awards are earned where they happen and kept across descents, each told once", async () => {
+    const g = await start();
+    const earned = () => run<string[]>(g, '["earned"]');
+    // a Warden beaten by a quick checkmate, without losing a piece, after… no Queen lost
+    await seat(g, "", 1, 2);
+    py(g, 'finish_match(run, "won", "checkmate")');
+    expect(earned()).toEqual(["chamber", "warden", "spotless", "quick"]);
+    await seat(g, "", 1, 0);
+    py(g, 'run["moves"] = ["…"] * 60\nfinish_match(run, "won", "checkmate")');
+    expect(earned()).toEqual(["chamber"]);                                    // 31 moves: not swift
+    await seat(g, "", 1, 2);
+    py(g, 'finish_match(run, "drawn", "repetition")');
+    expect(earned()).toEqual([]);                                             // a draw earns nothing
+    await seat(g, "", 1, 2);
+    setFen(g, "4k3/8/8/3q4/8/8/3P4/7K b - - 0 1");
+    py(g, 'play(run, move_named(position(run), "d5d2"))\nfinish_match(run, "won", "checkmate")');
+    expect(earned()).toEqual(["chamber", "warden", "quick"]);               // a pawn lost: not spotless
+    await seat(g, "", 1, 0);
+    setFen(g, "4k3/8/8/3q4/8/8/3Q4/7K b - - 0 1");
+    py(g, 'play(run, move_named(position(run), "d5d2"))\nfinish_match(run, "won", "the dark yields")');
+    expect(earned()).toEqual(["chamber", "yielded", "queenless"]);
+    await seat(g, "", 1, 0);
+    setFen(g, "4k3/P7/8/3pP3/8/8/8/4K3 w - d6 0 1");
+    py(g, 'play(run, move_named(position(run), "e5d6"))');
+    expect(earned()).toEqual(["passant"]);
+    py(g, 'play(run, move_named(position(run), "e8f7"))\nplay(run, move_named(position(run), "a7a8q"))');
+    expect(earned()).toEqual(["passant", "promote"]);
+    await seat(g, "", 1, 0);
+    setFen(g, "4k3/P7/8/8/8/8/8/4K3 w - - 0 1");
+    py(g, 'play(run, move_named(position(run), "a7a8n"))');
+    expect(earned()).toEqual([]);                                             // a Knight isn't a Queen
+    // breaking, the bottom, and what you hold
+    expect(py(g, 'r = new_run(7); r["dread"] = 100; dread_full(r); r["earned"]')).toEqual(
+      py<boolean>(g, 'r["broke"] in RESOLVE_KEYS') ? ["broken", "resolve"] : ["broken"]);
+    await seat(g, "", 8, 2);
+    py(g, 'finish_match(run, "won", "checkmate")\nleave_match(run)');
+    expect(earned()).toContain("bottom");
+    expect(py(g, `r = new_run(3)
+r.update(floor=10, gold=60, army=[1] * 4, relics=["lucky_coin"] * 4, rites_used=5)
+check_held(r)
+sorted(r["earned"])`)).toEqual(["army", "deep", "floor3", "floor5", "miser", "relics", "rites"]);
+    expect(py(g, 'r = new_run(3); r["rites"] = ["alms"]; use_rite(r, 0); r["rites_used"]')).toBe(1);
+    // kept across descents, even one ended by the very move that earned it; told once
+    const fresh = await start();
+    await seat(fresh, 'run["traits"] = ["shaking"]', 1, 0, 'run["dread"] = 99');
+    setFen(fresh, "4k3/8/8/3q4/8/8/3Q4/7K b - - 0 1");
+    py(fresh, 'finish_match(run, "won", "checkmate")\nrun["dread"] = 100\ndread_ended(run)\nkeep()');
+    step(fresh);
+    expect(run(fresh, '["stage"]')).toBe("lost");
+    expect(fresh.saved().run).toBeUndefined();
+    expect(fresh.saved().awards).toEqual(["chamber", "quick"]);
+    expect(py(fresh, "[k for k, _ in global_vars.toasts]")).toEqual(["chamber", "quick"]);
+    py(fresh, "keep()");
+    expect(py(fresh, "len(global_vars.toasts)")).toBe(2);                    // not told twice
+    step(fresh, 450);                                                         // each shows a while, then goes
+    expect(py(fresh, "len(global_vars.toasts)")).toBe(0);
+    const again = await start(fresh.saved());
+    expect(py(again, 'save_get("awards", [])')).toEqual(["chamber", "quick"]);
+    py(again, 'do_act("awards")');
+    step(again, 3);
+    expect(room(again)).toBe("Awards");
   });
 });

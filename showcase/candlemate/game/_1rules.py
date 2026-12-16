@@ -239,3 +239,48 @@ for _k, _n, _c in [LIGHTLESS] + GREATER:
 LIGHTLESS_EVERY = 6
 LIGHTLESS_DREAD = 3
 TITHE_GOLD = 2
+
+# ======================================================================== phase 4
+# Awards and pilgrims. Pictures and names are Gloomwick's; what each pilgrim brings is chess's.
+
+# ---- awards: earned once, kept across every descent (save "awards"). Some open pilgrims.
+AWARDS = [
+    # (key, name, how)
+    ("chamber",   "First Light",            "Win a match"),
+    ("warden",    "Warden-Slayer",          "Beat a Warden"),
+    ("floor3",    "Deeper Still",           "Reach floor 3"),
+    ("floor5",    "Far From the Sun",       "Reach floor 5"),
+    ("bottom",    "The Bottom of the Dark", "Beat the Lightless One"),
+    ("deep",      "Into the Deep",          "Reach floor 10"),
+    ("quick",     "Swift End",              "Checkmate within 20 moves"),
+    ("promote",   "Rising",                 "Make a pawn a Queen"),
+    ("passant",   "In Passing",             "Take a pawn en passant"),
+    ("queenless", "Without a Queen",        "Win a match after losing your Queen"),
+    ("spotless",  "Spotless",               "Beat a Warden without losing a piece"),
+    ("yielded",   "It Yields",              "Make the dark give up"),
+    ("army",      "Muster",                 "Have 4 recruits at once"),
+    ("relics",    "Collector",              "Carry 4 relics at once"),
+    ("broken",    "Broken",                 "Have your nerve break"),
+    ("resolve",   "Resolute",               "Find Resolve when your nerve breaks"),
+    ("rites",     "Ritualist",              "Use 5 rites in one descent"),
+    ("miser",     "Miser",                  "Hold 60 gold at once"),
+]
+AWARD_INFO = {k: (n, w) for k, n, w in AWARDS}
+QUICK_MOVES = 20
+COLLECTOR = 4
+MISER = 60
+RITES_FOR_AWARD = 5
+FAR_FLOORS = {3: "floor3", 5: "floor5", 10: "deep"}
+
+# ---- pilgrims: who goes down. (key, name, what they bring, the award that opens them)
+PILGRIMS = [
+    ("lamplighter", "The Lamplighter", "Five gold, an ordinary army and a steady hand.", None),
+    ("gravedigger", "The Gravedigger", "Starts with the Gravedigger's Spade and a recruit pawn, but no gold.", "floor3"),
+    ("thief",       "The Thief",       "Starts with the Crow's Eye: the fog never falls. But no gold.", "miser"),
+    ("penitent",    "The Penitent",    "Starts with the Rosary of Teeth and a Candlemass rite. Sitting down adds 2 less Dread.", "broken"),
+    ("alchemist",   "The Alchemist",   "Starts with Gilding and Blooding rites. The Peddler's rites cost a third less.", "rites"),
+    ("heretic",     "The Heretic",     "Starts with a recruit Knight and Bishop and the Fear-Eater, and bears the Shaking scar.", "bottom"),
+]
+PILGRIM_INFO = {k: (n, w, a) for k, n, w, a in PILGRIMS}
+PENITENT_CALM = 2
+ALCHEMIST_RITES = 2 / 3     # what a rite costs the Alchemist, of its price

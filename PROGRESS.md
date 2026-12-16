@@ -1,6 +1,14 @@
 # Progress
 
-## Candlemate, phase 3: omens, Scars and the Lightless One (2026-12-16, waiting for review)
+## Candlemate, phase 4: pilgrims and awards (2026-12-16, waiting for review)
+
+- Six pilgrims chosen before each descent (the Lamplighter always; the Gravedigger, Thief, Penitent, Alchemist
+  and Heretic opened by awards), each starting with different relics, rites, recruits, gold or a Scar.
+- 18 awards kept across descents (a match won, a Warden beaten, floors, a swift mate, promoting to a Queen,
+  en passant, winning without your Queen, the dark yielding, recruits, relics, rites, gold, breaking), each
+  told once by a note at the top of any screen; an Awards screen from the title.
+
+## Candlemate, phase 3: omens, Scars and the Lightless One (2026-12-16, committed 9bcae05)
 
 - Omens on a Hall or Crypt while Uneasy or worse (shown at the door): Cold Draught (the dark looks deeper),
   Creeping Shadows (the fog regardless), Rats (no a- and h-pawns), Rot (pieces lost cost more Dread),

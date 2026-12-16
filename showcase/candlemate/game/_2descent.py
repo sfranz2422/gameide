@@ -21,6 +21,8 @@ def new_run(seed):
         "gold": START_GOLD, "army": [], "relics": [], "rites": [], "shop": None, "paid": 0,
         # phase 3: the omen ahead, Scars and Resolve, the Greater Wardens' order, the bottom reached
         "omen": None, "traits": [], "broke": None, "breaks": 0, "greater": greater, "won_game": False,
+        # phase 4: who went down, awards earned on this descent, rites used
+        "pilgrim": "lamplighter", "earned": [], "rites_used": 0,
     }
     reached(run)
     return run
@@ -124,7 +126,7 @@ def sit(run):
     run["moves"], run["last"], run["said"] = [], None, []
     run["result"], run["why"] = None, ""
     run["stage"] = "play"
-    run["paid"], run["lost_here"], run["undo"] = 0, 0, None
+    run["paid"], run["lost_here"], run["undo"], run["queen_lost"] = 0, 0, None, False
     for once in ("hinted", "candles_used", "gilded", "blooded", "waxed"):
         run[once] = False
     # how the dark judges the board as it begins: it yields only when far behind THAT (your
@@ -132,7 +134,8 @@ def sit(run):
     pos["turn"] = -1
     run["even"] = evaluate(pos)
     if not has(run, "saints_ash"):
-        add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0))
+        add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0)
+                  - (PENITENT_CALM if pilgrim(run) == "penitent" else 0))
     if trait(run, "hopeless"):
         add_dread(run, HOPELESS)
     dread_ended(run)
@@ -210,6 +213,10 @@ def play(run, m):
     if abs(pos["b"][s]) == PAWN and t == pos["ep"] and took == 0:
         took = -PAWN * me
     words = san(pos, m)
+    if me == 1:
+        got = move_award(pos, m)
+        if got:
+            earn(run, got)
     after = make(pos, m)
     run["fen"] = to_fen(after)
     run["keys"].append(key_of(after))
@@ -227,6 +234,8 @@ def play(run, m):
                 add_dread(run, -CHALICE_CALM)
         else:
             run["lost_here"] = run.get("lost_here", 0) + 1
+            if kind == QUEEN:
+                run["queen_lost"] = True
             if not (run["lost_here"] == 1 and has(run, "severed_hand")):
                 add_dread(run, DREAD_TAKEN[kind] + (LANTERN_DREAD if curse(run) == "lantern" else 0)
                           + (ROT_DREAD if omen_now(run) == "rot" else 0) + (SHAKING if trait(run, "shaking") else 0))
@@ -301,6 +310,7 @@ def finish_match(run, result, why):
     add_dread(run, dread)
     if result == "won" and warden(run):
         add_dread(run, DREAD_WARDEN_BEATEN)
+    earn_match(run, result, why)
     run["paid"] = gold_for(run, result, why)
     run["gold"] += run["paid"]
     run["undo"] = None
@@ -321,6 +331,7 @@ def leave_match(run):
     else:
         run["room"] += 1
     if beat_lightless:      # the bottom of the dark: home a winner, or on into the Deep
+        earn(run, "bottom")
         run["won_game"] = True
         run["stage"] = "won"
         return True

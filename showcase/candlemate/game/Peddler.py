@@ -116,3 +116,4 @@ if run is not None and run["stage"] == "shop":
     for i, key in enumerate(run["rites"]):
         if 652 <= mouse_x <= 770 and 414 + i * 46 <= mouse_y <= 454 + i * 46:
             rite_tip(key, 520, 300 + i * 46)
+draw_toasts()                   # a new award, told on any screen

@@ -24,6 +24,8 @@ def run_now():
 def keep():
     """Save the descent as it is now (or forget it once it's over)."""
     run = run_now()
+    if run is not None:
+        keep_awards(run)            # first, so one earned by the move that ends a descent is kept
     if run is None or run["stage"] in ("lost", "done"):
         save_delete("run")
     else:
@@ -114,9 +116,17 @@ def still():
 def do_act(name, arg=None):
     run = run_now()
     if name == "new":
-        global_vars.run = new_run(random.randint(1, 10 ** 9))
+        global_vars.run = None
+        room_goto("Pilgrims")
+    elif name == "pilgrim":
+        if not pilgrim_open(arg, save_get("awards", [])):
+            sound_play("nope", volume=0.5)
+            return
+        global_vars.run = set_out(new_run(random.randint(1, 10 ** 9)), arg)
         keep()
         room_goto("Path")
+    elif name == "awards":
+        room_goto("Awards")
     elif name == "continue":
         go_on()
     elif name == "title":
@@ -306,3 +316,20 @@ def try_move(run, s, t):
         set_buttons()
         return
     do_act("move", move_name(options[0]))
+
+
+# ---- awards, kept across descents
+
+def keep_awards(run):
+    """Awards earned on this descent join those kept across every descent; each new one is
+    told (a toast) once."""
+    check_held(run)
+    kept = save_get("awards", [])
+    new = [k for k in run.get("earned", []) if k not in kept]
+    if new:
+        save_set("awards", kept + new)
+        toasts = getattr(global_vars, "toasts", None) or []
+        for k in new:
+            toasts.append([k, TOAST_STEPS])
+        global_vars.toasts = toasts
+        sound_play("award", volume=0.5)

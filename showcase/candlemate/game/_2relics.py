@@ -46,7 +46,10 @@ def sell_price(run, key):
 
 
 def rite_price(run, key):
-    return price(run, RITE_INFO[key][2])
+    base = RITE_INFO[key][2]
+    if pilgrim(run) == "alchemist":
+        base *= ALCHEMIST_RITES
+    return price(run, base)
 
 
 def recruit_price(run, kind):
@@ -202,7 +205,8 @@ def make_camp(run, choice):
 def remember_move(run):
     """Before each move of yours: how to put it back (and the dark's reply with it)."""
     run["undo"] = {"fen": run["fen"], "keys": len(run["keys"]), "moves": len(run["moves"]),
-                   "last": run["last"], "dread": run["dread"], "taken": run["taken"], "lost": run.get("lost_here", 0)}
+                   "last": run["last"], "dread": run["dread"], "taken": run["taken"], "lost": run.get("lost_here", 0),
+                   "queen": run.get("queen_lost", False)}
 
 
 def can_take_back(run):
@@ -216,7 +220,7 @@ def take_back(run):
         return False
     u = run["undo"]
     run["fen"], run["last"], run["dread"], run["taken"] = u["fen"], u["last"], u["dread"], u["taken"]
-    run["lost_here"] = u["lost"]
+    run["lost_here"], run["queen_lost"] = u["lost"], u.get("queen", False)
     del run["keys"][u["keys"]:]
     del run["moves"][u["moves"]:]
     run["undo"] = None
@@ -281,6 +285,7 @@ def use_rite(run, i):
     if not rite_ok(run, key):
         return False
     run["rites"].pop(i)
+    run["rites_used"] = run.get("rites_used", 0) + 1
     if key == "candlemass":
         add_dread(run, -CANDLEMASS)
     elif key == "alms":

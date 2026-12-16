@@ -9,6 +9,7 @@ import math
 
 INK, SHADOW, GOLD, DIM, RED, EMBER = "#efe6d2", "#0b0806", "#e8b85a", "#a89a86", "#c8423a", "#f08a3a"
 BLOOD, BONE, VOID, GREEN = "#7a1a16", "#d9d2bf", "#0e0b0a", "#8fc08a"
+PURPLE = "#b48ad0"          # omens
 TITLE_FONT, WORD_FONT = "Cinzel", "Alegreya"
 PANEL_W = 236                     # the left-hand column
 SQ = 64                           # a square of the board
@@ -213,7 +214,7 @@ def omen_block(run, x, y, size, words_size):
     draw_sprite_ext(f"omen_{o}", 0, x, y, size / 128, size / 128, 0, "white", 1)
     draw_set_color("#5a4632")
     draw_rect(x, y, x + size, y + size, True)
-    text(x + size + 10, y - 2, f"Omen: {OMEN_NAMES[o]}", "#b48ad0", words_size + 2, "left", None, TITLE_FONT)
+    text(x + size + 10, y - 2, f"Omen: {OMEN_NAMES[o]}", PURPLE, words_size + 2, "left", None, TITLE_FONT)
     words = OMEN_WORDS[o] if omen_now(run) else "The Censer of Myrrh wards it off."
     text(x + size + 10, y + words_size + 8, words, INK, words_size, "left", 140 if size < 80 else 360)
 
@@ -326,3 +327,30 @@ RESULT_WORDS = {"checkmate": "by checkmate", "stalemate": "by stalemate: no move
                 "repetition": "the same position three times", "too little left to mate": "too little left to mate",
                 "the dark yields": "the dark yields: it can't save this game", "you yielded": "you yielded the match",
                 "dread": "Dread filled you", "the light gutters out": "the light gutters out: 40 moves and no win"}
+
+
+PILGRIM_X, PILGRIM_DX = 40, 322         # the Pilgrims screen's cards
+PILGRIM_Y, PILGRIM_DY = 74, 236
+TOAST_STEPS = 200
+
+
+def draw_toasts():
+    """A new award, one at a time, sliding in at the top; each shows a few seconds. Called
+    at the end of every screen's draw_gui, so one earned anywhere is seen."""
+    toasts = getattr(global_vars, "toasts", None)
+    if not toasts:
+        return
+    key, left = toasts[0]
+    toasts[0][1] -= 1
+    if toasts[0][1] <= 0:
+        toasts.pop(0)
+    a = min(1, left / 20, (TOAST_STEPS - left) / 15 + 0.01)
+    x1, x2 = VIEW_W / 2 - 200, VIEW_W / 2 + 200
+    y = 8 - (1 - a) * 40
+    draw_set_alpha(a)
+    panel(x1, y, x2, y + 58, 0.96, "#1a1206", GOLD)
+    draw_sprite_ext("award", 0, x1 + 8, y + 5, 48 / 128, 48 / 128, 0, "white", a)
+    name, how = AWARD_INFO[key]
+    title(x1 + 66, y + 6, f"Award: {name}", GOLD, 17)
+    text(x1 + 66, y + 32, how, INK, 14)
+    draw_set_alpha(1)

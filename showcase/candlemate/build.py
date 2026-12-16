@@ -165,6 +165,10 @@ def build(out):
         P.sprite(f"omen_{key}", [GW.picture(f"omen_{key}", (128, 128), lambda n=name: GW.badge_stand_in(n, (170, 130, 210)))], (0, 0))
     for key, name, _ in GAME["SCARS"] + GAME["RESOLVES"]:
         P.sprite(f"trait_{key}", [GW.picture(f"trait_{key}", (128, 128), lambda n=name: GW.badge_stand_in(n, (210, 70, 60)))], (0, 0))
+    # phase 4: the pilgrims and the award (Gloomwick's pictures)
+    for key, *_ in GAME["PILGRIMS"]:
+        P.sprite(f"pilgrim_{key}", [GW.picture(f"pilgrim_{key}", (256, 256), lambda k=key: GW.warden_stand_in(k), fill=True)], (0, 0))
+    P.sprite("award", [GW.picture("award", (128, 128), lambda: GW.badge_stand_in("Award", (232, 184, 90)))], (0, 0))
     P.sprite("candlestick", [GW.picture("candlestick", (64, 48), GW.candlestick_stand_in)], (0, 0))
     for key, name, _, price in GAME["RELICS"]:
         P.sprite(f"relic_{key}", [GW.picture(f"relic_{key}", (128, 128), lambda n=name, p=price: GW.badge_stand_in(n, GW.relic_colour(p)))], (0, 0))
@@ -213,6 +217,8 @@ def build(out):
     room("Peddler", [("Peddler", 0, 0)])
     room("Camp", [("Camp", 0, 0)])
     room("Broken", [("Broken", 0, 0)])
+    room("Pilgrims", [("Pilgrims", 0, 0)])
+    room("Awards", [("Awards", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

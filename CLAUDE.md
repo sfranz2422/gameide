@@ -1494,4 +1494,10 @@ ones ink-outlined and the iron ones ember-outlined, or they vanished on the squa
   it); full again with a Scar, the descent ends. Beating the Lightless One (floor `LAST_FLOOR`) sets stage
   "won" (End: home a winner, stage "done", forgotten like a lost one; or `go_deeper`). Old saves get the new
   fields in `bring_up_to_date` (load_run). The steady reference player reaches floors 4-8 (about 5.5).
+- **Phase 4** (built 2026-12-16, `_2pilgrims.py`): pilgrims (`PILGRIMS`, Gloomwick's pictures, chosen on the
+  Pilgrims screen before every descent; `set_out` applies what each brings) and 18 awards (`AWARDS`): earned in
+  the rule where they happen (`earn`: `move_award` from play, `earn_match` from finish_match, what you hold from
+  `check_held`) and kept across descents by `keep_awards` (save "awards"), called by `keep` BEFORE a finished
+  descent is forgotten, so the move that ends one still counts; each new one is told once by `draw_toasts`,
+  called at the end of every screen's draw_gui.
 

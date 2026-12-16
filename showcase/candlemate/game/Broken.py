@@ -45,3 +45,4 @@ if run is not None and run.get("broke"):
     after = "If Dread fills you again while you bear a Scar, your candle goes out." if scar else \
         "Something in you held. It lasts the rest of the descent."
     text(VIEW_W / 2, 380, f"{after}   Dread is now {run['dread']}.", DIM, 16, "center")
+draw_toasts()                   # a new award, told on any screen

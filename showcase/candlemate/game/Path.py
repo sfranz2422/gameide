@@ -75,3 +75,4 @@ if run is not None:
     hosts = host(run)
     if hosts:
         text(VIEW_W / 2, 112, f"On this floor the dark brings {host_words(run)} of its own.", EMBER, 14, "center")
+draw_toasts()                   # a new award, told on any screen

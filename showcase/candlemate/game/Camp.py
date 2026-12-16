@@ -40,3 +40,4 @@ if run is not None and run["stage"] == "camp":
     hosts = host(run)
     if hosts:
         text(VIEW_W / 2, 500, f"Below, the dark brings {host_words(run)} of its own.", DIM, 15, "center")
+draw_toasts()                   # a new award, told on any screen

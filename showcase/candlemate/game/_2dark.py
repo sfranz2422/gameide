@@ -71,6 +71,9 @@ def dread_full(run):
         run["dread"] = AFTER_SCAR
     run["traits"].append(k)
     run["broke"] = k
+    earn(run, "broken")
+    if k in RESOLVE_KEYS:
+        earn(run, "resolve")
     run["undo"] = None              # no taking a move back past your nerve breaking
     return False
 
@@ -103,7 +106,8 @@ def go_deeper(run):
 def bring_up_to_date(run):
     """A save from an older Candlemate gets the fields it lacks."""
     for k, v in (("gold", START_GOLD), ("army", []), ("relics", []), ("rites", []), ("shop", None), ("paid", 0),
-                 ("omen", None), ("traits", []), ("broke", None), ("breaks", 0), ("won_game", False)):
+                 ("omen", None), ("traits", []), ("broke", None), ("breaks", 0), ("won_game", False),
+                 ("pilgrim", "lamplighter"), ("earned", []), ("rites_used", 0)):
         run.setdefault(k, v)
     if "greater" not in run:
         greater = [k for k, _, _ in GREATER]

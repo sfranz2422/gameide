@@ -217,3 +217,4 @@ if run is not None:
     if getattr(global_vars, "pending", None):
         panel(BX + 4 * SQ - 150, BY + 3.5 * SQ - 70, BX + 4 * SQ + 150, BY + 3.5 * SQ + 84, 0.95)
         text(BX + 4 * SQ, BY + 3.5 * SQ - 60, "Your pawn becomes…", GOLD, 16, "center")
+draw_toasts()                   # a new award, told on any screen

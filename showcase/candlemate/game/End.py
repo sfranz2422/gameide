@@ -66,6 +66,7 @@ if run is not None:
             title(VIEW_W / 2, 90, "The descent ends", RED, 48, "center")
             why = "Your candle gutters out. The dark takes you."
         text(VIEW_W / 2, 170, why, INK, 20, "center")
-        text(VIEW_W / 2, 230, f"Floor reached: {run['floor']}", GOLD, 24, "center")
+        text(VIEW_W / 2, 230, f"{PILGRIM_INFO[pilgrim(run)][0]} reached floor {run['floor']}", GOLD, 24, "center")
         text(VIEW_W / 2, 270, f"Matches won {run['won_matches']}, drawn {run['drawn_matches']}, lost {run['lost_matches']}   ·   Pieces taken: {run['taken']}", DIM, 17, "center")
         text(VIEW_W / 2, 304, f"Deepest ever: {save_get('deepest', run['floor'])}", DIM, 17, "center")
+draw_toasts()                   # a new award, told on any screen
