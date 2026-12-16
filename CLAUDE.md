@@ -1500,4 +1500,16 @@ ones ink-outlined and the iron ones ember-outlined, or they vanished on the squa
   `check_held`) and kept across descents by `keep_awards` (save "awards"), called by `keep` BEFORE a finished
   descent is forgotten, so the move that ends one still counts; each new one is told once by `draw_toasts`,
   called at the end of every screen's draw_gui.
+- **Duels** (2026-12-16, the teacher's ask: "a two player mode so students can play each other"; `_2duel.py`,
+  `_5duel.py`, the Duel room; `netPlayers` 2, so the lobby has "Find me a match", and a published Candlemate
+  shows the room lobby before Play, with "play alone"). The teacher chose Dread for both and 10 minutes each.
+  **Each game sends only its own moves** (`net_send`), and `replay` turns both lists into the one game, so both
+  games agree on every square, Dread, fog and unruly piece, and a move the rules don't allow is never played
+  (`bad`); a list with a move too many loses its extras, never the other player's moves. Colours: the lower
+  number is White in game 0, swapped every game. A clock runs only on your own move while your opponent is here
+  (a question makes them away: you may still move); each clock is its player's own word, which touches no
+  grade. Missing `DUEL_GONE`, they can be claimed against. Play again when both want it: asked, or already
+  begun (their state is then the new game's, so the old result can't be read from it; requiring it deadlocked).
+  The duel is saved ("duel") under the room's code. Black sees the board turned round (`global_vars.flip` in
+  `square_xy`/`square_at`). `candlemate.duel.test.ts` steps two real games as a room, Undertow's way.
 

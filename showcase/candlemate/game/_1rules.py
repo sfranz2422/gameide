@@ -284,3 +284,15 @@ PILGRIMS = [
 PILGRIM_INFO = {k: (n, w, a) for k, n, w, a in PILGRIMS}
 PENITENT_CALM = 2
 ALCHEMIST_RITES = 2 / 3     # what a rite costs the Alchemist, of its price
+
+# ======================================================================== duels
+# Two students in a room play each other (the teacher's ask, 2026-12-16). Each has a Dread
+# candle of their own, worked out from the moves alone so both games agree: Fearful, a fog
+# hides the other's pieces your own can't see; Haunted, one piece of yours won't obey; full,
+# you lose. A chess clock each, running only on your move while your opponent is here.
+DUEL_CLOCK = 10 * 60        # seconds each
+DUEL_START_DREAD = 10
+DUEL_TAKEN = {1: 3, 2: 8, 3: 8, 4: 12, 5: 20}     # a piece of yours taken (pawn … queen)
+DUEL_TAKE = {1: 0, 2: -2, 3: -2, 4: -3, 5: -5}    # a piece of theirs taken: courage
+DUEL_CHECKED = 4
+DUEL_GONE = 5 * 60          # seconds your opponent has been missing before you may claim the match

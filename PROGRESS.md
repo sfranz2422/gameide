@@ -1,6 +1,14 @@
 # Progress
 
-## Candlemate, phase 4: pilgrims and awards (2026-12-16, waiting for review)
+## Candlemate duels (2026-12-16, waiting for review)
+
+- Two students in a room play each other: "Duel in room ABCD" on the title (the lobby's Find me a match pairs two).
+- Dread for both, worked out from the moves: pieces lost and checks raise yours; Fearful fogs their pieces, Haunted
+  one of yours won't obey, full Dread loses. Ten minutes each, a clock that waits while your opponent answers a question.
+- Black sees the board turned round. Yield, claim a match your opponent left, play again with colours swapped;
+  a reload carries on. Moves are checked by both games, so a changed game can't play an illegal move.
+
+## Candlemate, phase 4: pilgrims and awards (2026-12-16, committed 09e900a)
 
 - Six pilgrims chosen before each descent (the Lamplighter always; the Gravedigger, Thief, Penitent, Alchemist
   and Heretic opened by awards), each starting with different relics, rites, recruits, gold or a Scar.

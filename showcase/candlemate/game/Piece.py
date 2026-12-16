@@ -23,8 +23,19 @@ if self.leaving:
         self.destroy()
 
 # === draw
+d = duel_now() if room_name() == "Duel" else None
+if d is not None and self.p != 0:
+    # a duel: the fog is over THEIR pieces when YOU are Fearful; your piece that won't obey is a ghost
+    g = duel_game(d)
+    c = colour(d) or 1
+    theirs = self.p * c < 0
+    hidden = theirs and not self.leaving and duel_fogged(g, c) and self.s not in duel_sight(g, c)
+    dragged = getattr(global_vars, "drag", None) == self.s and not self.leaving
+    if not hidden and not dragged:
+        ghost = not theirs and g["pos"]["turn"] == c and self.s == duel_unruly(g, duel_seed(d)) and not self.leaving
+        draw_piece(self.p, self.x, self.y, self.fade * (0.55 if ghost else 1), "#ff8070" if ghost else "white")
 run = run_now()
-if run is not None and self.p != 0:
+if d is None and run is not None and self.p != 0:
     hidden = self.p < 0 and not self.leaving and not can_see(run, self.s)
     dragged = getattr(global_vars, "drag", None) == self.s and not self.leaving
     if not hidden and not dragged:

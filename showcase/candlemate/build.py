@@ -141,6 +141,7 @@ def build(out):
     P = Candlemate("Candlemate")
     P.p["settings"]["scoreboard"] = {"unit": "floor"}       # the deepest floor reached
     P.p["settings"]["pixelScaling"] = False
+    P.p["settings"]["netPlayers"] = 2                       # duels: two students a room, and "Find me a match"
     P.font("Cinzel", GW.CINZEL)
     P.font("Alegreya", GW.ALEGREYA)
 
@@ -219,6 +220,7 @@ def build(out):
     room("Broken", [("Broken", 0, 0)])
     room("Pilgrims", [("Pilgrims", 0, 0)])
     room("Awards", [("Awards", 0, 0)])
+    room("Duel", [("Duel", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

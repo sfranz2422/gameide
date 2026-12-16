@@ -6,12 +6,19 @@
 global_vars.focus = None
 global_vars.t = getattr(global_vars, "t", 0)
 global_vars.run = None
+global_vars.flip = False
 load_run()
 y = 432
 self.first = None
-if global_vars.run is not None:
-    self.first = make_button(VIEW_W / 2 - 130, y, 260, 48, "Continue", "continue", None, 20)
+if in_room():
+    # in a room (the lobby's): a duel against whoever joins it comes first
+    self.first = make_button(VIEW_W / 2 - 130, y - 62, 260, 48, f"Duel in room {net_room()}", "duel", None, 20)
     self.first.hot = True
+if global_vars.run is not None:
+    b = make_button(VIEW_W / 2 - 130, y, 260, 48, "Continue", "continue", None, 20)
+    if self.first is None:
+        b.hot = True
+        self.first = b
     y += 58
 b = make_button(VIEW_W / 2 - 130, y, 260, 48, "New descent", "new", None, 20)
 if self.first is None:

@@ -18,9 +18,17 @@ FRAME = 24                        # the board picture's frame round the squares
 RIGHT_X = BX + 8 * SQ + FRAME + 12   # the right-hand column (past the frame): the moves so far
 
 
+def flipped():
+    """Black's view in a duel: the board turned round, Black at the bottom."""
+    return getattr(global_vars, "flip", False)
+
+
 def square_xy(s):
-    """The top left of square s on the screen: White at the bottom."""
-    return BX + file_of(s) * SQ, BY + (7 - rank_of(s)) * SQ
+    """The top left of square s on the screen: White at the bottom (Black, flipped)."""
+    f, r = file_of(s), rank_of(s)
+    if flipped():
+        f, r = 7 - f, 7 - r
+    return BX + f * SQ, BY + (7 - r) * SQ
 
 
 def square_at(x, y):
@@ -28,7 +36,7 @@ def square_at(x, y):
     f = int((x - BX) // SQ)
     r = 7 - int((y - BY) // SQ)
     if 0 <= f < 8 and 0 <= r < 8 and x >= BX and y >= BY:
-        return sq(f, r)
+        return sq(7 - f, 7 - r) if flipped() else sq(f, r)
     return None
 
 

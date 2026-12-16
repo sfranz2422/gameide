@@ -67,13 +67,13 @@ def go_on():
 
 # ---- the pieces on the board
 
-def sync_pieces(snap=False):
+def sync_pieces(snap=False, b=None):
     """Piece instances for exactly the pieces on the board. A piece still on its square stays;
     one that's gone from a square slides to the nearest new square a piece of its kind has
     appeared on (so castling and every ordinary move slide); one with nowhere to go fades (taken).
     `snap` puts them all straight in place (a new match, a reload)."""
-    run = run_now()
-    b = position(run)["b"]
+    if b is None:
+        b = position(run_now())["b"]
     have = [o for o in instances("Piece") if not o.leaving]
     standing = {o.s: o for o in have}
     gone = [o for s, o in standing.items() if b[s] != o.p]
@@ -127,6 +127,28 @@ def do_act(name, arg=None):
         room_goto("Path")
     elif name == "awards":
         room_goto("Awards")
+    # ---- duels: two students in a room
+    elif name == "duel":
+        if in_room():
+            global_vars.duel = duel_new()
+            room_goto("Duel")
+    elif name == "dmove":
+        d = duel_now()
+        if d is not None and duel_move(d, arg):
+            sound_play("deal", volume=0.5)
+            global_vars.sel = None
+            set_buttons()
+        else:
+            sound_play("nope", volume=0.5)
+    elif name == "dyield":
+        if duel_yield(duel_now()):
+            set_buttons()
+    elif name == "dagain":
+        if want_again(duel_now()):
+            set_buttons()
+    elif name == "dclaim":
+        if duel_claim(duel_now()):
+            set_buttons()
     elif name == "continue":
         go_on()
     elif name == "title":
@@ -147,7 +169,7 @@ def do_act(name, arg=None):
         pending = getattr(global_vars, "pending", None)
         global_vars.pending = None
         if pending:
-            do_act("move", pending + PIECE_LETTERS[arg].lower())
+            do_act("dmove" if room_name() == "Duel" else "move", pending + PIECE_LETTERS[arg].lower())
         set_buttons()
     elif name == "cancel":
         global_vars.pending = None
@@ -246,6 +268,8 @@ def after_change(run):
 
 def set_buttons():
     """The buttons the board shows now (made afresh whenever the moment changes)."""
+    if room_name() == "Duel":
+        return set_duel_buttons()
     run = run_now()
     for b in instances("Button"):
         b.destroy()
@@ -333,3 +357,68 @@ def keep_awards(run):
             toasts.append([k, TOAST_STEPS])
         global_vars.toasts = toasts
         sound_play("award", volume=0.5)
+
+
+# ---- the duel's buttons and your hand on its board
+
+def set_duel_buttons():
+    d = duel_now()
+    for b in instances("Button"):
+        b.destroy()
+    global_vars.focus = None
+    first = None
+    make_button(VIEW_W - 118, 10, 106, 34, "Title", "title", None, 14)
+    pending = getattr(global_vars, "pending", None)
+    over = duel_result(d) is not None
+    if pending and not over:
+        choices = [QUEEN, ROOK, BISHOP, KNIGHT]
+        x0 = BX + 4 * SQ - len(choices) * 66 / 2
+        for i, q in enumerate(choices):
+            o = make_button(x0 + i * 66, BY + 3.5 * SQ - 30, 60, 60, "", "promote", q, 14)
+            o.piece = q * (colour(d) or 1)
+            if i == 0:
+                first = o
+                o.hot = True
+        make_button(BX + 4 * SQ - 50, BY + 3.5 * SQ + 40, 100, 30, "Not yet", "cancel", None, 13)
+    elif over:
+        words = "Waiting for them…" if d["again"] == d["game"] + 1 else "Play again"
+        first = make_button(BX + 4 * SQ - 120, BY + 4 * SQ + 50, 240, 50, words, "dagain", None, 20)
+        first.off = d["again"] == d["game"] + 1
+        first.hot = True
+    elif colour(d) is not None:
+        make_button(RIGHT_X, VIEW_H - 54, VIEW_W - RIGHT_X - 12, 38, "Yield the match", "dyield", None, 14)
+        if can_claim(d):
+            make_button(RIGHT_X, VIEW_H - 98, VIEW_W - RIGHT_X - 12, 36, "Claim the match", "dclaim", None, 14)
+    global_vars.first = first
+
+
+def duel_press(d, s, by_mouse):
+    """A click (or Space) on a square in a duel: as on the board against the dark."""
+    b = duel_game(d)["pos"]["b"]
+    c = colour(d) or 1
+    sel = global_vars.sel
+    moves = my_moves(d)
+    if sel is not None and sel != s and any(m[0] == sel and m[1] == s for m in moves):
+        duel_try(d, sel, s)
+        return
+    if b[s] * c > 0 and any(m[0] == s for m in moves):
+        global_vars.sel = s
+        if by_mouse:
+            global_vars.drag = s
+        sound_play("tick", volume=0.3)
+        return
+    global_vars.sel = None
+
+
+def duel_try(d, s, t):
+    options = [m for m in my_moves(d) if m[0] == s and m[1] == t]
+    if not options:
+        if s != t:
+            sound_play("nope", volume=0.4)
+        return
+    global_vars.sel = None
+    if any(m[2] for m in options):
+        global_vars.pending = name_of(s) + name_of(t)
+        set_buttons()
+        return
+    do_act("dmove", move_name(options[0]))

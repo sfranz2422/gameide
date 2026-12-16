@@ -10,6 +10,7 @@
 global_vars.focus = None
 global_vars.t = getattr(global_vars, "t", 0)
 global_vars.sel = None
+global_vars.flip = False            # only a duel as Black turns the board round
 global_vars.drag = None
 global_vars.pending = None
 global_vars.cursor = sq(4, 1)
