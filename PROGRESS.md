@@ -1,6 +1,23 @@
 # Progress
 
-## Wickjack, phase 3: omens and the Lightless One (2026-12-15, waiting for review)
+## Wickjack, phase 4: pilgrims and awards (2026-12-16, waiting for review)
+
+- Six pilgrims, chosen before each descent, with Gloomwick's portraits: the Lamplighter (always open), the
+  Gravedigger (Twos and Threes buried from the shoe, the Spade, 85 gold), the Thief (the Crow's Eye, 75
+  gold), the Penitent (the Rosary, a Candlemass rite, tables add 2 less Dread), the Alchemist (Gilding and
+  Waxing, the Peddler's rites a third cheaper) and the Heretic (the Blood Chalice, the Fear-Eater and the
+  Shaking scar). Each but the first is opened by an award.
+- 18 awards, kept across every descent and told by a toast on any screen: a blackjack, a doubled hand won,
+  five cards won, three hands at once, three blackjacks at a table, a Warden beaten without a hand lost, a
+  toll won on the last hand, floors 3, 5 and 10, the Lightless One, 4 relics, 5 rites, 300 gold, breaking
+  and Resolve. An award earned by the hand that ends a descent is still kept.
+- The bot with each pilgrim (median floor): Lamplighter 5, Gravedigger 5, Thief 4 (it can't use the Crow's
+  Eye's view), Penitent 7, Alchemist 5, Heretic 3 (the last one opened, and the hardest).
+- Showcase builds keep their WebP pictures in `showcase/.picture_cache/` (git-ignored): Wickjack's build
+  went from 3.5 minutes to under 2 seconds, so a bug check's two rebuilds take seconds. The game's bytes
+  are the same either way (checked file by file).
+
+## Wickjack, phase 3: omens and the Lightless One (2026-12-15, pushed 32321af: "it looks great so far")
 
 - Omens on a Hall's or Crypt's door once you're Uneasy, more often the more afraid: Cold Draught (two hands
   fewer), Creeping Shadows (cards you draw come face down), Rats (a lost hand costs half again), Rot (eight

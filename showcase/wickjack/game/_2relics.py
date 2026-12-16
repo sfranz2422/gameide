@@ -24,7 +24,8 @@ def sell_price(run, key):
 
 
 def rite_price(run, key):
-    return price_of(run, RITE_INFO[key][2])
+    units = RITE_INFO[key][2] * (ALCHEMIST_RITES if pilgrim(run) == "alchemist" else 1)
+    return price_of(run, units)
 
 
 # ---- the Peddler's stall
@@ -173,6 +174,7 @@ def use_rite(run, i):
     if not rite_ok(run, key):
         return False
     run["rites"].pop(i)
+    run["rites_used"] = run.get("rites_used", 0) + 1
     h = hand_now(run)
     if key == "candlemass":
         add_dread(run, -CANDLEMASS)

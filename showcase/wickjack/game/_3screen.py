@@ -331,3 +331,32 @@ def rite_tips(run):
                 rite_tip(run["rites"][b.arg], b.x + b.wide + 8, b.y - 20, "One use. " + ("Any time." if RITE_INFO[run["rites"][b.arg]][3] == "any" else "On a hand you're playing."))
 
 WARE_X, WARE_W, WARE_GAP = 262, 176, 14  # the Peddler's four wares
+
+
+# ---- phase 4: award toasts, and where the pilgrims stand
+
+TOAST_STEPS = 200
+PILGRIM_X, PILGRIM_DX = 40, 322
+PILGRIM_Y, PILGRIM_DY = 74, 236
+
+
+def draw_toasts():
+    """A new award, one at a time, sliding in at the top; each shows a few seconds. Called
+    at the end of every screen's draw_gui, so one earned anywhere is seen."""
+    toasts = getattr(global_vars, "toasts", None)
+    if not toasts:
+        return
+    key, left = toasts[0]
+    toasts[0][1] -= 1
+    if toasts[0][1] <= 0:
+        toasts.pop(0)
+    a = min(1, left / 20, (TOAST_STEPS - left) / 15 + 0.01)
+    x1, x2 = VIEW_W / 2 - 200, VIEW_W / 2 + 200
+    y = 8 - (1 - a) * 40
+    draw_set_alpha(a)
+    panel(x1, y, x2, y + 58, 0.96, "#1a1206", GOLD)
+    draw_sprite_ext("award", 0, x1 + 8, y + 5, 48 / 128, 48 / 128, 0, "white", a)
+    name, how = AWARD_INFO[key]
+    title(x1 + 66, y + 6, f"Award: {name}", GOLD, 17)
+    text(x1 + 66, y + 32, how, INK, 14)
+    draw_set_alpha(1)

@@ -63,7 +63,29 @@ def png_bytes(im):
 WEBP_GOOD_DB = 38
 
 
+#: small_picture's answers, kept between builds (git-ignored). Encoding every picture at
+#: method 6 twice took Wickjack's build 3.5 minutes, and the bug checks rebuild a game twice
+#: per case. The key is the picture's own pixels and WEBP_GOOD_DB, so a changed picture or
+#: threshold is simply encoded afresh; delete the folder to start clean.
+PICTURE_CACHE = HERE / ".picture_cache"
+
+
 def small_picture(im):
+    im = im.convert("RGBA")
+    key = hashlib.sha256(b"%d %d %d " % (im.width, im.height, WEBP_GOOD_DB) + im.tobytes()).hexdigest()
+    for ext in ("webp", "png"):
+        hit = PICTURE_CACHE / f"{key}.{ext}"
+        if hit.exists():
+            return hit.read_bytes(), ext
+    data, ext = _small_picture(im)
+    PICTURE_CACHE.mkdir(exist_ok=True)
+    tmp = PICTURE_CACHE / f"{key}.{ext}.part"
+    tmp.write_bytes(data)
+    tmp.replace(PICTURE_CACHE / f"{key}.{ext}")   # whole or not at all: builds run side by side
+    return data, ext
+
+
+def _small_picture(im):
     """
     The smallest file that shows this picture as it is: (bytes, extension). (2026-12-09:
     Render's bandwidth. A student's first play downloads every picture, and Gemini's

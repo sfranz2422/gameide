@@ -17,6 +17,8 @@ b = make_button(VIEW_W / 2 - 130, y, 260, 48, "New descent", "new", None, 20)
 if self.first is None:
     b.hot = True
     self.first = b
+y += 58
+make_button(VIEW_W / 2 - 100, y, 200, 38, f"Awards  {len(save_get('awards', []))}/{len(AWARDS)}", "awards", None, 16)
 
 # === step
 global_vars.t += 1
@@ -42,3 +44,4 @@ run = global_vars.run
 if run is not None:
     text(VIEW_W / 2, 290, f"A descent waits on floor {run['floor']}, {CHAMBER_NAMES[chamber(run)]}, with {run['purse']} gold", DIM, 15, "center")
 text(VIEW_W / 2, 552, "Click, or arrows and Space. At the table: H hit, S stand, D double, P split, Enter deals.", DIM, 14, "center")
+draw_toasts()                   # a new award, told on any screen

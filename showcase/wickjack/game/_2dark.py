@@ -78,6 +78,9 @@ def dread_full(run):
         run["dread"] = AFTER_SCAR
     run["traits"].append(k)
     run["broke"] = k
+    earn(run, "broken")
+    if k in RESOLVE_KEYS:
+        earn(run, "resolve")
     return False
 
 

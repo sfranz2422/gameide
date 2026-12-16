@@ -30,6 +30,8 @@ def new_run(seed):
         # phase 3: the omen ahead, its rotten cards, scars and resolve, the Deep's Wardens
         "omen": None, "rotten": [], "traits": [], "broke": None, "breaks": 0,
         "greater": greater, "won_game": False,
+        # phase 4: who went down, awards earned on this descent, counts some awards need
+        "pilgrim": "lamplighter", "earned": [], "rites_used": 0, "table_blackjacks": 0, "table_losses": 0,
     }
     reached(run)
     return run
@@ -111,7 +113,7 @@ def add_dread(run, n):
 
 def shuffle(run):
     """All 52 back in the shoe, shuffled from the seed and how many shuffles came before."""
-    pile = list(range(len(run["deck"])))
+    pile = [c["id"] for c in run["deck"] if not c.get("gone")]     # the Gravedigger buries some
     random.Random(f"wickjack:{run['seed']}:{run['shuffles']}").shuffle(pile)
     run["shuffles"] += 1
     run["pile"] = pile
@@ -184,7 +186,9 @@ def sit(run):
     run["hands_left"] = hands_at_table(run)
     run["hands"], run["dealer"], run["hidden"], run["said"] = [], [], [], []
     run["last"] = None
-    add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0) - (ASH_CALM if has(run, "saints_ash") else 0))
+    run["table_blackjacks"], run["table_losses"] = 0, 0       # for the awards
+    calm = (ASH_CALM if has(run, "saints_ash") else 0) + (PENITENT_CALM if pilgrim(run) == "penitent" else 0)
+    add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0) - calm)
     shuffle(run)
     run["rotten"] = []
     if omen_now(run) == "rot":
@@ -417,6 +421,7 @@ def settle(run):
     run["hands_played"] += 1
     run["best_purse"] = max(run["best_purse"], run["purse"])
     run["stage"] = "settled"
+    earn_hand(run)
     dread_full(run)
 
 
@@ -473,6 +478,7 @@ def leave_table(run):
         add_dread(run, (DREAD_SPARE - (ROSARY_SPARE if has(run, "tooth_rosary") else 0)) * run["hands_left"])
         if ch == "warden":
             add_dread(run, DREAD_WARDEN_BEATEN)
+        earn_toll(run, ch)
         run["cleared"] = {"made": True, "chamber": ch, "bonus": bonus, "won": run["won"], "taken": 0}
     else:
         add_dread(run, DREAD_MISSED[ch])
@@ -491,6 +497,7 @@ def leave_table(run):
     else:
         run["room"] += 1
     if beat_lightless:      # the bottom of the dark: home a winner, or on into the Deep
+        earn(run, "bottom")
         run["won_game"] = True
         run["stage"] = "won"
         return
@@ -505,7 +512,9 @@ def lose(run, why):
 def bring_up_to_date(run):
     """A save from an older Wickjack gets the fields it lacks."""
     for k, v in (("relics", []), ("rites", []), ("shop", None), ("after_warden", False), ("mirror", False),
-                 ("omen", None), ("rotten", []), ("traits", []), ("broke", None), ("breaks", 0), ("won_game", False)):
+                 ("omen", None), ("rotten", []), ("traits", []), ("broke", None), ("breaks", 0), ("won_game", False),
+                 ("pilgrim", "lamplighter"), ("earned", []), ("rites_used", 0), ("table_blackjacks", 0),
+                 ("table_losses", 0)):
         run.setdefault(k, v)
     if "greater" not in run:
         greater = [k for k, _, _ in GREATER]

@@ -261,3 +261,49 @@ for _k, _n, _c in [LIGHTLESS] + GREATER:
     WARDEN_CURSES[_k] = _c
 LIGHTLESS_DREAD = 3
 BRIDE_HANDS = 2
+
+# ==== phase 4: awards and pilgrims
+
+# ---- awards: earned once, kept across every descent (save "awards"). Some open pilgrims.
+AWARDS = [
+    # (key, name, how)
+    ("chamber",   "First Light",          "Win a table's toll"),
+    ("warden",    "Warden-Slayer",        "Beat a Warden"),
+    ("floor3",    "Deeper Still",         "Reach floor 3"),
+    ("floor5",    "Far From the Sun",     "Reach floor 5"),
+    ("bottom",    "The Bottom of the Dark", "Beat the Lightless One"),
+    ("deep",      "Into the Deep",        "Reach floor 10"),
+    ("blackjack", "Wickjack",             "Be dealt a blackjack"),
+    ("thrice",    "Thrice Blessed",       "Three blackjacks at one table"),
+    ("double",    "Double or Nothing",    "Win a doubled hand"),
+    ("split3",    "Many Hands",           "Play three hands at once"),
+    ("charlie",   "Five Candles",         "Win a hand of five cards"),
+    ("spotless",  "Spotless",             "Beat a Warden without losing a hand"),
+    ("last",      "Last Breath",          "Win a toll on the table's last hand"),
+    ("relics",    "Collector",            "Carry 4 relics at once"),
+    ("broken",    "Broken",               "Have your nerve break"),
+    ("resolve",   "Resolute",             "Find Resolve when your nerve breaks"),
+    ("rites",     "Ritualist",            "Use 5 rites in one descent"),
+    ("miser",     "Miser",                "Hold 300 gold at once"),
+]
+AWARD_INFO = {k: (n, w) for k, n, w in AWARDS}
+THRICE = 3
+MISER = 300
+RITES_FOR_AWARD = 5
+FAR_FLOORS = {3: "floor3", 5: "floor5", 10: "deep"}
+
+# ---- pilgrims: who goes down. (key, name, what they bring, the award that opens them)
+PILGRIMS = [
+    ("lamplighter", "The Lamplighter", "A full purse, a full shoe and a steady hand.", None),
+    ("gravedigger", "The Gravedigger", "The shoe's Twos and Threes are buried. Starts with the Gravedigger's Spade, but 85 gold.", "floor3"),
+    ("thief",       "The Thief",       "Starts with the Crow's Eye: the dealer's hidden card shows. But only 75 gold.", "miser"),
+    ("penitent",    "The Penitent",    "Starts with the Rosary of Teeth and a Candlemass rite. Tables add 2 less Dread.", "broken"),
+    ("alchemist",   "The Alchemist",   "Starts with Gilding and Waxing rites. The Peddler's rites cost a third less.", "rites"),
+    ("heretic",     "The Heretic",     "Starts with the Blood Chalice and the Fear-Eater, and the Shaking scar.", "bottom"),
+]
+PILGRIM_INFO = {k: (n, w, a) for k, n, w, a in PILGRIMS}
+GRAVEDIGGER_BURIES = (2, 3)
+GRAVEDIGGER_PURSE = 85
+THIEF_PURSE = 75
+PENITENT_CALM = 2
+ALCHEMIST_RITES = 2 / 3     # what a rite costs the Alchemist, of its price

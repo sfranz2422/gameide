@@ -108,6 +108,9 @@ def build(out):
     P.sprite("peddler", [GW.picture("peddler", (256, 256), GW.peddler_stand_in, fill=True)], (0, 0))
     P.sprite("shop_art", [GW.picture("shop_art", (VIEW_W, VIEW_H), GW.path_stand_in, fill=True)], (0, 0))
     P.sprite("camp_art", [GW.picture("camp_art", (VIEW_W, VIEW_H), GW.title_stand_in, fill=True)], (0, 0))
+    for key, *_ in GAME["PILGRIMS"]:
+        P.sprite(f"pilgrim_{key}", [GW.picture(f"pilgrim_{key}", (256, 256), lambda k=key: GW.warden_stand_in(k), fill=True)], (0, 0))
+    P.sprite("award", [GW.picture("award", (128, 128), lambda: GW.badge_stand_in("Award", (232, 184, 90)))], (0, 0))
     P.sprite("coin", [own("coin", (64, 64), coin_stand_in, fill=False)], (0, 0))
     P.sprite("purse", [own("purse", (64, 64), coin_stand_in, fill=False)], (0, 0))
     P.sprite("icon", [icon_picture()], (0, 0))
@@ -145,6 +148,8 @@ def build(out):
     room("Peddler", [("Peddler", 0, 0)])
     room("Camp", [("Camp", 0, 0)])
     room("Broken", [("Broken", 0, 0)])
+    room("Pilgrims", [("Pilgrims", 0, 0)])
+    room("Awards", [("Awards", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

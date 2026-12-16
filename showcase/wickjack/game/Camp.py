@@ -38,3 +38,4 @@ if run is not None and run["stage"] == "camp":
         elif key == "scavenge":
             does = f"+{price_of(run, CAMP_GOLD)} gold"
         text(x + 130, 356, does, INK, 16, "center", 230)
+draw_toasts()                   # a new award, told on any screen

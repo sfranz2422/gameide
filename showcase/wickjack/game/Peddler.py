@@ -104,3 +104,4 @@ if run is not None and run["stage"] == "shop":
     for b in self.rite_b:
         if b.shown and b.arg < len(run["rites"]) and (inside(b, mouse_x, mouse_y) or (keyed() and getattr(global_vars, "focus", None) is b)):
             rite_tip(run["rites"][b.arg], b.x - 40, b.y - 110)
+draw_toasts()                   # a new award, told on any screen

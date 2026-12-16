@@ -69,3 +69,4 @@ if run is not None:
     draw_sprite_ext("purse", 0, 18, 16, 36 / 64, 36 / 64, 0, "white", 1)
     text(58, 24, f"{run['purse']}", GOLD, 20)
     dread_box(run, 14, 400, t)
+draw_toasts()                   # a new award, told on any screen

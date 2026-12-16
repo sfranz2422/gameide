@@ -65,6 +65,7 @@ if run is not None:
             why = "Your candle gutters out. The dark takes you." if run["why"] == "dread" else \
                 "Your purse is empty. The dark takes what's left of you."
         text(VIEW_W / 2, 170, why, INK, 20, "center")
-        text(VIEW_W / 2, 230, f"Floor reached: {run['floor']}", GOLD, 24, "center")
+        text(VIEW_W / 2, 230, f"{PILGRIM_INFO[pilgrim(run)][0]} reached floor {run['floor']}", GOLD, 24, "center")
         text(VIEW_W / 2, 270, f"Hands played: {run['hands_played']}   ·   Blackjacks: {run['blackjacks']}   ·   Most gold held: {run['best_purse']}", DIM, 17, "center")
         text(VIEW_W / 2, 304, f"Deepest ever: {save_get('deepest', run['floor'])}", DIM, 17, "center")
+draw_toasts()                   # a new award, told on any screen

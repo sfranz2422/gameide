@@ -799,7 +799,9 @@ and Clockwork Rivet, then 8, 14 and 20 MB each). A game's build sets `SMALL_PICT
 (showcase/build.py `small_picture`): a lossy WebP where it's visually the same (38 dB), else
 lossless WebP, else PNG; alpha is never lossy, since exact-pixel masks are read from it.
 Switching a game makes every picture a new file, so its students download it once more
-(small) after the Update: switch one on deliberately. `download.test.ts` holds each switched
+(small) after the Update: switch one on deliberately. Encoding is slow (Wickjack's build took 3.5 minutes), so
+`small_picture` keeps its answers in `showcase/.picture_cache/` (git-ignored), keyed by the picture's
+pixels and `WEBP_GOOD_DB`; the bytes are the same as a fresh encode. Delete the folder to start clean. `download.test.ts` holds each switched
 game to a budget. WAV isn't compressed on the way out: a looping tune is written out once.
 
 ## Showcase games: names the engine already uses
@@ -1435,4 +1437,11 @@ the Mirror Saint), via `has`: a new relic rule must use `has`, never `run["relic
 `room_for` checks before the stage); full again with a Scar, the descent ends. Beating the Lightless One
 (floor `LAST_FLOOR`) sets stage "won" (End: home a winner, stage "done", forgotten like a lost one; or
 `go_deeper`). The bot beats it in about one descent in eight.
+**Phase 4** (built 2026-12-16, `_2pilgrims.py`): pilgrims (`PILGRIMS`, the Pilgrims screen before every
+descent; `set_out` applies what each brings; the Gravedigger's buried cards are `gone` and `shuffle` leaves
+them out) and awards (`AWARDS`): earned in the rule where they happen (`earn`, into the descent's `earned`;
+`earn_hand` from settle, `earn_toll` from leave_table, what you hold from `check_held`) and kept across
+descents by `acts.keep` through `keep_awards` (save "awards") BEFORE a finished descent is forgotten, so the
+hand that ends one still counts; each new one is told once by `draw_toasts`, called at the end of every
+screen's draw_gui.
 
