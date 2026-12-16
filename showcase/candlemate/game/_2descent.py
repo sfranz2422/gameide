@@ -11,12 +11,16 @@ import random
 def new_run(seed):
     order = [k for k, _, _ in WARDENS]
     random.Random(f"candlemate:{seed}:wardens").shuffle(order)
+    greater = [k for k, _, _ in GREATER]
+    random.Random(f"candlemate:{seed}:greater").shuffle(greater)
     run = {
         "seed": seed, "floor": 1, "room": 0, "wardens": order, "stage": "path", "dread": 0,
         "fen": START_FEN, "keys": [], "moves": [], "last": None, "said": [],
         "result": None, "why": "", "cleared": None,
         "won_matches": 0, "lost_matches": 0, "drawn_matches": 0, "taken": 0,
         "gold": START_GOLD, "army": [], "relics": [], "rites": [], "shop": None, "paid": 0,
+        # phase 3: the omen ahead, Scars and Resolve, the Greater Wardens' order, the bottom reached
+        "omen": None, "traits": [], "broke": None, "breaks": 0, "greater": greater, "won_game": False,
     }
     reached(run)
     return run
@@ -37,6 +41,10 @@ def warden(run):
     """The Warden of this match, or None."""
     if chamber(run) != "warden":
         return None
+    if run["floor"] == LAST_FLOOR:
+        return "lightless"
+    if run["floor"] > LAST_FLOOR:
+        return run["greater"][(run["floor"] - LAST_FLOOR - 1) % len(run["greater"])]
     return run["wardens"][(run["floor"] - 1) % len(run["wardens"])]
 
 
@@ -51,6 +59,8 @@ def mind_of(run):
     row = MINDS[min(run["floor"], len(MINDS)) - 1]
     depth, noise = row[run["room"]]
     if curse(run) == "king":
+        depth += 1
+    if omen_now(run) == "draught":
         depth += 1
     if run.get("blooded"):                  # the Rite of Blooding: careless for the rest of the match
         depth, noise = max(1, depth - 1), noise + BLOODING_NOISE
@@ -98,6 +108,17 @@ def sit(run):
         pos["b"][sq(0, 6)] = pos["b"][sq(7, 6)] = -KNIGHT
     elif c == "king":                       # you can't castle
         pos["castle"] = "kq"
+    elif c == "bride":                      # your Queen stays away (a recruit Queen still comes)
+        if pos["b"][sq(3, 0)] == QUEEN:
+            pos["b"][sq(3, 0)] = 0
+    elif c == "twins":                      # the Warden's b- and g-pawns are Knights
+        pos["b"][sq(1, 6)] = pos["b"][sq(6, 6)] = -KNIGHT
+    if trait(run, "paranoid"):
+        pos["castle"] = pos["castle"].replace("K", "").replace("Q", "")
+    if omen_now(run) == "rats":             # your a- and h-pawns gnawed away
+        for f in (0, 7):
+            if pos["b"][sq(f, 1)] == PAWN:
+                pos["b"][sq(f, 1)] = 0
     run["fen"] = to_fen(pos)
     run["keys"] = [key_of(pos)]
     run["moves"], run["last"], run["said"] = [], None, []
@@ -112,6 +133,8 @@ def sit(run):
     run["even"] = evaluate(pos)
     if not has(run, "saints_ash"):
         add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0))
+    if trait(run, "hopeless"):
+        add_dread(run, HOPELESS)
     dread_ended(run)
 
 
@@ -122,7 +145,7 @@ def _remember(kind, run, work):
     """The screens ask for your moves and the unruly piece every step: worked out once for
     each position (and Dread level, and curse), as the move generator is too slow for that."""
     key = (kind, run["fen"], len(run["moves"]), dread_level(run), run["stage"], curse(run), run["seed"],
-           tuple(run.get("relics", ())))
+           tuple(run.get("relics", ())), run.get("omen"), tuple(run.get("traits", ())))
     if key not in _asked:
         if len(_asked) > 128:
             _asked.clear()
@@ -145,6 +168,8 @@ def _your_moves(run):
         moves = [m for m in moves if m[2] in (0, KNIGHT)]
     elif c == "mire":
         moves = [m for m in moves if not (abs(pos["b"][m[0]]) == PAWN and abs(m[1] - m[0]) == 20)]
+    elif c == "worm":                       # a pawn that changes file is taking
+        moves = [m for m in moves if not (abs(pos["b"][m[0]]) == PAWN and file_of(m[0]) != file_of(m[1]))]
     u = unruly(run)
     if u is not None:
         moves = [m for m in moves if m[0] != u]
@@ -158,7 +183,7 @@ def unruly(run):
 
 
 def _unruly(run):
-    if dread_level(run) < 3 or not yours(run):
+    if dread_level(run) < 3 or not yours(run) or trait(run, "steadfast"):
         return None
     pos = position(run)
     legal = legal_moves(pos)
@@ -203,18 +228,26 @@ def play(run, m):
         else:
             run["lost_here"] = run.get("lost_here", 0) + 1
             if not (run["lost_here"] == 1 and has(run, "severed_hand")):
-                add_dread(run, DREAD_TAKEN[kind] + (LANTERN_DREAD if curse(run) == "lantern" else 0))
+                add_dread(run, DREAD_TAKEN[kind] + (LANTERN_DREAD if curse(run) == "lantern" else 0)
+                          + (ROT_DREAD if omen_now(run) == "rot" else 0) + (SHAKING if trait(run, "shaking") else 0))
+            if curse(run) == "tithe":
+                run["gold"] = max(0, run["gold"] - TITHE_GOLD)
     if me == -1 and in_check(after) and not has(run, "black_mirror"):
         add_dread(run, DREAD_CHECKED)
     if me == 1 and curse(run) == "bell" and (len(run["moves"]) + 1) // 2 % BELL_EVERY == 0:
         add_dread(run, BELL_DREAD)
         run["said"].append("The bell tolls.")
+    if me == 1 and curse(run) == "lightless" and (len(run["moves"]) + 1) // 2 % LIGHTLESS_EVERY == 0:
+        add_dread(run, LIGHTLESS_DREAD)
+        run["said"].append("The dark deepens.")
     if dread_ended(run):
         return
     end = outcome(after, run["keys"])
     if end:
         result, why = end
         finish_match(run, "won" if result == 1 else ("lost" if result == -1 else "drawn"), why)
+    elif me == -1 and omen_now(run) == "gutter" and (len(run["moves"]) + 1) // 2 >= GUTTER_MOVES:
+        finish_match(run, "drawn", "the light gutters out")
 
 
 def your_move(run, m):
@@ -263,6 +296,8 @@ def finish_match(run, result, why):
         dread -= LAST_RITES_CALM
     elif result == "won" and has(run, "fear_eater"):
         dread -= FEAR_EATER
+    if result == "won" and trait(run, "fervent"):
+        dread -= FERVENT
     add_dread(run, dread)
     if result == "won" and warden(run):
         add_dread(run, DREAD_WARDEN_BEATEN)
@@ -277,23 +312,26 @@ def leave_match(run):
     if run["stage"] != "over":
         return False
     run["cleared"] = {"result": run["result"], "why": run["why"], "chamber": chamber(run)}
+    beat_lightless = run["result"] == "won" and warden(run) == "lightless" and not run["won_game"]
+    run["omen"] = None
     if run["room"] == len(CHAMBERS) - 1:
         run["room"] = 0
         run["floor"] += 1
         reached(run)
     else:
         run["room"] += 1
+    if beat_lightless:      # the bottom of the dark: home a winner, or on into the Deep
+        run["won_game"] = True
+        run["stage"] = "won"
+        return True
     open_shop(run)
     return True
 
 
 def dread_ended(run):
-    """Dread full: the candle goes out and the descent ends."""
-    if run["dread"] >= DREAD_MOST:
-        run["stage"] = "lost"
-        run["why"] = "dread"
-        return True
-    return False
+    """Dread full: the nerve breaks (a Scar or Resolve, and play goes on), or, Scarred
+    already, the candle goes out and the descent ends (True). The dark script decides."""
+    return dread_full(run)
 
 
 # ---- what you can see: the fog (Fearful and worse)
@@ -302,9 +340,11 @@ _seen = {}
 
 
 def fogged(run):
-    if has(run, "crows_eye") or run.get("waxed"):
+    if has(run, "crows_eye") or run.get("waxed") or trait(run, "clear") or run["stage"] != "play":
         return False
-    return dread_level(run) >= 2 and run["stage"] == "play"
+    if omen_now(run) == "shadows" or curse(run) == "lightless":
+        return True
+    return dread_level(run) >= (1 if trait(run, "haunted") else 2)
 
 
 def seen(run):

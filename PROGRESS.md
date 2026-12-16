@@ -1,6 +1,19 @@
 # Progress
 
-## Candlemate, phase 2: the Peddler (2026-12-16, waiting for review)
+## Candlemate, phase 3: omens, Scars and the Lightless One (2026-12-16, waiting for review)
+
+- Omens on a Hall or Crypt while Uneasy or worse (shown at the door): Cold Draught (the dark looks deeper),
+  Creeping Shadows (the fog regardless), Rats (no a- and h-pawns), Rot (pieces lost cost more Dread),
+  Deathly Silence (the first relic silent), Guttering Light (40 moves to win, or a draw).
+- Full Dread breaks your nerve instead of ending the descent: a Scar (Paranoid, Hopeless, Shaking, Haunted
+  Eyes) or now and then Resolve (Steadfast, Clear-eyed, Fervent), told on its own screen, mid-match or not.
+  Full again while Scarred, the candle goes out.
+- The Lightless One on floor 8 (the fog always, Dread every 6 moves). Beaten: home a winner, or on into the
+  Deep, where five Greater Wardens wait (the Hollow Bride, the Tithe Collector, the Pale Twins, the Grave
+  Worm, the Mirror Saint).
+- A steady reference player now reaches floors 4-8 (about 5.5).
+
+## Candlemate, phase 2: the Peddler (2026-12-16, committed 9dc2d31)
 
 - Gold for every match won (more deeper down and from a Warden), a little for a draw.
 - The Peddler after every match: a recruit (a piece that stands on your third rank at the start of every

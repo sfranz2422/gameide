@@ -227,8 +227,8 @@ describe.runIf(have)("Candlemate", () => {
     await seat(g, "", 1, 2, 'run["dread"] = 40');                               // a Warden beaten
     py(g, 'finish_match(run, "won", "checkmate")');
     expect(run(g, '["dread"]')).toBe(40 - 5 - 15);
-    // full Dread ends the descent at once, even mid-match
-    await seat(g, "", 1, 0, 'run["dread"] = 99');
+    // full Dread with a Scar borne ends the descent at once, even mid-match
+    await seat(g, "", 1, 0, 'run["dread"] = 99\nrun["traits"] = ["hopeless"]');
     setFen(g, "4k3/8/8/3q4/8/8/3R4/7K b - - 0 1");
     py(g, 'play(run, move_named(position(run), "d5d2"))');
     expect([run(g, '["stage"]'), run(g, '["why"]')]).toEqual(["lost", "dread"]);
@@ -358,7 +358,7 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     expect([run(g, '["stage"]'), run(g, '["result"]')]).toEqual(["over", "lost"]);
   });
 
-  it("from door to door: a match done goes on to the next; after the Warden's, the floor below; Dread full ends it", async () => {
+  it("from door to door: a match done goes on to the next; after the Warden's, the floor below; Dread full with a Scar ends it", async () => {
     const g = await start();
     py(g, 'do_act("new")');
     step(g, 3);
@@ -388,7 +388,8 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     expect(g.saved().deepest).toBe(2);
     py(g, 'do_act("sit")');
     step(g, 3);
-    py(g, 'global_vars.run["dread"] = 99\nfinish_match(global_vars.run, "drawn", "repetition")\nset_buttons()');
+    // Dread full with a Scar already borne: the candle goes out (without one, the nerve breaks: below)
+    py(g, 'global_vars.run["dread"] = 99\nglobal_vars.run["traits"] = ["shaking"]\nfinish_match(global_vars.run, "drawn", "repetition")\nset_buttons()');
     step(g, 2);
     expect(run(g, '["stage"]')).toBe("lost");
     py(g, 'do_act("on")');
@@ -627,5 +628,200 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     expect(py(g, 'make_camp(run, "study")')).toBe(false);
     py(g, 'run["rites"] = []\nmake_camp(run, "study")');
     expect(run(g, '["rites"]')).toEqual([py(g, "camp_rite(run)")]);
+  });
+
+  // ---------------------------------------------------------------- phase 3
+
+  it("omens: only while Uneasy or worse, never at a Warden's, the same from the same seed", async () => {
+    const g = await start();
+    await seat(g);
+    const omens = (dread: number) => py<number>(g, `n = 0
+for seed in range(200):
+    r = new_run(seed)
+    r["dread"] = ${dread}
+    for room in (0, 1, 2):
+        r["room"] = room
+        omen_ahead(r)
+        if r["omen"]:
+            n += 1 if room < 2 else 1000
+n`);
+    expect(omens(0)).toBe(0);
+    const uneasy = omens(30);
+    const haunted = omens(80);
+    expect(uneasy).toBeGreaterThan(80);           // about 35% of 400 Halls and Crypts
+    expect(uneasy).toBeLessThan(200);
+    expect(haunted).toBeGreaterThan(300);         // about 85%, and none at a Warden's (that would be 1000s)
+    expect(haunted).toBeLessThan(400);
+    expect(py(g, `r = new_run(5); r["dread"] = 80; r["room"] = 1; omen_ahead(r); a = r["omen"]; omen_ahead(r); a == r["omen"]`)).toBe(true);
+    // a save from before omens and Scars gets them, empty
+    expect(py(g, `r = new_run(3)
+for k in ("omen", "traits", "broke", "breaks", "greater", "won_game"):
+    del r[k]
+bring_up_to_date(r)
+[r["traits"], r["breaks"], len(r["greater"]), r["won_game"]]`)).toEqual([[], 0, 5, false]);
+    // decided as the path reaches the door, and shown there
+    py(g, 'run = global_vars.run\nrun["seed"] = 11\nrun["dread"] = 90\nfinish_match(run, "won", "checkmate")\nleave_match(run)');
+    expect(run(g, '["omen"]') ?? null).toBeNull();
+    py(g, "leave_shop(run)");
+    expect(run(g, '["omen"]')).toBe(py(g, 'r = new_run(11); r["dread"] = run["dread"]; r["room"] = 1; omen_ahead(r); r["omen"]'));
+  });
+
+  it("every omen does what it says, and the Censer of Myrrh wards them off", async () => {
+    const g = await start();
+    const omen = (k: string, before = "") => seat(g, `run["omen"] = "${k}"\n${before}`);
+    await omen("draught");
+    expect(py(g, "mind_of(run)")).toEqual([2, 300]);
+    await omen("shadows");
+    expect([run(g, '["dread"]'), py(g, "fogged(run)")]).toEqual([3, true]);
+    await omen("rats");
+    const sq = (n: string) => py<number>(g, `position(global_vars.run)["b"][square_named("${n}")]`);
+    expect([sq("a2"), sq("h2"), sq("b2")]).toEqual([0, 0, 1]);
+    await omen("rot");
+    setFen(g, "4k3/8/8/3q4/8/8/3P4/7K b - - 0 1");
+    py(g, 'run["dread"] = 20; play(run, move_named(position(run), "d5d2"))');
+    expect(run(g, '["dread"]')).toBe(20 + 1 + 2);
+    await omen("silence", 'run["relics"] = ["crows_eye", "lucky_coin"]');
+    expect([py(g, 'has(run, "crows_eye")'), py(g, 'has(run, "lucky_coin")')]).toEqual([false, true]);
+    await omen("gutter");
+    setFen(g, "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1");
+    py(g, `run["moves"] = ["…"] * 78
+play(run, move_named(position(run), "e2e3"))`);
+    expect(run(g, '["stage"]')).toBe("play");               // your 40th move…
+    py(g, 'play(run, move_named(position(run), "e8d8"))');
+    expect([run(g, '["result"]'), run(g, '["why"]')]).toEqual(["drawn", "the light gutters out"]);   // …and no win
+    // the Censer of Myrrh: no omen touches you
+    await omen("rats", 'run["relics"] = ["myrrh_censer"]');
+    expect([sq("a2"), py(g, "omen_now(run)") ?? null]).toEqual([1, null]);
+    // the omen goes as the match is left
+    py(g, 'finish_match(run, "won", "checkmate")\nleave_match(run)');
+    expect(run(g, '["omen"]') ?? null).toBeNull();
+  });
+
+  it("Dread full breaks your nerve (a Scar or Resolve, told on its own screen) and play goes on; full again with a Scar ends it", async () => {
+    const g = await start();
+    await seat(g);
+    setFen(g, "4k3/8/8/3q4/8/8/3R4/7K b - - 0 1");
+    py(g, 'run["dread"] = 99\nplay(run, move_named(position(run), "d5d2"))\nkeep()');
+    const k = run<string>(g, '["broke"]');
+    expect(run(g, '["traits"]')).toEqual([k]);
+    const scar = py<boolean>(g, `"${k}" in SCAR_KEYS`);
+    expect(run(g, '["dread"]')).toBe(scar ? 60 : 40);
+    expect(run(g, '["stage"]')).toBe("play");
+    // the same seed breaks the same way
+    expect(py(g, 'r = new_run(7); r["dread"] = 100; dread_full(r); r["broke"]')).toBe(k);
+    step(g, 3);
+    expect(room(g)).toBe("Broken");
+    const again = await start(g.saved());                    // a reload still tells it
+    py(again, 'do_act("continue")');
+    step(again, 3);
+    expect(room(again)).toBe("Broken");
+    press(g, "enter");
+    step(g, 3);
+    expect([room(g), run(g, '["broke"]') ?? null, run(g, '["stage"]')]).toEqual(["Board", null, "play"]);
+    // full again with a Scar: the candle goes out
+    py(g, 'run = global_vars.run\nrun["traits"] = ["paranoid"]\nrun["dread"] = 99\nsetFen = None');
+    setFen(g, "4k3/8/8/3q4/8/8/3R4/7K b - - 0 1");
+    py(g, 'play(run, move_named(position(run), "d5d2"))');
+    expect([run(g, '["stage"]'), run(g, '["why"]')]).toEqual(["lost", "dread"]);
+    // Resolve comes now and then, never the same one twice
+    const kinds = py<number[]>(g, `got = [0, 0]
+for seed in range(300):
+    r = new_run(seed)
+    r["dread"] = 100
+    dread_full(r)
+    got[r["broke"] in RESOLVE_KEYS] += 1
+got`);
+    expect(kinds[1]).toBeGreaterThan(40);
+    expect(kinds[1]).toBeLessThan(120);
+    expect(py(g, `ok = True
+for seed in range(20):
+    r = new_run(seed)
+    r["traits"] = list(RESOLVE_KEYS)
+    r["dread"] = 100
+    dread_full(r)
+    ok = ok and r["broke"] in SCAR_KEYS
+ok`)).toBe(true);
+  });
+
+  it("every Scar and Resolve bends its rule", async () => {
+    const g = await start();
+    const bear = (k: string, after = "", roomAt = 0) => seat(g, `run["traits"] = ["${k}"]`, 1, roomAt, after);
+    await bear("paranoid");
+    expect(py(g, 'position(run)["castle"]')).toBe("kq");
+    await bear("hopeless");
+    expect(run(g, '["dread"]')).toBe(3 + 4);
+    await bear("shaking");
+    setFen(g, "4k3/8/8/3q4/8/8/3P4/7K b - - 0 1");
+    py(g, 'run["dread"] = 20; play(run, move_named(position(run), "d5d2"))');
+    expect(run(g, '["dread"]')).toBe(20 + 1 + 2);
+    await bear("haunted", 'run["dread"] = 30');
+    expect(py(g, "fogged(run)")).toBe(true);
+    await seat(g, "", 1, 0, 'run["dread"] = 30');
+    expect(py(g, "fogged(run)")).toBe(false);
+    await bear("steadfast", 'run["dread"] = 80');
+    expect(py(g, "unruly(run)") ?? null).toBeNull();
+    await bear("clear", 'run["dread"] = 80');
+    expect(py(g, "fogged(run)")).toBe(false);
+    await bear("fervent", 'run["dread"] = 50');
+    py(g, 'finish_match(run, "won", "checkmate")');
+    expect(run(g, '["dread"]')).toBe(50 - 5 - 8);
+  });
+
+  it("the Lightless One waits on floor 8: beaten, home a winner or on into the Deep", async () => {
+    const g = await start();
+    await seat(g, "", 8, 2);
+    expect(py(g, "warden(run)")).toBe("lightless");
+    expect([run(g, '["dread"]'), py(g, "fogged(run)")]).toEqual([9, true]);     // the fog, however steady
+    setFen(g, "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1");
+    py(g, `run["moves"] = ["…"] * 10
+play(run, move_named(position(run), "e2e3"))`);                                  // your 6th move
+    expect([run(g, '["dread"]'), run(g, '["said"]')]).toEqual([12, ["The dark deepens."]]);
+    // beaten: the End screen asks
+    py(g, 'finish_match(run, "won", "checkmate")\nset_buttons()');
+    step(g);
+    press(g, "enter");
+    step(g, 3);
+    expect([room(g), run(g, '["stage"]'), run(g, '["floor"]'), run(g, '["won_game"]')]).toEqual(["End", "won", 9, true]);
+    expect(g.scores.at(-1)).toBe(9);
+    const saved = g.saved();
+    // home a winner: the descent is over and forgotten
+    py(g, 'do_act("home")');
+    step(g, 3);
+    expect([room(g), g.saved().run]).toEqual(["End", undefined]);
+    // or on into the Deep: the Peddler, then the Greater Wardens
+    const deep = await start(saved);
+    py(deep, 'do_act("continue")');
+    step(deep, 3);
+    expect(room(deep)).toBe("End");
+    py(deep, 'do_act("deep")');
+    step(deep, 3);
+    expect(room(deep)).toBe("Peddler");
+    expect(py(deep, 'r = global_vars.run; r["room"] = 2; [warden(r) == r["greater"][0], sorted(r["greater"]) == sorted(k for k, _, _ in GREATER)]')).toEqual([true, true]);
+    // lost to the Lightless One: on down all the same, not a winner
+    await seat(g, "", 8, 2);
+    py(g, 'finish_match(run, "lost", "checkmate")\nleave_match(run)');
+    expect([run(g, '["stage"]'), run(g, '["floor"]'), run(g, '["won_game"]')]).toEqual(["shop", 9, false]);
+  });
+
+  it("every Greater Warden's curse does what it says", async () => {
+    const g = await start();
+    const greater = (k: string, after = "") => seat(g, `run["greater"] = ["${k}"] * 5`, 9, 2, after);
+    const sq = (n: string) => py<number>(g, `position(global_vars.run)["b"][square_named("${n}")]`);
+    await greater("bride");
+    expect([sq("d1"), sq("e1")]).toEqual([0, 6]);
+    await greater("twins");
+    expect([sq("b7"), sq("g7"), sq("c7")]).toEqual([-2, -2, -1]);
+    await greater("worm");
+    setFen(g, "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1");
+    expect(py<string[]>(g, "[move_name(m) for m in your_moves(run)]")).not.toContain("e4d5");
+    expect(py<string[]>(g, "[move_name(m) for m in your_moves(run)]")).toContain("e4e5");
+    await greater("tithe", 'run["gold"] = 5');
+    setFen(g, "4k3/8/8/3q4/8/8/3P4/7K b - - 0 1");
+    py(g, 'play(run, move_named(position(run), "d5d2"))');
+    expect(run(g, '["gold"]')).toBe(3);
+    await greater("saint", 'run["relics"] = ["crows_eye", "lucky_coin"]');
+    expect([py(g, 'has(run, "crows_eye")'), py(g, 'has(run, "lucky_coin")')]).toEqual([false, false]);
+    await greater("saint", 'run["relics"] = ["crows_eye", "myrrh_censer"]');
+    expect(py(g, 'has(run, "crows_eye")')).toBe(true);
   });
 });

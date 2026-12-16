@@ -130,7 +130,7 @@ RELICS = [
     ("headsman_hood", "Headsman's Hood",     "The dark yields sooner: 5 pawns behind, after 12 moves.",    7),
     ("burial_shroud", "Burial Shroud",       "A draw adds no Dread.",                                      6),
     ("fear_eater",    "Fear-Eater",          "A match won eases 6 more Dread.",                            8),
-    ("myrrh_censer",  "Censer of Myrrh",     "Wardens' curses don't touch you.",                          16),
+    ("myrrh_censer",  "Censer of Myrrh",     "Wardens' curses and omens don't touch you.",                16),
 ]
 RELIC_INFO = {k: (n, w, p) for k, n, w, p in RELICS}
 RELIC_SLOTS = 5
@@ -177,3 +177,65 @@ CAMP = [
 ]
 CAMP_REST = 25
 CAMP_GOLD = 12
+
+# ======================================================================== phase 3
+# Dread in full: omens on matches ahead, breaking (Scars and Resolve), and the bottom of the
+# dark. Every name and picture is Gloomwick's; what each does is chess's own.
+
+# ---- omens: while you're Uneasy or worse, a Hall or Crypt may have one, decided as the path
+# reaches it (shown at its door), from the seed. The chance by Dread level:
+OMEN_CHANCE = [0, 0.35, 0.6, 0.85]
+OMENS = [
+    # (key, name, what it does in words)
+    ("draught", "Cold Draught",     "The dark looks a move deeper here."),
+    ("shadows", "Creeping Shadows", "The fog falls here, however steady you are."),
+    ("rats",    "Rats",             "Rats have gnawed away your a- and h-pawns."),
+    ("rot",     "Rot",              "Every piece of yours taken here adds 2 more Dread."),
+    ("silence", "Deathly Silence",  "Your first relic is silent here."),
+    ("gutter",  "Guttering Light",  "Win within 40 of your moves, or the match is a draw."),
+]
+OMEN_NAMES = {k: n for k, n, _ in OMENS}
+OMEN_WORDS = {k: w for k, _, w in OMENS}
+ROT_DREAD = 2
+GUTTER_MOVES = 40
+
+# ---- breaking: Dread reaching DREAD_MOST breaks your nerve instead of ending the descent.
+# Usually it leaves a Scar, sometimes Resolve (RESOLVE_CHANCE), and Dread falls back. Reaching
+# DREAD_MOST again with a Scar puts the candle out.
+RESOLVE_CHANCE = 0.25
+AFTER_SCAR = 60
+AFTER_RESOLVE = 40
+SCARS = [
+    # (key, name, what it does): each lasts the rest of the descent
+    ("paranoid", "Paranoid",     "You can't bring yourself to castle."),
+    ("hopeless", "Hopeless",     "Every match you sit down to adds 4 more Dread."),
+    ("shaking",  "Shaking",      "Every piece of yours taken adds 2 more Dread."),
+    ("haunted",  "Haunted Eyes", "The fog falls on you from Uneasy, not Fearful."),
+]
+RESOLVES = [
+    ("steadfast", "Steadfast",  "Every piece of yours obeys you, however afraid you are."),
+    ("clear",     "Clear-eyed", "The fog never falls on you."),
+    ("fervent",   "Fervent",    "A match won eases 8 more Dread."),
+]
+TRAIT_INFO = {k: (n, w) for k, n, w in SCARS + RESOLVES}
+HOPELESS = 4
+SHAKING = 2
+FERVENT = 8
+
+# ---- the bottom of the dark: floor LAST_FLOOR's Warden is the Lightless One. Beat it and
+# the descent is won; you may go on into the Deep, where the Greater Wardens wait.
+LAST_FLOOR = 8
+LIGHTLESS = ("lightless", "The Lightless One", "The fog always falls, and every 6 moves of yours adds 3 Dread.")
+GREATER = [
+    ("bride",  "The Hollow Bride",    "Your Queen doesn't come to this match."),
+    ("tithe",  "The Tithe Collector", "Every piece of yours taken costs 2 gold."),
+    ("twins",  "The Pale Twins",      "The Warden's b- and g-pawns are Knights."),
+    ("worm",   "The Grave Worm",      "Your pawns can't take."),
+    ("saint",  "The Mirror Saint",    "Your relics are silent."),
+]
+for _k, _n, _c in [LIGHTLESS] + GREATER:
+    WARDEN_NAMES[_k] = _n
+    WARDEN_CURSES[_k] = _c
+LIGHTLESS_EVERY = 6
+LIGHTLESS_DREAD = 3
+TITHE_GOLD = 2

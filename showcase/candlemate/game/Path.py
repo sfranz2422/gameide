@@ -56,11 +56,18 @@ if run is not None:
         text(VIEW_W / 2 - 158, 376, WARDEN_NAMES[w], RED, 18, "left", None, TITLE_FONT)
         text(VIEW_W / 2 - 158, 404, f"Curse: {WARDEN_CURSES[w]}" if curse(run) else "Curse: none. The Censer of Myrrh wards it off.", INK, 15)
         text(VIEW_W / 2 - 158, 428, f"The Warden looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14)
+    elif run.get("omen"):
+        omen_block(run, VIEW_W / 2 - 250, 372, 80, 15)
+        text(VIEW_W / 2 - 160, 432, f"The dark looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14)
     else:
         text(VIEW_W / 2, 396, f"A game of chess against the dark. You play White, and move first.", INK, 16, "center")
         text(VIEW_W / 2, 420, f"The dark looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14, "center")
     dread_box(run, 14, 400, t)
     gold_line(run, 18, 360)
+    trait_row(run, 18, 322)
+    k = trait_under(run, 18, 322, mouse_x, mouse_y)
+    if k:
+        trait_tip(k, 60, 220)
     relic_row(run, VIEW_W - 5 * (SLOT + 4) - 10, 520)
     got = relic_under(run, VIEW_W - 5 * (SLOT + 4) - 10, 520, mouse_x, mouse_y)
     if got:

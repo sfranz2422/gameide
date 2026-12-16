@@ -1484,4 +1484,14 @@ ones ink-outlined and the iron ones ember-outlined, or they vanished on the squa
   before each of yours, Dread included. The Raven Quill's hint is a think limited to `your_moves` (`only`),
   so it never suggests a move a curse or the unruly piece forbids. With the stall, a steady reference player
   reaches floor 4-6 (about 4.6; 3.5 without buying anything).
+- **Phase 3** (built 2026-12-16, `_2dark.py`): Gloomwick's omens, Scars, Resolves, Lightless One and Greater
+  Wardens, names and pictures, each made a chess rule. An omen is decided as the path reaches a Hall or Crypt
+  (`omen_ahead`, from leave_shop and make_camp) and dropped as the match is left; the Censer of Myrrh wards
+  omens too (`omen_now`). **Relics are read through `awake(run)`** (Deathly Silence, the Mirror Saint) via
+  `has`: a new relic rule must use `has`, never `run["relics"]`. Full Dread calls `dread_full` (through
+  `dread_ended`): the nerve breaks (a Scar, or Resolve), told on the Broken screen (`run["broke"]`, which
+  `room_for` checks before the stage; the Board leaves for it mid-match, and no move can be taken back past
+  it); full again with a Scar, the descent ends. Beating the Lightless One (floor `LAST_FLOOR`) sets stage
+  "won" (End: home a winner, stage "done", forgotten like a lost one; or `go_deeper`). Old saves get the new
+  fields in `bring_up_to_date` (load_run). The steady reference player reaches floors 4-8 (about 5.5).
 

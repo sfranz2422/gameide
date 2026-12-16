@@ -24,7 +24,7 @@ def run_now():
 def keep():
     """Save the descent as it is now (or forget it once it's over)."""
     run = run_now()
-    if run is None or run["stage"] == "lost":
+    if run is None or run["stage"] in ("lost", "done"):
         save_delete("run")
     else:
         save_set("run", run)
@@ -34,6 +34,8 @@ def keep():
 
 def load_run():
     run = save_get("run", None)
+    if run is not None:
+        bring_up_to_date(run)
     global_vars.run = run
     return run
 
@@ -41,8 +43,10 @@ def load_run():
 def room_for(run):
     if run is None:
         return "Title"
-    if run["stage"] == "lost":
+    if run["stage"] in ("lost", "won", "done"):
         return "End"
+    if run.get("broke"):
+        return "Broken"
     if run["stage"] == "path":
         return "Path"
     if run["stage"] == "shop":
@@ -184,6 +188,18 @@ def do_act(name, arg=None):
         if use_candles(run):
             sound_play("silence", volume=0.6)
             after_change(run)
+    # ---- phase 3: a broken nerve read, the bottom of the dark
+    elif name == "read":
+        read_break(run)
+        keep()
+        go_on()
+    elif name == "home":
+        if go_home(run):
+            keep()
+    elif name == "deep":
+        if go_deeper(run):
+            keep()
+            go_on()
     elif name == "hint":
         if hint_ready(run):
             global_vars.hint_thought = hint_thought(run)

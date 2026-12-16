@@ -189,15 +189,59 @@ def side_panel(run, t):
         draw_sprite_ext(f"warden_{w}", 0, 14, y, 64 / 256, 64 / 256, 0, "white", 1)
         draw_set_color("#5a4632")
         draw_rect(14, y, 78, y + 64, True)
-        text(88, y - 2, WARDEN_NAMES[w], RED, 14, "left", 136, TITLE_FONT)
+        name = WARDEN_NAMES[w]
+        # one line always: the Deep's longer names, wrapped, ran into the curse under them
+        text(88, y - 2, name, RED, 14 if len(name) <= 16 else 11, "left", None, TITLE_FONT)
         words = WARDEN_CURSES[w] if curse(run) else "The Censer of Myrrh wards off the curse."
         text(88, y + 20, words, INK, 12, "left", 140)
+    elif run.get("omen"):
+        omen_block(run, 14, 84, 64, 12)
     depth, _ = mind_of(run)
     text(18, 160, f"The dark looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14, "left", PANEL_W - 30)
-    text(18, 182, f"Won {run['won_matches']}, drawn {run['drawn_matches']}, lost {run['lost_matches']}", DIM, 13)
+    if run.get("traits"):
+        trait_row(run, 18, TRAIT_Y)
+    else:
+        text(18, 182, f"Won {run['won_matches']}, drawn {run['drawn_matches']}, lost {run['lost_matches']}", DIM, 13)
     gold_line(run, 18, 212)
     relic_row(run, 14, RELIC_Y)
     dread_box(run, 14, 420, t)
+
+
+def omen_block(run, x, y, size, words_size):
+    """The omen on this match: its picture, name and what it does (or that it's warded off)."""
+    o = run["omen"]
+    draw_sprite_ext(f"omen_{o}", 0, x, y, size / 128, size / 128, 0, "white", 1)
+    draw_set_color("#5a4632")
+    draw_rect(x, y, x + size, y + size, True)
+    text(x + size + 10, y - 2, f"Omen: {OMEN_NAMES[o]}", "#b48ad0", words_size + 2, "left", None, TITLE_FONT)
+    words = OMEN_WORDS[o] if omen_now(run) else "The Censer of Myrrh wards it off."
+    text(x + size + 10, y + words_size + 8, words, INK, words_size, "left", 140 if size < 80 else 360)
+
+
+TRAIT_Y = 178
+TRAIT = 26
+
+
+def trait_row(run, x0, y):
+    """Your Scars and Resolve, small, in the order the dark left them."""
+    for i, k in enumerate(run.get("traits", [])):
+        x = x0 + i * (TRAIT + 6)
+        draw_sprite_ext(f"trait_{k}", 0, x, y, TRAIT / 128, TRAIT / 128, 0, "white", 1)
+        draw_set_color(RED if k in SCAR_KEYS else GREEN)
+        draw_rect(x - 1, y - 1, x + TRAIT + 1, y + TRAIT + 1, True)
+
+
+def trait_under(run, x0, y, mx, my):
+    for i, k in enumerate(run.get("traits", [])):
+        x = x0 + i * (TRAIT + 6)
+        if x <= mx <= x + TRAIT and y <= my <= y + TRAIT:
+            return k
+    return None
+
+
+def trait_tip(k, x, y):
+    name, words = TRAIT_INFO[k]
+    tooltip(x, y, name, words, "A Scar: it lasts the descent." if k in SCAR_KEYS else "Resolve: it lasts the descent.")
 
 
 def gold_line(run, x, y):
@@ -223,7 +267,8 @@ def relic_row(run, x0, y):
         draw_set_color("#5a4632")
         draw_rect(x, y, x + SLOT, y + SLOT, True)
         if i < len(run["relics"]):
-            relic_icon(run["relics"][i], x, y, SLOT)
+            key = run["relics"][i]
+            relic_icon(key, x, y, SLOT, 1.0 if key in awake(run) else 0.3)     # a silenced relic is dim
 
 
 def relic_under(run, x0, y, mx, my):
@@ -248,7 +293,10 @@ def side_tips(run):
     """What a relic or rite in the left column does, under the pointer."""
     got = relic_under(run, 14, RELIC_Y, mouse_x, mouse_y)
     if got:
-        relic_tip(run, got[1], PANEL_W + 6, RELIC_Y - 10)
+        relic_tip(run, got[1], PANEL_W + 6, RELIC_Y - 10, "" if got[1] in awake(run) else "Silent here.")
+    k = trait_under(run, 18, TRAIT_Y, mouse_x, mouse_y)
+    if k:
+        trait_tip(k, PANEL_W + 6, TRAIT_Y - 10)
     for b in instances("Button"):
         if b.act == "rite" and b.shown and b.arg < len(run["rites"]) and inside(b, mouse_x, mouse_y):
             key = run["rites"][b.arg]
@@ -277,4 +325,4 @@ RESULT_WORDS = {"checkmate": "by checkmate", "stalemate": "by stalemate: no move
                 "fifty moves": "fifty moves without a capture or a pawn's step",
                 "repetition": "the same position three times", "too little left to mate": "too little left to mate",
                 "the dark yields": "the dark yields: it can't save this game", "you yielded": "you yielded the match",
-                "dread": "Dread filled you"}
+                "dread": "Dread filled you", "the light gutters out": "the light gutters out: 40 moves and no win"}

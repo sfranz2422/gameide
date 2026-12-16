@@ -7,8 +7,8 @@ import random
 
 
 def has(run, key):
-    """Whether you carry a relic (one place to ask, so a later phase can silence them)."""
-    return key in run.get("relics", ())
+    """Whether a relic you carry works here (silenced ones don't: dark script's `awake`)."""
+    return key in awake(run)
 
 
 # ---- gold
@@ -167,6 +167,8 @@ def leave_shop(run):
         return False
     run["shop"] = None
     run["stage"] = "camp" if run["room"] == 0 else "path"
+    if run["stage"] == "path":
+        omen_ahead(run)
     return True
 
 
@@ -191,6 +193,7 @@ def make_camp(run, choice):
     else:
         return False
     run["stage"] = "path"
+    omen_ahead(run)
     return True
 
 

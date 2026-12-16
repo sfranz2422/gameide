@@ -29,7 +29,9 @@ else:
 # === step
 global_vars.t += 1
 run = run_now()
-if run is not None:
+if run is not None and run.get("broke"):
+    go_on()                     # your nerve broke: told on its own screen, then back to the match
+elif run is not None:
     if self.stage != run["stage"]:
         self.stage = run["stage"]
         set_buttons()
