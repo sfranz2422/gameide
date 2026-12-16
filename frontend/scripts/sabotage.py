@@ -67,6 +67,8 @@ ADV = "adventure"  # …or Duskbell's, rebuilt the same way
 RATTLE = "rattletrap"  # …or Rattletrap's, rebuilt the same way
 WICK = "wickjack"  # …or Wickjack's, rebuilt the same way
 def _wj(n): return f"../showcase/wickjack/game/{n}.py"
+CANDLE = "candlemate"  # …or Candlemate's, rebuilt the same way
+def _cm(n): return f"../showcase/candlemate/game/{n}.py"
 def _rt(n): return f"../showcase/rattletrap/game/{n}.py"
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
@@ -2951,6 +2953,51 @@ CASES = [
  ('wickjack: no one chooses', _wj('_5acts'), 'room_goto("Pilgrims")', 'room_goto("Path")', 'plays a hand by keys', WICK),
  ('wickjack: old saves earn nothing', _wj('_2table'), '("pilgrim", "lamplighter"), ("earned", []),', '("pilgrim", "lamplighter"),', 'an old save from before the Peddler', WICK),
  ('wickjack: no way to the awards', _wj('Title'), '"awards", None, 16)', '"title", None, 16)', 'pilgrims: only the Lamplighter', WICK),
+ ('candlemate: no castling', _cm('_2chess'), '    if not captures_only:\n        out += castling_moves(pos)', '    pass', 'knows every legal move', CANDLE),
+ ('candlemate: castling through check', _cm('_2chess'), ' \\\n            and not attacked(b, sq(5, r), -me) and not attacked(b, sq(6, r), -me):', ':', 'castling, en passant and promotion', CANDLE),
+ ('candlemate: en passant takes nothing', _cm('_2chess'), '            b[t - 10 * me] = 0\n', '', 'castling, en passant and promotion', CANDLE),
+ ('candlemate: pawns never promote', _cm('_2chess'), '        if q:\n            b[t] = q * me', '        if False:\n            b[t] = q * me', 'a pawn reaching the far side', CANDLE),
+ ('candlemate: check ignored', _cm('_2chess'), '    for m in pseudo_moves(pos):\n        after = make(pos, m)\n        if not attacked(', '    for m in pseudo_moves(pos):\n        after = make(pos, m)\n        if True or not attacked(', 'knows every legal move', CANDLE),
+ ("candlemate: a knight's long jump", _cm('_2chess'), 'KNIGHT_JUMPS = (-21, -19, -12, -8, 8, 12, 19, 21)', 'KNIGHT_JUMPS = (-21, -19, -12, -8, 8, 12, 19, 20)', 'knows every legal move', CANDLE),
+ ('candlemate: two steps from anywhere', _cm('_2chess'), 'if rank_of(s) == start and b[t + up] == 0:', 'if b[t + up] == 0:', 'knows every legal move', CANDLE),
+ ('candlemate: castling kept with the rook gone', _cm('_2chess'), '    if castle:\n        for home in (s, t):', '    if False:\n        for home in (s, t):', 'castling, en passant and promotion', CANDLE),
+ ('candlemate: stalemate as mate', _cm('_2chess'), 'return (0, "stalemate")', 'return (-pos["turn"], "checkmate")', 'every way a game ends', CANDLE),
+ ('candlemate: no fifty moves', _cm('_2chess'), 'if pos["half"] >= 100:', 'if pos["half"] >= 1000:', 'every way a game ends', CANDLE),
+ ('candlemate: no repetition', _cm('_2chess'), 'if keys.count(key_of(pos)) >= 3:', 'if keys.count(key_of(pos)) >= 4:', 'every way a game ends', CANDLE),
+ ('candlemate: a lone knight mates', _cm('_2chess'), '(len(left) == 1 and abs(left[0][1]) in (KNIGHT, BISHOP))', 'False', 'every way a game ends', CANDLE),
+ ('candlemate: knights never say which', _cm('_2chess'), '            if twins:', '            if False:', 'castling, en passant and promotion', CANDLE),
+ ('candlemate: mate written as check', _cm('_2chess'), 'words += "#" if not legal_moves(after) else "+"', 'words += "+"', 'castling, en passant and promotion', CANDLE),
+ ('candlemate: blind to a mate in one', _cm('_2mind'), '        elif not legal_moves(after):', '        elif False:', 'the dark always takes a mate', CANDLE),
+ ('candlemate: thinks all at once', _cm('Board'), 'for _ in range(THINK_STEPS):\n                    next(self.thought)', 'while True:\n                    next(self.thought)', 'you move by clicking', CANDLE),
+ ('candlemate: answers at once', _cm('Board'), 'self.waited >= THINK_LEAST and still()', 'self.waited >= 0', 'you move by clicking', CANDLE),
+ ('candlemate: noise from the clock', _cm('_2mind'), '    rng = random.Random(seed)', '    rng = random.Random()', 'keeps the match after every move', CANDLE),
+ ('candlemate: losing pieces costs nothing', _cm('_2descent'), 'add_dread(run, DREAD_TAKEN[kind] + (LANTERN', 'add_dread(run, (LANTERN', 'Dread: your pieces', CANDLE),
+ ('candlemate: taking gives no courage', _cm('_2descent'), 'add_dread(run, DREAD_TAKE[kind])', 'add_dread(run, 0)', 'Dread: your pieces', CANDLE),
+ ('candlemate: check costs nothing', _cm('_2descent'), 'if me == -1 and in_check(after):', 'if False:', 'Dread: your pieces', CANDLE),
+ ('candlemate: results move nothing', _cm('_2descent'), '    add_dread(run, DREAD_RESULT[result])', '    pass', 'Dread: your pieces', CANDLE),
+ ('candlemate: a Warden beaten, no relief', _cm('_2descent'), '        add_dread(run, DREAD_WARDEN_BEATEN)', '        pass', 'Dread: your pieces', CANDLE),
+ ('candlemate: full Dread goes on', _cm('_2descent'), 'if run["dread"] >= DREAD_MOST:', 'if run["dread"] > DREAD_MOST:', 'Dread: your pieces', CANDLE),
+ ('candlemate: no fog when Fearful', _cm('_2descent'), 'return dread_level(run) >= 2 and run["stage"] == "play"', 'return dread_level(run) >= 3 and run["stage"] == "play"', 'Fearful, a fog', CANDLE),
+ ('candlemate: the fog hides the last move', _cm('_2descent'), '    if run["last"]:\n        out.add(run["last"][1])', '    if False:\n        out.add(run["last"][1])', 'Fearful, a fog', CANDLE),
+ ('candlemate: the fog hides a check', _cm('_2descent'), 'if b[s] < 0 and attacked_by_one(b, s, k):', 'if False:', 'Fearful, a fog', CANDLE),
+ ('candlemate: the unruly obey', _cm('_2descent'), '        moves = [m for m in moves if m[0] != u]', '        pass', 'Haunted, one piece', CANDLE),
+ ('candlemate: unruly from the clock', _cm('_2descent'), '    rng = random.Random(f"candlemate:{run[\'seed\']}:unruly', '    rng = random.Random() or (f"candlemate:{run[\'seed\']}:unruly', 'Haunted, one piece', CANDLE),
+ ('candlemate: unruly leaves no move', _cm('_2descent'), 'if not movers or (len(movers) == 1 and not king_can):', 'if not movers:', 'Haunted, one piece', CANDLE),
+ ('candlemate: the Abbess spares Bishops', _cm('_2descent'), 'pos["b"][sq(2, 0)] = pos["b"][sq(5, 0)] = 0', 'pass', "every Warden's curse", CANDLE),
+ ('candlemate: the Hound has pawns', _cm('_2descent'), 'pos["b"][sq(0, 6)] = pos["b"][sq(7, 6)] = -KNIGHT', 'pass', "every Warden's curse", CANDLE),
+ ('candlemate: the Hollow King lets you castle', _cm('_2descent'), 'pos["castle"] = "kq"', 'pass', "every Warden's curse", CANDLE),
+ ('candlemate: the Hollow King looks no deeper', _cm('_2descent'), '        depth += 1', '        depth += 0', "every Warden's curse", CANDLE),
+ ('candlemate: the Choir allows Queens', _cm('_2descent'), '        moves = [m for m in moves if m[2] in (0, KNIGHT)]', '        pass', "every Warden's curse", CANDLE),
+ ('candlemate: the Mire is dry', _cm('_2descent'), '        moves = [m for m in moves if not (abs(pos["b"][m[0]]) == PAWN and abs(m[1] - m[0]) == 20)]', '        pass', "every Warden's curse", CANDLE),
+ ('candlemate: the Lantern is dim', _cm('_2descent'), '(LANTERN_DREAD if curse(run) == "lantern" else 0)', '0', "every Warden's curse", CANDLE),
+ ('candlemate: the bell never tolls', _cm('_2descent'), '% BELL_EVERY == 0:', '% BELL_EVERY == 1:', "every Warden's curse", CANDLE),
+ ('candlemate: promotion asks nothing', _cm('_5acts'), '    if any(m[2] for m in options):', '    if False:', 'a pawn reaching the far side', CANDLE),
+ ('candlemate: the dark never yields', _cm('_2descent'), 'if len(run["moves"]) // 2 >= YIELD_AFTER and evaluate(pos) <= -YIELD_BEHIND:', 'if False:', 'the dark yields', CANDLE),
+ ('candlemate: your moves unsaved', _cm('_5acts'), 'def after_move(run):\n    keep()', 'def after_move(run):\n    pass', 'keeps the match after every move', CANDLE),
+ ('candlemate: questions while it thinks', _cm('Board'), 'question_ok((yours(run) and still()', 'question_ok((True and still()', 'asks a question only on your move', CANDLE),
+ ('candlemate: the board never hears', _cm('_2descent'), '    high_score(run["floor"])', '    pass', "Candlemate's board", CANDLE),
+ ('candlemate: the stairs lead nowhere', _cm('_2descent'), '        run["floor"] += 1', '        run["floor"] += 0', 'from door to door', CANDLE),
+ ('candlemate: a lost descent kept', _cm('_5acts'), 'if run is None or run["stage"] == "lost":', 'if run is None:', 'from door to door', CANDLE),
  ('rattletrap: ice like road', _rt("_4run"), 'ICE_GRIP if made_of == "ice" else ROAD_GRIP', 'ROAD_GRIP', "cart wheels hardly move off on ice", RATTLE),
  ('rattletrap: spikes forgotten', _rt("SnowTire"), 'if on_ice(self.x)', 'if False', "cart wheels hardly move off on ice", RATTLE),
  ('rattletrap: springs are stiff', _rt("_3car"), '"shock" if by == "spring" else "hinge"', '"hinge"', "a wheel under a spring gives", RATTLE),
@@ -3010,7 +3057,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK], [CANDLE]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -3021,6 +3068,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK], [CANDLE]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")

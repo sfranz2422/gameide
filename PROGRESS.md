@@ -1,6 +1,21 @@
 # Progress
 
-## Wickjack, phase 4: pilgrims and awards (2026-12-16, waiting for review)
+## Candlemate, phase 1: the board (2026-12-16, waiting for review)
+
+Chess in Gloomwick's dark, the second of the two games the teacher asked for (after Wickjack).
+- Full chess against the dark: every legal move (castling, en passant, promotion with a choice), check,
+  mate, stalemate, fifty moves, repetition, too little to mate. The move generator matches the standard
+  perft counts from six positions.
+- Move by clicking, dragging, or the keys (arrows and Space). The dark thinks a little each step, so the
+  game never freezes; it looks 1 to 3 moves ahead and judges more carefully deeper down. It yields a game
+  it can't save; you can yield too.
+- Three matches a floor, the third a Warden's with a chess curse (no Bishops, the Warden's Knights for
+  pawns, no castling, a bell that tolls Dread, Knights-only promotion, dearer losses, no double steps).
+- Dread from pieces lost and checks, eased by pieces taken and wins. Fearful: a fog hides the dark's pieces
+  your own can't see. Haunted: one of your pieces won't obey each move. Full Dread ends the descent.
+- The pieces and board are stand-ins until the Gemini pictures in PROMPTS.md are cut in.
+
+## Wickjack, phase 4: pilgrims and awards (2026-12-16, pushed 5a0ba9f)
 
 - Six pilgrims, chosen before each descent, with Gloomwick's portraits: the Lamplighter (always open), the
   Gravedigger (Twos and Threes buried from the shoe, the Spade, 85 gold), the Thief (the Crow's Eye, 75

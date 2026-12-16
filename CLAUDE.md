@@ -377,7 +377,7 @@ code (the harness turns bytecode caching off for that reason), or a
 mistyped case name ran nothing and still reported success (the harness now
 refuses unknown names).
 
-**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN`, `ADV`, `RATTLE` — not `CL`, which is classes.py) rebuild
+**The showcase games' runners** (`GM`, `MM`, `FB`, `GF`, `BB`, `HC`, `KT`, `TD`, `SM`, `RP`, `CLIMB`, `UND`, `SIEGE`, `SAND`, `FLAGS`, `LEMON`, `COOK`, `SANDW`, `MIX`, `FARM`, `KING`, `GLOOM`, `RIVET`, `THIN`, `ADV`, `RATTLE`, `WICK`, `CANDLE` — not `CL`, which is classes.py) rebuild
 that game from the sabotaged source before its playtest and again after. A
 build that **refuses** (Greenside's course checks, Ridgeline Rally's stage
 checks) leaves the old `out/project.json`, and the test passes on it: a
@@ -1444,4 +1444,31 @@ them out) and awards (`AWARDS`): earned in the rule where they happen (`earn`, i
 descents by `acts.keep` through `keep_awards` (save "awards") BEFORE a finished descent is forgotten, so the
 hand that ends one still counts; each new one is told once by `draw_toasts`, called at the end of every
 screen's draw_gui.
+
+## Candlemate
+
+`showcase/candlemate/`: chess in Gloomwick's dark (the teacher's ask, 2026-12-15: "ordinary chess with dark
+twists", the second game of the pair with Wickjack). Phases, each stopped for review: 1 the board (built
+2026-12-16), 2 the Peddler (pieces and relics), 3 omens, scars and the Lightless One, 4 pilgrims and awards.
+Three matches a floor against the dark (you are White), the third a Warden's with a chess curse (`WARDENS`).
+Wardens, doors, candlestick, sounds and fonts are Gloomwick's (build.py loads `showcase/gloom/build.py` as
+`GW`); its pieces and board are stand-ins drawn by its build until the PROMPTS.md pictures are cut in.
+- **Chess is `_2chess.py` and nothing else** (a 10 × 12 mailbox, `make` returns a new position), checked by
+  perft against the known counts from six positions: change move generation and those must still match.
+- **The dark thinks a little each step**: `_2mind.py`'s search is a generator yielding every `THINK_CHUNK`
+  positions, and the Board runs `THINK_STEPS` chunks a step. Done in one go it froze the game, and past 2 s
+  the page's watchdog stops a game it thinks has looped. Its strength is `MINDS` (depth, noise) by floor and
+  chamber; noise comes from the seed and the move number, so a reload thinks the same thought. A mate or
+  stalemate one move away is seen at every depth (`think` checks the root moves itself: at depth 1 the
+  search only counted material, and the first floor's dark walked past a mate in one).
+- Dread rises as your pieces are taken and with checks, falls as you take theirs; Fearful is a fog over the
+  dark's pieces your own can't see (`seen`: its last move and a checking piece always show), Haunted one
+  piece of yours that won't obey (`unruly`, never the King, never your only move). `your_moves` and
+  `unruly` are worked out once per position (`_remember`): the screens ask every step.
+- A descent is one dict, `run`, saved after every move as a FEN and every position so far (repetition).
+  The dark yields a game it can't save (`YIELD_BEHIND` after `YIELD_AFTER` moves), so a student isn't
+  hunting a bare king for twenty minutes. Questions only on your move with the board still.
+- Tuned with two reference players (a novice looking one move ahead carelessly, a steady one looking two):
+  the novice wins most of floor 1's Hall and nothing past floor 3; the steady player wins nearly everything
+  to floor 3 and little on floors 5-6.
 
