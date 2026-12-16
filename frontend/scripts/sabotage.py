@@ -3136,6 +3136,7 @@ CASES = [
  ('candlemate: colours never swap', _cm('_5duel'), '    return first if d["game"] % 2 == 0 else -first', '    return first', 'yield, then play again', CANDLE),
  ('candlemate: a duel forgotten on reload', _cm('_5duel'), '    if kept and kept.get("room") == room and kept.get("me") == net_me().number:\n        return kept', '    if False:\n        return kept', 'yield, then play again', CANDLE),
  ('candlemate: claimed at once', _cm('_5duel'), 'and d["missing"] >= DUEL_GONE', '', 'yield, then play again', CANDLE),
+ ('candlemate: pieces keep the old side after the board turns', _cm('_5acts'), '                o.tx, o.ty = square_xy(o.s)\n                o.x, o.y = o.tx, o.ty', '                o.x, o.y = o.tx, o.ty', 'yield, then play again', CANDLE),
  ('candlemate: a duel outside a room', _cm('Title'), 'if in_room():\n    # in a room', 'if True:\n    # in a room', "outside a room there's no duel", CANDLE),
  ('rattletrap: ice like road', _rt("_4run"), 'ICE_GRIP if made_of == "ice" else ROAD_GRIP', 'ROAD_GRIP', "cart wheels hardly move off on ice", RATTLE),
  ('rattletrap: spikes forgotten', _rt("SnowTire"), 'if on_ice(self.x)', 'if False', "cart wheels hardly move off on ice", RATTLE),

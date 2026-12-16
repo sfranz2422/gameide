@@ -214,6 +214,11 @@ G["end"]`)).toEqual([-1, "dread"]);
     expect([py(a.g, 'duel_now()["game"]'), py(b.g, 'duel_now()["game"]')]).toEqual([1, 1]);
     expect([py(a.g, "colour(duel_now())"), py(b.g, "colour(duel_now())")]).toEqual([-1, 1]);
     expect([san(a), result(a)]).toEqual([[], null]);
+    // the board turned round for both: every piece drawn on its own square, none on another
+    for (const s of [a, b]) {
+      expect(py(s.g, "all((o.x, o.y) == square_xy(o.s) for o in instances('Piece') if not o.leaving)")).toBe(true);
+      expect(py(s.g, "len({(o.x, o.y) for o in instances('Piece') if not o.leaving})")).toBe(32);
+    }
     move(room, b, "d2", "d4");
     expect(san(a)).toEqual(["d4"]);
     // a reload of Ana's page: back in the room, the duel goes on from its save

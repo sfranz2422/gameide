@@ -103,6 +103,10 @@ def sync_pieces(snap=False, b=None):
             if o.leaving:
                 o.destroy()
             else:
+                # from its square afresh: a piece left standing keeps the place it had, and when the
+                # board has turned round (a duel's next game, colours swapped) that place is the
+                # other side's, so pieces were drawn on top of each other
+                o.tx, o.ty = square_xy(o.s)
                 o.x, o.y = o.tx, o.ty
 
 
