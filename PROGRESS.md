@@ -1,6 +1,16 @@
 # Progress
 
-## Candlemate, phase 1: the board (2026-12-16, waiting for review)
+## Candlemate, phase 2: the Peddler (2026-12-16, waiting for review)
+
+- Gold for every match won (more deeper down and from a Warden), a little for a draw.
+- The Peddler after every match: a recruit (a piece that stands on your third rank at the start of every
+  match from then on, four at most), two relics and a rite; a fresh stock for a price; relics to sell.
+- The dark brings pieces of its own from floor 3 (a Knight, then a Bishop, a Rook, a Queen).
+- 20 relics and 8 rites, Gloomwick's pictures with chess rules: the Crow's Eye lifts the fog, the Twin Candles
+  take back a move, the Raven Quill shows a good move, the Censer of Myrrh wards off curses, and more.
+- A camp after each Warden: rest, read (a free rite) or search the ruins (gold).
+
+## Candlemate, phase 1: the board (2026-12-16, committed ce5eaed)
 
 Chess in Gloomwick's dark, the second of the two games the teacher asked for (after Wickjack).
 - Full chess against the dark: every legal move (castling, en passant, promotion with a choice), check,

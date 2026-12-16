@@ -172,24 +172,87 @@ def haunt_tint(run):
         draw_set_alpha(1)
 
 
+RELIC_Y = 262                     # the left column's rows: your relics…
+RITE_Y = 316                      # …and your rites (buttons, made by set_buttons)
+SLOT = 40
+
+
 def side_panel(run, t):
-    """The left-hand column during a match: where you are, the Warden and their curse, and Dread."""
+    """The left-hand column during a match: where you are, the Warden and their curse, your
+    gold, relics and rites, and Dread."""
     panel(0, 0, PANEL_W, VIEW_H, 0.9)
     title(18, 14, f"Floor {run['floor']}", GOLD, 26)
     text(18, 52, CHAMBER_NAMES[chamber(run)], INK, 18, "left", None, TITLE_FONT)
-    y = 88
     w = warden(run)
     if w:
-        draw_sprite_ext(f"warden_{w}", 0, 14, y, 72 / 256, 72 / 256, 0, "white", 1)
+        y = 84
+        draw_sprite_ext(f"warden_{w}", 0, 14, y, 64 / 256, 64 / 256, 0, "white", 1)
         draw_set_color("#5a4632")
-        draw_rect(14, y, 86, y + 72, True)
-        text(96, y, WARDEN_NAMES[w], RED, 14, "left", 128, TITLE_FONT)
-        text(96, y + 36, WARDEN_CURSES[w], INK, 13, "left", 130)
-        y += 104
+        draw_rect(14, y, 78, y + 64, True)
+        text(88, y - 2, WARDEN_NAMES[w], RED, 14, "left", 136, TITLE_FONT)
+        words = WARDEN_CURSES[w] if curse(run) else "The Censer of Myrrh wards off the curse."
+        text(88, y + 20, words, INK, 12, "left", 140)
     depth, _ = mind_of(run)
-    text(18, y, f"The dark looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14, "left", PANEL_W - 30)
-    text(18, y + 26, f"Matches won {run['won_matches']}, drawn {run['drawn_matches']}, lost {run['lost_matches']}", DIM, 13, "left", PANEL_W - 30)
-    dread_box(run, 14, 400, t)
+    text(18, 160, f"The dark looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14, "left", PANEL_W - 30)
+    text(18, 182, f"Won {run['won_matches']}, drawn {run['drawn_matches']}, lost {run['lost_matches']}", DIM, 13)
+    gold_line(run, 18, 212)
+    relic_row(run, 14, RELIC_Y)
+    dread_box(run, 14, 420, t)
+
+
+def gold_line(run, x, y):
+    draw_sprite_ext("coin", 0, x, y - 2, 26 / 64, 26 / 64, 0, "white", 1)
+    text(x + 32, y, f"{run['gold']} gold", GOLD, 17, "left", None, TITLE_FONT)
+    army = run.get("army", [])
+    for i, kind in enumerate(army):            # your recruits, small, after the gold
+        draw_sprite_ext("piece", piece_frame(kind), x + 112 + i * 24, y - 6, 30 / 128, 30 / 128, 0, "white", 1)
+
+
+def relic_icon(key, x, y, size, alpha=1.0):
+    draw_sprite_ext(f"relic_{key}", 0, x, y, size / 128, size / 128, 0, "white", alpha)
+
+
+def relic_row(run, x0, y):
+    """Your relics in a row, the empty slots dim."""
+    for i in range(RELIC_SLOTS):
+        x = x0 + i * (SLOT + 4)
+        draw_set_alpha(0.55)
+        draw_set_color("#0e0a08")
+        draw_rect(x, y, x + SLOT, y + SLOT)
+        draw_set_alpha(1)
+        draw_set_color("#5a4632")
+        draw_rect(x, y, x + SLOT, y + SLOT, True)
+        if i < len(run["relics"]):
+            relic_icon(run["relics"][i], x, y, SLOT)
+
+
+def relic_under(run, x0, y, mx, my):
+    for i, key in enumerate(run["relics"]):
+        x = x0 + i * (SLOT + 4)
+        if x <= mx <= x + SLOT and y <= my <= y + SLOT:
+            return i, key
+    return None
+
+
+def relic_tip(run, key, x, y, foot=""):
+    name, words, _ = RELIC_INFO[key]
+    tooltip(x, y, name, words, foot)
+
+
+def rite_tip(key, x, y, foot=""):
+    name, words, _, _ = RITE_INFO[key]
+    tooltip(x, y, f"Rite of {name}", words, foot)
+
+
+def side_tips(run):
+    """What a relic or rite in the left column does, under the pointer."""
+    got = relic_under(run, 14, RELIC_Y, mouse_x, mouse_y)
+    if got:
+        relic_tip(run, got[1], PANEL_W + 6, RELIC_Y - 10)
+    for b in instances("Button"):
+        if b.act == "rite" and b.shown and b.arg < len(run["rites"]) and inside(b, mouse_x, mouse_y):
+            key = run["rites"][b.arg]
+            rite_tip(key, PANEL_W + 6, b.y - 20, "One use. " + ("Any time." if RITE_INFO[key][3] == "any" else "On your move."))
 
 
 def dread_box(run, x, y, t):
@@ -200,6 +263,14 @@ def dread_box(run, x, y, t):
     text(x + 76, y + 40, name, dread_colour(run), 15)
     text(x + 76, y + 62, words, DIM, 13, "left", PANEL_W - x - 86)
 
+
+def host_words(run):
+    """The dark's host in words: "a knight and a bishop"."""
+    names = [f"a {PIECE_WORDS[k]}" for k in host(run)]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+WARE_X, WARE_W, WARE_GAP = 262, 176, 14  # the Peddler's four wares
 
 PIECE_WORDS = {1: "pawn", 2: "knight", 3: "bishop", 4: "rook", 5: "queen", 6: "king"}
 RESULT_WORDS = {"checkmate": "by checkmate", "stalemate": "by stalemate: no move, and no check",

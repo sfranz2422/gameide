@@ -54,9 +54,17 @@ if run is not None:
     if w:
         draw_sprite_ext(f"warden_{w}", 0, VIEW_W / 2 - 250, 372, 80 / 256, 80 / 256, 0, "white", 1)
         text(VIEW_W / 2 - 158, 376, WARDEN_NAMES[w], RED, 18, "left", None, TITLE_FONT)
-        text(VIEW_W / 2 - 158, 404, f"Curse: {WARDEN_CURSES[w]}", INK, 15)
+        text(VIEW_W / 2 - 158, 404, f"Curse: {WARDEN_CURSES[w]}" if curse(run) else "Curse: none. The Censer of Myrrh wards it off.", INK, 15)
         text(VIEW_W / 2 - 158, 428, f"The Warden looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14)
     else:
         text(VIEW_W / 2, 396, f"A game of chess against the dark. You play White, and move first.", INK, 16, "center")
         text(VIEW_W / 2, 420, f"The dark looks {depth} move{'s' if depth > 1 else ''} ahead.", DIM, 14, "center")
     dread_box(run, 14, 400, t)
+    gold_line(run, 18, 360)
+    relic_row(run, VIEW_W - 5 * (SLOT + 4) - 10, 520)
+    got = relic_under(run, VIEW_W - 5 * (SLOT + 4) - 10, 520, mouse_x, mouse_y)
+    if got:
+        relic_tip(run, got[1], mouse_x - 280, 420)
+    hosts = host(run)
+    if hosts:
+        text(VIEW_W / 2, 112, f"On this floor the dark brings {host_words(run)} of its own.", EMBER, 14, "center")

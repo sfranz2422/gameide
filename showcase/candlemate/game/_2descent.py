@@ -16,6 +16,7 @@ def new_run(seed):
         "fen": START_FEN, "keys": [], "moves": [], "last": None, "said": [],
         "result": None, "why": "", "cleared": None,
         "won_matches": 0, "lost_matches": 0, "drawn_matches": 0, "taken": 0,
+        "gold": START_GOLD, "army": [], "relics": [], "rites": [], "shop": None, "paid": 0,
     }
     reached(run)
     return run
@@ -40,7 +41,9 @@ def warden(run):
 
 
 def curse(run):
-    return warden(run)
+    """The Warden's curse on this match (the Censer of Myrrh wards it off)."""
+    w = warden(run)
+    return None if w is None or has(run, "myrrh_censer") else w
 
 
 def mind_of(run):
@@ -49,6 +52,8 @@ def mind_of(run):
     depth, noise = row[run["room"]]
     if curse(run) == "king":
         depth += 1
+    if run.get("blooded"):                  # the Rite of Blooding: careless for the rest of the match
+        depth, noise = max(1, depth - 1), noise + BLOODING_NOISE
     return depth, noise
 
 
@@ -83,9 +88,12 @@ def yours(run):
 def sit(run):
     """Sit down to the match ahead: Dread rises, the pieces are set (as a curse says)."""
     pos = from_fen(START_FEN)
+    place_armies(run, pos)
     c = curse(run)
-    if c == "abbess":                       # no Bishops of yours
-        pos["b"][sq(2, 0)] = pos["b"][sq(5, 0)] = 0
+    if c == "abbess":                       # no Bishops of yours, recruits too
+        for s in SQUARES:
+            if pos["b"][s] == BISHOP:
+                pos["b"][s] = 0
     elif c == "hound":                      # the Warden's a- and h-pawns are Knights
         pos["b"][sq(0, 6)] = pos["b"][sq(7, 6)] = -KNIGHT
     elif c == "king":                       # you can't castle
@@ -95,7 +103,15 @@ def sit(run):
     run["moves"], run["last"], run["said"] = [], None, []
     run["result"], run["why"] = None, ""
     run["stage"] = "play"
-    add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0))
+    run["paid"], run["lost_here"], run["undo"] = 0, 0, None
+    for once in ("hinted", "candles_used", "gilded", "blooded", "waxed"):
+        run[once] = False
+    # how the dark judges the board as it begins: it yields only when far behind THAT (your
+    # recruits would otherwise have it yielding a level game)
+    pos["turn"] = -1
+    run["even"] = evaluate(pos)
+    if not has(run, "saints_ash"):
+        add_dread(run, DREAD_CHAMBER + (DREAD_WARDEN if warden(run) else 0))
     dread_ended(run)
 
 
@@ -105,7 +121,8 @@ _asked = {}
 def _remember(kind, run, work):
     """The screens ask for your moves and the unruly piece every step: worked out once for
     each position (and Dread level, and curse), as the move generator is too slow for that."""
-    key = (kind, run["fen"], len(run["moves"]), dread_level(run), run["stage"], curse(run), run["seed"])
+    key = (kind, run["fen"], len(run["moves"]), dread_level(run), run["stage"], curse(run), run["seed"],
+           tuple(run.get("relics", ())))
     if key not in _asked:
         if len(_asked) > 128:
             _asked.clear()
@@ -146,6 +163,8 @@ def _unruly(run):
     pos = position(run)
     legal = legal_moves(pos)
     movers = sorted({m[0] for m in legal if abs(pos["b"][m[0]]) != KING})
+    if has(run, "bone_lantern"):           # the Queen and Rooks always obey
+        movers = [s for s in movers if abs(pos["b"][s]) not in (QUEEN, ROOK)]
     king_can = any(abs(pos["b"][m[0]]) == KING for m in legal)
     if not movers or (len(movers) == 1 and not king_can):     # it would leave you no move at all
         return None
@@ -177,9 +196,15 @@ def play(run, m):
         if me == 1:
             add_dread(run, DREAD_TAKE[kind])
             run["taken"] += 1
+            if has(run, "tooth_rosary"):
+                add_dread(run, -ROSARY_CALM)
+            if kind == QUEEN and has(run, "blood_chalice"):
+                add_dread(run, -CHALICE_CALM)
         else:
-            add_dread(run, DREAD_TAKEN[kind] + (LANTERN_DREAD if curse(run) == "lantern" else 0))
-    if me == -1 and in_check(after):
+            run["lost_here"] = run.get("lost_here", 0) + 1
+            if not (run["lost_here"] == 1 and has(run, "severed_hand")):
+                add_dread(run, DREAD_TAKEN[kind] + (LANTERN_DREAD if curse(run) == "lantern" else 0))
+    if me == -1 and in_check(after) and not has(run, "black_mirror"):
         add_dread(run, DREAD_CHECKED)
     if me == 1 and curse(run) == "bell" and (len(run["moves"]) + 1) // 2 % BELL_EVERY == 0:
         add_dread(run, BELL_DREAD)
@@ -196,6 +221,7 @@ def your_move(run, m):
     """You move: refused (False) if it isn't one you may make now."""
     if not can_play(run, m):
         return False
+    remember_move(run)
     play(run, m)
     return True
 
@@ -203,7 +229,8 @@ def your_move(run, m):
 def the_dark_yields(run):
     """Before it thinks: a game it can't save, it gives up (you win)."""
     pos = position(run)
-    if len(run["moves"]) // 2 >= YIELD_AFTER and evaluate(pos) <= -YIELD_BEHIND:
+    behind, after = (HOOD_BEHIND, HOOD_AFTER) if has(run, "headsman_hood") else (YIELD_BEHIND, YIELD_AFTER)
+    if len(run["moves"]) // 2 >= after and evaluate(pos) - run.get("even", 0) <= -behind:
         finish_match(run, "won", "the dark yields")
         return True
     return False
@@ -224,12 +251,24 @@ def you_yield(run):
 
 
 def finish_match(run, result, why):
+    if result == "drawn" and has(run, "tallow_idol"):
+        result = "won"
     run["stage"] = "over"
     run["result"], run["why"] = result, why
     run[f"{result}_matches"] = run.get(f"{result}_matches", 0) + 1
-    add_dread(run, DREAD_RESULT[result])
+    dread = DREAD_RESULT[result]
+    if result == "drawn" and has(run, "burial_shroud"):
+        dread = 0
+    elif result == "lost" and has(run, "last_rites"):
+        dread -= LAST_RITES_CALM
+    elif result == "won" and has(run, "fear_eater"):
+        dread -= FEAR_EATER
+    add_dread(run, dread)
     if result == "won" and warden(run):
         add_dread(run, DREAD_WARDEN_BEATEN)
+    run["paid"] = gold_for(run, result, why)
+    run["gold"] += run["paid"]
+    run["undo"] = None
     dread_ended(run)
 
 
@@ -244,7 +283,7 @@ def leave_match(run):
         reached(run)
     else:
         run["room"] += 1
-    run["stage"] = "path"
+    open_shop(run)
     return True
 
 
@@ -263,6 +302,8 @@ _seen = {}
 
 
 def fogged(run):
+    if has(run, "crows_eye") or run.get("waxed"):
+        return False
     return dread_level(run) >= 2 and run["stage"] == "play"
 
 

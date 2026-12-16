@@ -45,6 +45,10 @@ def room_for(run):
         return "End"
     if run["stage"] == "path":
         return "Path"
+    if run["stage"] == "shop":
+        return "Peddler"
+    if run["stage"] == "camp":
+        return "Camp"
     return "Board"
 
 
@@ -144,6 +148,47 @@ def do_act(name, arg=None):
         elif leave_match(run):
             keep()
             go_on()
+    # ---- phase 2: the stall, the camp, rites and relics at the board
+    elif name == "buy":
+        if buy(run, arg):
+            sound_play("coin", volume=0.6)
+            keep()
+        else:
+            sound_play("nope", volume=0.5)
+    elif name == "sell":
+        if sell(run, arg):
+            sound_play("coin", volume=0.5)
+            keep()
+    elif name == "reroll":
+        if reroll(run):
+            sound_play("deal", volume=0.5)
+            keep()
+    elif name == "leave":
+        if leave_shop(run):
+            keep()
+            go_on()
+    elif name == "camp":
+        if make_camp(run, arg):
+            sound_play("flame", volume=0.6)
+            keep()
+            go_on()
+        else:
+            sound_play("nope", volume=0.5)
+    elif name == "rite":
+        if use_rite(run, arg):
+            sound_play("rite", volume=0.6)
+            after_change(run)
+        else:
+            sound_play("nope", volume=0.5)
+    elif name == "candles":
+        if use_candles(run):
+            sound_play("silence", volume=0.6)
+            after_change(run)
+    elif name == "hint":
+        if hint_ready(run):
+            global_vars.hint_thought = hint_thought(run)
+            keep()
+            set_buttons()
 
 
 def move_named_for(run, name):
@@ -155,9 +200,20 @@ def move_named_for(run, name):
 
 
 def after_move(run):
+    global_vars.hint = None
     keep()
     sync_pieces()
     set_buttons()
+
+
+def after_change(run):
+    """The board changed outside a move (a rite, a take-back): keep it and show it."""
+    global_vars.sel = None
+    global_vars.hint = None
+    keep()
+    if room_name() == "Board":
+        sync_pieces()
+        set_buttons()
 
 
 # ---- the board's buttons, for each moment
@@ -184,6 +240,13 @@ def set_buttons():
         make_button(BX + 4 * SQ - 50, BY + 3.5 * SQ + 40, 100, 30, "Not yet", "cancel", None, 13)
     elif run["stage"] == "play":
         make_button(RIGHT_X, VIEW_H - 54, VIEW_W - RIGHT_X - 12, 38, "Yield the match", "yield", None, 14)
+        if has(run, "twin_candles"):
+            make_button(RIGHT_X, VIEW_H - 140, VIEW_W - RIGHT_X - 12, 36, "Take back a move", "candles", None, 14)
+        if has(run, "raven_quill"):
+            make_button(RIGHT_X, VIEW_H - 98, VIEW_W - RIGHT_X - 12, 36, "Ask the Raven Quill", "hint", None, 14)
+    if run["stage"] in ("play", "over"):
+        for i in range(len(run["rites"])):
+            make_button(14, RITE_Y + i * 30, PANEL_W - 28, 26, "", "rite", i, 13)
     elif run["stage"] in ("over", "lost"):
         words = "The candle goes out…" if run["stage"] == "lost" else "On, deeper"
         first = make_button(BX + 4 * SQ - 120, BY + 4 * SQ + 50, 240, 50, words, "on", None, 20)

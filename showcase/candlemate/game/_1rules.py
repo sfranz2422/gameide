@@ -87,3 +87,93 @@ def dread_level(run):
         if run["dread"] >= at:
             lvl = i
     return lvl
+
+# ======================================================================== phase 2
+# Gold, the Peddler after every match (a recruit, relics, a rite) and a camp after each
+# Warden's. Relics' and rites' pictures and names are Gloomwick's; what each does is chess's.
+
+START_GOLD = 5
+GOLD_WON = {"hall": 5, "crypt": 6, "warden": 10}   # a match won pays this…
+GOLD_FLOOR = 1                                      # …and this more for every floor below the first
+GOLD_DRAWN = 2
+
+# Recruits: pieces that join you for the whole descent, each standing on your third rank at the
+# start of every match (in RECRUIT_SQUARES' order: off the centre, so they don't block your own
+# pawns and Knights). (kind, price, how often the Peddler has one, of 10)
+RECRUITS = [(1, 3, 2), (2, 9, 3), (3, 9, 3), (4, 14, 2), (5, 24, 1)]
+RECRUIT_PRICE = {k: p for k, p, _ in RECRUITS}
+ARMY_MOST = 4
+RECRUIT_SQUARES = ["b3", "g3", "a3", "h3"]
+
+# The dark's host grows too: from these floors it brings these pieces, on its sixth rank.
+DARK_HOST = [(3, 2), (4, 3), (6, 4), (8, 5)]           # (from floor, kind)
+HOST_SQUARES = ["b6", "g6", "a6", "h6"]
+
+# ---- relics: carried for the descent. (key, name, what it does, price in gold)
+RELICS = [
+    ("crows_eye",     "Crow's Eye",          "The fog never falls on you.",                               12),
+    ("raven_quill",   "Raven Quill",         "Once a match, the quill shows you a good move.",            10),
+    ("bone_lantern",  "Bone Lantern",        "Haunted, your Queen and Rooks still obey.",                  8),
+    ("lucky_coin",    "Lucky Coin",          "+3 gold for every match won.",                               8),
+    ("tallow_idol",   "Tallow Idol",         "A draw counts as a win.",                                   10),
+    ("twin_candles",  "Twin Candles",        "Once a match, take back a move.",                           12),
+    ("severed_hand",  "Severed Hand",        "The first piece of yours taken in a match adds no Dread.",   7),
+    ("beggars_cup",   "Beggar's Cup",        "A Warden beaten pays 8 more gold.",                          6),
+    ("saints_ash",    "Saint's Ash",         "Sitting down to a match adds no Dread.",                     7),
+    ("tooth_rosary",  "Rosary of Teeth",     "Every piece of theirs you take eases 2 more Dread.",         8),
+    ("black_mirror",  "Black Mirror",        "The dark's checks add no Dread.",                            6),
+    ("death_mask",    "Death Mask",          "A checkmate pays half again.",                               7),
+    ("blood_chalice", "Blood Chalice",       "Taking the dark's Queen eases 10 more Dread.",               6),
+    ("grave_spade",   "Gravedigger's Spade", "The dark begins every match without its h-pawn.",           12),
+    ("ledger",        "Gambler's Ledger",    "The Peddler's prices are a quarter less.",                   8),
+    ("last_rites",    "Last Rites",          "A lost match adds 15 less Dread.",                           9),
+    ("headsman_hood", "Headsman's Hood",     "The dark yields sooner: 5 pawns behind, after 12 moves.",    7),
+    ("burial_shroud", "Burial Shroud",       "A draw adds no Dread.",                                      6),
+    ("fear_eater",    "Fear-Eater",          "A match won eases 6 more Dread.",                            8),
+    ("myrrh_censer",  "Censer of Myrrh",     "Wardens' curses don't touch you.",                          16),
+]
+RELIC_INFO = {k: (n, w, p) for k, n, w, p in RELICS}
+RELIC_SLOTS = 5
+LUCKY_GOLD = 3
+CUP_GOLD = 8
+MASK_SHARE = 0.5
+ROSARY_CALM = 2
+CHALICE_CALM = 10
+LAST_RITES_CALM = 15
+FEAR_EATER = 6
+LEDGER_SHARE = 0.75
+HOOD_BEHIND = 500
+HOOD_AFTER = 12
+HINT_DEPTH = 2              # how far the Raven Quill looks
+
+# ---- rites: one use each. (key, name, what it does, price, when: "match" on your move in a
+# match, "any" whenever you like)
+RITES = [
+    ("burning",    "Burning",    "One of the dark's Knights or Bishops burns away.",       6, "match"),
+    ("raising",    "Raising",    "Your most advanced pawn rises as a Knight.",             6, "match"),
+    ("waxing",     "Waxing",     "The fog lifts for the rest of this match.",              4, "match"),
+    ("mirroring",  "Mirroring",  "Take back your last move.",                              5, "match"),
+    ("gilding",    "Gilding",    "This match pays double gold if you win it.",             4, "match"),
+    ("blooding",   "Blooding",   "The dark thinks more carelessly for the rest of this match.", 5, "match"),
+    ("candlemass", "Candlemass", "Dread eases by 15.",                                     5, "any"),
+    ("alms",       "Alms",       "+6 gold.",                                               3, "any"),
+]
+RITE_INFO = {k: (n, w, p, when) for k, n, w, p, when in RITES}
+RITE_SLOTS = 3
+CANDLEMASS = 15
+ALMS = 6
+BLOODING_NOISE = 150        # Blooding: this much more noise, and a move less deep (never under 1)
+
+# ---- the Peddler's stall, after every match
+SHOP_RELICS = 2
+SELL_SHARE = 0.5
+REROLL_PRICE = 3            # a fresh stock; each one more this match costs half again
+
+# ---- the camp, after each Warden's match: one of these
+CAMP = [
+    ("rest",     "Rest by the fire",  "Dread eases by 25"),
+    ("study",    "Read by the fire",  "A rite, free"),
+    ("scavenge", "Search the ruins",  "+12 gold"),
+]
+CAMP_REST = 25
+CAMP_GOLD = 12

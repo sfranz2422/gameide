@@ -38,6 +38,7 @@ exec((HERE / "game" / "_1rules.py").read_text(), GAME)
 VIEW_W, VIEW_H = GAME["VIEW_W"], GAME["VIEW_H"]
 ART = HERE / "art"
 S = GW.S
+WICKJACK_ART = HERE.parent / "wickjack" / "art"
 PIECE = 128                 # a piece's picture; drawn at half that on the board's 64-pixel squares
 KINDS = ["pawn", "knight", "bishop", "rook", "queen", "king"]     # frames, in the chess script's order 1-6
 
@@ -158,6 +159,18 @@ def build(out):
     for key, _, _ in GAME["WARDENS"]:
         P.sprite(f"warden_{key}", [GW.picture(f"warden_{key}", (256, 256), lambda key=key: GW.warden_stand_in(key))], (0, 0))
     P.sprite("candlestick", [GW.picture("candlestick", (64, 48), GW.candlestick_stand_in)], (0, 0))
+    for key, name, _, price in GAME["RELICS"]:
+        P.sprite(f"relic_{key}", [GW.picture(f"relic_{key}", (128, 128), lambda n=name, p=price: GW.badge_stand_in(n, GW.relic_colour(p)))], (0, 0))
+    for key, name, *_ in GAME["RITES"]:
+        P.sprite(f"rite_{key}", [GW.picture(f"rite_{key}", (128, 128), lambda n=name: GW.badge_stand_in(n, (200, 120, 200), "slab"))], (0, 0))
+    for key, words, _ in GAME["CAMP"]:
+        P.sprite(f"camp_{key}", [GW.picture(f"camp_{key}", (128, 128), lambda w=words: GW.badge_stand_in(w.split()[0], (230, 150, 70)))], (0, 0))
+    P.sprite("peddler", [GW.picture("peddler", (256, 256), GW.peddler_stand_in, fill=True)], (0, 0))
+    P.sprite("shop_art", [GW.picture("shop_art", (VIEW_W, VIEW_H), GW.path_stand_in, fill=True)], (0, 0))
+    P.sprite("camp_art", [GW.picture("camp_art", (VIEW_W, VIEW_H), GW.title_stand_in, fill=True)], (0, 0))
+    # the coin and purse are Wickjack's pictures
+    for name in ("coin", "purse"):
+        P.sprite(name, [own(name, (64, 64), lambda n=name: GW.fit_into(Image.open(WICKJACK_ART / f"{n}.png").convert("RGBA"), (64, 64), False), fill=False)], (0, 0))
     P.sprite("icon", [icon_picture()], (0, 0))
     GW.make_sounds(P)
 
@@ -190,6 +203,8 @@ def build(out):
     room("Path", [("Path", 0, 0)])
     room("Board", [("Board", 0, 0)])
     room("End", [("End", 0, 0)])
+    room("Peddler", [("Peddler", 0, 0)])
+    room("Camp", [("Camp", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

@@ -29,7 +29,7 @@ const BUDGETS: [game: string, zip: string, mb: number][] = [
   ["adventure", "Duskbell.zip", 3.2],
   ["rattletrap", "Rattletrap.zip", 1.9],
   ["wickjack", "Wickjack.zip", 2.8],
-  ["candlemate", "Candlemate.zip", 1.2],
+  ["candlemate", "Candlemate.zip", 2.2],     // phase 2 brought the Peddler, the camp, 20 relics and 8 rites
 ];
 
 describe("showcase downloads", () => {

@@ -370,12 +370,21 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     step(g);
     press(g, "enter");
     step(g, 3);
-    expect([room(g), run(g, '["room"]'), run(g, '["cleared"]["result"]')]).toEqual(["Path", 1, "won"]);
+    expect([room(g), run(g, '["room"]'), run(g, '["cleared"]["result"]')]).toEqual(["Peddler", 1, "won"]);
+    press(g, "enter");                                                          // on, past the stall
+    step(g, 3);
+    expect(room(g)).toBe("Path");
     py(g, 'global_vars.run["room"] = 2\ndo_act("sit")');
     step(g, 3);
     py(g, 'finish_match(global_vars.run, "lost", "checkmate")\ndo_act("on")');
     step(g, 3);
-    expect([room(g), run(g, '["floor"]'), run(g, '["room"]')]).toEqual(["Path", 2, 0]);
+    expect([room(g), run(g, '["floor"]'), run(g, '["room"]')]).toEqual(["Peddler", 2, 0]);
+    py(g, 'do_act("leave")');                                                    // after a Warden's: the camp
+    step(g, 3);
+    expect(room(g)).toBe("Camp");
+    py(g, 'do_act("camp", "scavenge")');
+    step(g, 3);
+    expect([room(g), run(g, '["gold"]')]).toEqual(["Path", py<number>(g, "START_GOLD + GOLD_WON['hall'] + CAMP_GOLD")]);
     expect(g.saved().deepest).toBe(2);
     py(g, 'do_act("sit")');
     step(g, 3);
@@ -403,4 +412,220 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     expect(flat[0]![1]).toBeGreaterThan(flat.at(-1)![1]);
     expect(flat.at(-1)![0]).toBeGreaterThan(flat[0]![0]);
   }, 60_000);
+
+  // ---------------------------------------------------------------- phase 2
+
+  it("a match won pays gold by its chamber and floor; a draw a little; a loss nothing", async () => {
+    const g = await start();
+    const paid = async (floor: number, at: number, result: string, why = "checkmate", relics = "[]", after = "") => {
+      await seat(g, `run["relics"] = ${relics}`, floor, at, after);
+      py(g, `finish_match(run, "${result}", "${why}")`);
+      return run<number>(g, '["paid"]');
+    };
+    expect(await paid(1, 0, "won")).toBe(5);
+    expect(await paid(1, 1, "won")).toBe(6);
+    expect(await paid(3, 2, "won")).toBe(12);
+    expect(await paid(3, 0, "drawn", "repetition")).toBe(2);
+    expect(await paid(3, 0, "lost")).toBe(0);
+    expect(await paid(3, 0, "won", "the dark yields", '["lucky_coin"]')).toBe(10);
+    expect(await paid(3, 2, "won", "the dark yields", '["beggars_cup"]')).toBe(20);
+    expect(await paid(3, 0, "won", "checkmate", '["death_mask"]')).toBe(10);
+    expect(await paid(3, 0, "won", "the dark yields", "[]", 'run["gilded"] = True')).toBe(14);
+    expect(run(g, '["gold"]')).toBe(py<number>(g, "START_GOLD") + 14);
+  });
+
+  it("the Peddler: the same wares after a reload; a recruit stands on your third rank from the next match", async () => {
+    const g = await start();
+    await seat(g, 'run["gold"] = 100');
+    py(g, 'finish_match(run, "won", "checkmate")\ndo_act("on")');
+    step(g, 3);
+    expect(room(g)).toBe("Peddler");
+    const wares = py<unknown[]>(g, "[ware(global_vars.run, s) for s in SLOTS]");
+    const again = await start(g.saved());
+    py(again, 'do_act("continue")');
+    step(again, 3);
+    expect(room(again)).toBe("Peddler");
+    expect(py<unknown[]>(again, "[ware(global_vars.run, s) for s in SLOTS]")).toEqual(wares);
+    // a stock is the seed's: stocked again from the same place, the same wares
+    expect(py(g, 'r = global_vars.run\nstock(r)\nfirst = [ware(r, s) for s in SLOTS]\nstock(r)\nfirst == [ware(r, s) for s in SLOTS]')).toBe(true);
+    // buy the recruit by pressing its button
+    py(g, 'global_vars.run["shop"]["recruit"] = KNIGHT');
+    step(g);
+    const b = py<[number, number]>(g, '[[b.x + 5, b.y + 5] for b in instances("Button") if b.act == "buy" and b.arg == "p0"][0]');
+    g.engine.input.mouseMove(b[0], b[1]);
+    step(g);
+    g.engine.input.mouseDown(0);
+    step(g);
+    g.engine.input.mouseUp(0);
+    step(g);
+    expect(run(g, '["army"]')).toEqual([2]);
+    expect(run(g, '["gold"]')).toBe(100 + 5 - 9);
+    expect(py(g, 'why_not(global_vars.run, "p0")')).toBe("Sold");
+    py(g, 'do_act("leave")\ndo_act("sit")');
+    step(g, 3);
+    expect(py(g, 'position(global_vars.run)["b"][square_named("b3")]')).toBe(2);
+    // four at most; relics to sell; a fresh stock costs more each time
+    py(g, 'run = global_vars.run\nrun["army"] = [2, 3, 4, 5]\nrun["stage"] = "shop"\nopen_shop(run)\nrun["shop"]["recruit"] = 1');
+    expect(py(g, 'why_not(global_vars.run, "p0")')).toBe("Your third rank is full");
+    const price = py<number>(g, "reroll_price(global_vars.run)");
+    py(g, "reroll(global_vars.run)");
+    expect(py<number>(g, "reroll_price(global_vars.run)")).toBeGreaterThan(price);
+    const purse = run<number>(g, '["gold"]');
+    py(g, 'run["relics"] = ["lucky_coin"]\nsell(run, 0)');
+    expect(run(g, '["relics"]')).toEqual([]);
+    expect(run(g, '["gold"]')).toBe(purse + 4);
+    py(g, 'run["relics"] = ["ledger"]');
+    expect(py(g, 'recruit_price(run, QUEEN)')).toBe(18);                       // the Gambler's Ledger
+  });
+
+  it("the dark brings a host of its own deeper down, and yields only when far behind where it began", async () => {
+    const g = await start();
+    await seat(g, "", 2);
+    expect(py(g, "host(run)")).toEqual([]);
+    await seat(g, "", 4);
+    expect(py(g, '[position(run)["b"][square_named(n)] for n in ("b6", "g6")]')).toEqual([-2, -3]);
+    expect(py(g, "host(run)")).toEqual([2, 3]);
+    await seat(g, "", 9);
+    expect(py(g, "host(run)")).toEqual([2, 3, 4, 5]);
+    // your four recruits put you a Queen and more ahead: a level game isn't yielded for that
+    await seat(g, 'run["army"] = [5, 4, 3, 2]', 1);
+    py(g, 'play(run, move_named(position(run), "e2e4"))\nrun["moves"] = ["x"] * 41');
+    expect(py(g, "the_dark_yields(run)")).toBe(false);
+  });
+
+  it("every relic bends its rule", async () => {
+    const g = await start();
+    const relic = (k: string, floor = 1, at = 0, after = "") => seat(g, `run["relics"] = ["${k}"]`, floor, at, after);
+    await relic("crows_eye", 1, 0, 'run["dread"] = 80');
+    expect(py(g, "fogged(run)")).toBe(false);
+    await relic("bone_lantern", 1, 0, 'run["dread"] = 80');
+    setFen(g, "4k3/8/8/8/8/8/8/R2QK3 w - - 0 1");
+    expect(py(g, "unruly(run)") ?? null).toBeNull();                             // only the Queen and Rook could
+    await relic("severed_hand");
+    setFen(g, "4k3/8/8/3q4/8/8/3R4/7K b - - 0 1");
+    py(g, 'run["dread"] = 20; play(run, move_named(position(run), "d5d2"))');
+    expect(run(g, '["dread"]')).toBe(20);
+    await relic("saints_ash", 1, 2);
+    expect(run(g, '["dread"]')).toBe(0);
+    await relic("tooth_rosary");
+    setFen(g, "4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1");
+    py(g, 'run["dread"] = 20; play(run, move_named(position(run), "d2d5"))');
+    expect(run(g, '["dread"]')).toBe(20 - 4 - 2 - 0);
+    await relic("blood_chalice");
+    setFen(g, "4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1");
+    py(g, 'run["dread"] = 30; play(run, move_named(position(run), "d2d5"))');
+    expect(run(g, '["dread"]')).toBe(30 - 4 - 10);
+    await relic("black_mirror");
+    setFen(g, "4k3/8/8/3q4/8/8/8/4K3 b - - 0 1");
+    py(g, 'run["dread"] = 20; play(run, move_named(position(run), "d5e5"))');
+    expect(run(g, '["dread"]')).toBe(20);
+    await relic("grave_spade");
+    expect(py(g, 'position(run)["b"][square_named("h7")]')).toBe(0);
+    for (const [k, r, d] of [["last_rites", "lost", 20], ["burial_shroud", "drawn", 0], ["fear_eater", "won", -11]] as const) {
+      await relic(k, 1, 0, 'run["dread"] = 40');
+      py(g, `finish_match(run, "${r}", "x")`);
+      expect(run(g, '["dread"]'), k).toBe(40 + d);
+    }
+    await relic("tallow_idol", 1, 0, 'run["dread"] = 40');
+    py(g, 'finish_match(run, "drawn", "repetition")');
+    expect([run(g, '["result"]'), run(g, '["dread"]'), run(g, '["paid"]')]).toEqual(["won", 35, 5]);
+    await relic("headsman_hood");
+    setFen(g, "4k3/8/8/8/8/8/PPPPP3/RNBQK3 b Q - 0 1");
+    py(g, 'run["moves"] = ["x"] * 25');
+    expect(py(g, "the_dark_yields(run)")).toBe(true);
+    await relic("myrrh_censer", 1, 2, 'run["wardens"] = ["abbess"] * 7');
+    expect(py(g, '[curse(run), position(run)["b"][square_named("c1")]]')).toEqual([null, 3].map((v) => v ?? undefined));
+  });
+
+  it("the Twin Candles take back a move once a match, Dread and all", async () => {
+    const g = await start();
+    await seat(g, 'run["relics"] = ["twin_candles"]');
+    const fen = run<string>(g, '["fen"]');
+    const dread = run<number>(g, '["dread"]');
+    click(g, "e2");
+    click(g, "e4");
+    awaitDark(g);
+    py(g, 'global_vars.run["dread"] += 10');                                   // as if the dark's reply had frightened you
+    expect(py(g, "candles_ready(global_vars.run)")).toBe(true);
+    py(g, 'do_act("candles")');
+    step(g, 20);
+    expect([run(g, '["fen"]'), run(g, '["moves"]'), run(g, '["dread"]')]).toEqual([fen, [], dread]);
+    expect(py(g, 'len([o for o in instances("Piece") if not o.leaving])')).toBe(32);
+    expect(py(g, '[o.p for o in instances("Piece") if not o.leaving and o.s == square_named("e2")]')).toEqual([1]);
+    click(g, "d2");
+    click(g, "d4");
+    awaitDark(g);
+    expect(py(g, "candles_ready(global_vars.run)")).toBe(false);                // once a match
+  }, 60_000);
+
+  it("the Raven Quill shows a good move you may make, once a match", async () => {
+    const g = await start();
+    await seat(g, 'run["relics"] = ["raven_quill"]\nrun["wardens"] = ["mire"] * 7', 1, 2);
+    setFen(g, "4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1");
+    step(g, 2);
+    py(g, 'do_act("hint")');
+    step(g, 30);
+    expect(py(g, "move_name(global_vars.hint)")).toBe("d2d5");                   // take the Queen
+    expect(py(g, "hint_ready(global_vars.run)")).toBe(false);
+    // a curse's move is never suggested: under the Weeping Choir a pawn becomes only a Knight
+    await seat(g, 'run["relics"] = ["raven_quill"]\nrun["wardens"] = ["choir"] * 7', 1, 2);
+    setFen(g, "7k/P7/8/8/8/8/8/4K3 w - - 0 1");
+    step(g, 2);
+    py(g, 'do_act("hint")');
+    step(g, 60);
+    expect(py(g, "global_vars.hint in your_moves(global_vars.run)")).toBe(true);
+    expect(py(g, "move_name(global_vars.hint)")).not.toBe("a7a8q");
+  }, 60_000);
+
+  it("every rite does what it says, once", async () => {
+    const g = await start();
+    const rite = (k: string, after = "") => seat(g, `run["rites"] = ["${k}"]`, 3, 0, after);
+    await rite("burning");
+    const minors = () => py<number>(g, 'sum(1 for s in SQUARES if position(run)["b"][s] in (-KNIGHT, -BISHOP))');
+    const before = minors();
+    py(g, 'do_act("rite", 0)');
+    expect([minors(), run(g, '["rites"]')]).toEqual([before - 1, []]);
+    await rite("raising");
+    py(g, 'play(run, move_named(position(run), "e2e4"))\nplay(run, move_named(position(run), "a7a6"))\ndo_act("rite", 0)');
+    expect(py(g, 'position(run)["b"][square_named("e4")]')).toBe(2);
+    await rite("waxing", 'run["dread"] = 60');
+    py(g, 'do_act("rite", 0)');
+    expect(py(g, "fogged(run)")).toBe(false);
+    await rite("mirroring");
+    const fen = run<string>(g, '["fen"]');
+    py(g, 'your_move(run, move_named(position(run), "e2e4"))\nplay(run, move_named(position(run), "a7a6"))\ndo_act("rite", 0)');
+    expect(run(g, '["fen"]')).toBe(fen);
+    await rite("gilding");
+    py(g, 'do_act("rite", 0)\nfinish_match(run, "won", "x")');
+    expect(run(g, '["paid"]')).toBe(2 * (5 + 2));
+    await rite("blooding");
+    const [d, n] = py<[number, number]>(g, "mind_of(run)");
+    py(g, 'do_act("rite", 0)');
+    expect(py(g, "mind_of(run)")).toEqual([Math.max(1, d - 1), n + py<number>(g, "BLOODING_NOISE")]);
+    await rite("candlemass", 'run["dread"] = 40');
+    py(g, 'do_act("rite", 0)');
+    expect(run(g, '["dread"]')).toBe(25);
+    await rite("alms");
+    const gold = run<number>(g, '["gold"]');
+    py(g, 'do_act("rite", 0)');
+    expect(run(g, '["gold"]')).toBe(gold + 6);
+    // a rite for your move can't be used on the dark's
+    await rite("gilding");
+    py(g, 'play(run, move_named(position(run), "e2e4"))');
+    expect(py(g, 'rite_ok(run, "gilding")')).toBe(false);
+  });
+
+  it("the camp: rest, read or search; reading needs room for a rite", async () => {
+    const g = await start();
+    await seat(g, 'run["dread"] = 50', 1, 2);
+    py(g, 'finish_match(run, "won", "checkmate")\nleave_match(run)\nleave_shop(run)');
+    expect(run(g, '["stage"]')).toBe("camp");
+    const d = run<number>(g, '["dread"]');
+    py(g, 'make_camp(run, "rest")');
+    expect([run(g, '["stage"]'), run(g, '["dread"]')]).toEqual(["path", d - 25]);
+    py(g, 'run["stage"] = "camp"\nrun["rites"] = ["alms"] * 3');
+    expect(py(g, 'make_camp(run, "study")')).toBe(false);
+    py(g, 'run["rites"] = []\nmake_camp(run, "study")');
+    expect(run(g, '["rites"]')).toEqual([py(g, "camp_rite(run)")]);
+  });
 });

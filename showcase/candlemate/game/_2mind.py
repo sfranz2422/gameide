@@ -145,13 +145,15 @@ def search(pos, depth, alpha, beta, count, ply=1):
     return best
 
 
-def think(pos, depth, noise, seed, keys=()):
+def think(pos, depth, noise, seed, keys=(), only=None):
     """A generator that, run to its end, returns the move chosen. Each root move is searched to
     `depth`, its score given NOISE from the seed; the best noisy score is played. A move that
     would repeat a position for the third time scores as a draw, as it would be."""
     count = _Count()
     rng = random.Random(seed)
     moves = order(pos, legal_moves(pos))
+    if only is not None:                              # the moves allowed (the Raven Quill's hint)
+        moves = [m for m in moves if m in only] or moves
     if len(moves) == 1:
         return moves[0]
     best, best_score = moves[0], -MATE * 3

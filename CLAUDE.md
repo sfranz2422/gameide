@@ -1474,4 +1474,14 @@ ones ink-outlined and the iron ones ember-outlined, or they vanished on the squa
 - Tuned with two reference players (a novice looking one move ahead carelessly, a steady one looking two):
   the novice wins most of floor 1's Hall and nothing past floor 3; the steady player wins nearly everything
   to floor 3 and little on floors 5-6.
+- **Phase 2** (built 2026-12-16, `_2relics.py`): gold for matches won (`gold_for`), the Peddler after every
+  match (a recruit, two relics, a rite; stock from the seed and the rerolls) and a camp after each Warden's.
+  **Recruits** (`army`) stand on your third rank at the start of every match (`place_armies`, `RECRUIT_SQUARES`),
+  and **the dark brings a host** of its own deeper down (`DARK_HOST`), so a descent can't simply outgrow it.
+  The dark yields only when far behind where the match **began** (`run["even"]`): from the plain count, a
+  rank of recruits had it yielding a level game. Relics (Gloomwick's pictures, chess rules) are asked through
+  `has(run, key)` where the rule they bend is. Taking a move back restores the snapshot `remember_move` keeps
+  before each of yours, Dread included. The Raven Quill's hint is a think limited to `your_moves` (`only`),
+  so it never suggests a move a curse or the unruly piece forbids. With the stall, a steady reference player
+  reaches floor 4-6 (about 4.6; 3.5 without buying anything).
 

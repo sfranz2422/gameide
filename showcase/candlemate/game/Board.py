@@ -13,6 +13,8 @@ global_vars.sel = None
 global_vars.drag = None
 global_vars.pending = None
 global_vars.cursor = sq(4, 1)
+global_vars.hint = None            # the Raven Quill's move, shown until you move
+global_vars.hint_thought = None
 self.thought = None         # the dark's thought in progress (a generator), and its move once done
 self.chosen = None
 self.waited = 0
@@ -33,6 +35,24 @@ if run is not None:
         set_buttons()
     pending = getattr(global_vars, "pending", None)
     track_mouse()
+    # the buttons that change with the moment: rites, the take-back, the quill
+    for b in instances("Button"):
+        if b.act == "rite" and b.arg < len(run["rites"]):
+            key = run["rites"][b.arg]
+            b.words = RITE_INFO[key][0]
+            b.off = not rite_ok(run, key) or bool(pending)
+        elif b.act == "candles":
+            b.off = not candles_ready(run) or bool(pending)
+            b.words = "Take back a move" if not run.get("candles_used") else "The candles are spent"
+        elif b.act == "hint":
+            b.off = not hint_ready(run) or global_vars.hint_thought is not None
+            b.words = "Ask the Raven Quill" if not run.get("hinted") else "The quill has spoken"
+    if global_vars.hint_thought is not None:
+        try:
+            for _ in range(THINK_STEPS):
+                next(global_vars.hint_thought)
+        except StopIteration as done:
+            global_vars.hint, global_vars.hint_thought = done.value, None
     # ---- the dark's turn: think a little each step, and move once the pieces are still
     if run["stage"] == "play" and not yours(run):
         global_vars.sel = global_vars.drag = None
@@ -105,6 +125,9 @@ if run is not None:
     if run["last"]:
         for s in run["last"]:
             shade(s, "#e8b85a", 0.22)
+    if global_vars.hint and run["stage"] == "play":     # the Raven Quill's move
+        for s in global_vars.hint[:2]:
+            shade(s, "#70c0e0", 0.30 + 0.1 * math.sin(t * 0.1))
     if run["stage"] == "play" and in_check(pos, 1):
         shade(pos["wk"], "#d02a20", 0.45 + 0.15 * math.sin(t * 0.15))
     sel = global_vars.sel
@@ -145,6 +168,7 @@ t = global_vars.t
 if run is not None:
     side_panel(run, t)
     whispers(run, t)
+    side_tips(run)
     d = global_vars.drag
     if d is not None and run["stage"] == "play":
         draw_piece(position(run)["b"][d], mouse_x - SQ / 2, mouse_y - SQ / 2)
@@ -162,10 +186,15 @@ if run is not None:
         u = unruly(run)
         if u is not None:
             text(x, 106, f"Your {PIECE_WORDS[abs(position(run)['b'][u])]} on {name_of(u)} won't obey.", "#e07a6a", 13, "left", VIEW_W - x - 12)
+    if global_vars.hint_thought is not None:
+        text(x, 124, "The quill scratches…", "#90c8e0", 13)
+    elif global_vars.hint and run["stage"] == "play":
+        text(x, 124, f"The quill writes: {san(position(run), global_vars.hint)}", "#90c8e0", 13)
     for k, s in enumerate(run["said"]):
         text(x, 140 + 20 * k, s, EMBER, 14)
     moves = run["moves"]
-    first = max(0, (len(moves) + 1) // 2 - 14)
+    rows = 9 if (has(run, "twin_candles") or has(run, "raven_quill")) else 14
+    first = max(0, (len(moves) + 1) // 2 - rows)
     for i in range(first, (len(moves) + 1) // 2):
         y = 176 + (i - first) * 22
         text(x, y, f"{i + 1}.", DIM, 14)
@@ -181,6 +210,8 @@ if run is not None:
         text(BX + 4 * SQ, BY + 4 * SQ - 26, RESULT_WORDS.get(run["why"], run["why"]).capitalize(), INK, 17, "center")
         if run["stage"] == "lost":
             text(BX + 4 * SQ, BY + 4 * SQ + 4, "Dread has filled you.", RED, 15, "center")
+        elif run["paid"]:
+            text(BX + 4 * SQ, BY + 4 * SQ + 6, f"+{run['paid']} gold", GOLD, 18, "center", None, TITLE_FONT)
     if getattr(global_vars, "pending", None):
         panel(BX + 4 * SQ - 150, BY + 3.5 * SQ - 70, BX + 4 * SQ + 150, BY + 3.5 * SQ + 84, 0.95)
         text(BX + 4 * SQ, BY + 3.5 * SQ - 60, "Your pawn becomes…", GOLD, 16, "center")
