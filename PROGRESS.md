@@ -13,7 +13,7 @@ Chess in Gloomwick's dark, the second of the two games the teacher asked for (af
   pawns, no castling, a bell that tolls Dread, Knights-only promotion, dearer losses, no double steps).
 - Dread from pieces lost and checks, eased by pieces taken and wins. Fearful: a fog hides the dark's pieces
   your own can't see. Haunted: one of your pieces won't obey each move. Full Dread ends the descent.
-- The pieces and board are stand-ins until the Gemini pictures in PROMPTS.md are cut in.
+- The teacher's five Gemini pictures are cut in (`cut_sheets.py`): bone and iron pieces, the stone board, the title and the room.
 
 ## Wickjack, phase 4: pilgrims and awards (2026-12-16, pushed 5a0ba9f)
 

@@ -1452,7 +1452,10 @@ twists", the second game of the pair with Wickjack). Phases, each stopped for re
 2026-12-16), 2 the Peddler (pieces and relics), 3 omens, scars and the Lightless One, 4 pilgrims and awards.
 Three matches a floor against the dark (you are White), the third a Warden's with a chess curse (`WARDENS`).
 Wardens, doors, candlestick, sounds and fonts are Gloomwick's (build.py loads `showcase/gloom/build.py` as
-`GW`); its pieces and board are stand-ins drawn by its build until the PROMPTS.md pictures are cut in.
+`GW`). Its own pictures (pieces, board, title, room: the teacher's Gemini pictures 1-5, PROMPTS.md) are cut by
+`cut_sheets.py`: the board cropped so its 8 × 8 grid lands on the game's squares (`GRID`, measured), and each
+piece cut to a height of its own (`HEIGHT`: at one scale Gemini's tall statues made an 18-pixel pawn), the bone
+ones ink-outlined and the iron ones ember-outlined, or they vanished on the squares of their own shade.
 - **Chess is `_2chess.py` and nothing else** (a 10 × 12 mailbox, `make` returns a new position), checked by
   perft against the known counts from six positions: change move generation and those must still match.
 - **The dark thinks a little each step**: `_2mind.py`'s search is a generator yielding every `THINK_CHUNK`
