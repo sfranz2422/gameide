@@ -12,8 +12,10 @@
   answer, every spot, every knot, every deduction, every statement pressed, a comeback, every piece of evidence,
   every case). Read from the case as it's solved, kept across games (save "awards"), each told once by a toast;
   the Awards screen (from the title) shows them all, earned ones lit.
-- **Pictures 35-44 are in PROMPTS.md** (Thorne, Bram, Pike, two new faces for Vance, four places, Teo's photo, a
-  4 × 4 sheet of icons and award emblems). Stand-ins meanwhile; Vance's new faces borrow his nearest own.
+- **The teacher's pictures 35-44 are cut in** (Thorne, Bram, Pike, two new faces for Vance, four places, Teo's photo,
+  a 4 × 4 sheet of icons and award medals); spots and the photo's proof measured on them. Vance's new faces came
+  drawn bigger and cut off at the bottom, so they're shrunk to his first face's head and hung from its top
+  (`MORE_FACES`); Vance's office came inside a cream border (`CROPS`). 138 pictures, 3.9 MB (budget 4.2).
 - Tests: case 4 played whole, Vance at the witness stand, the awards from every kind of case, the screen, the
   checker's seats; 7 sabotage cases.
 

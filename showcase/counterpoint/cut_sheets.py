@@ -31,13 +31,17 @@ PEOPLE, ICONS, SEATS = GAME["PEOPLE"], GAME["ICONS"], GAME["SEATS"]
 PEOPLE_SHEETS = {"juno": 1, "teo": 2, "judge": 3, "vance": 4, "milo": 5, "pell": 6, "dunn": 7, "odette": 8,
                  "rosa": 21, "hale": 22, "marisol": 23, "isla": 24, "felix": 25,
                  "thorne": 35, "bram": 36, "pike": 37}
-# Faces added to someone already drawn, on a sheet of their own: (sheet, moods)
-MORE_FACES = {"vance": (38, ["worried", "grateful"])}
+# Faces added to someone already drawn, on a sheet of their own: (sheet, moods, scale). Gemini drew Vance's
+# two bigger, cut off at the sheet's bottom (heads 10% wider than his first four): shrunk by `scale` and hung
+# from the top of his first face's head, so changing face never makes him jump; the rest runs off the frame.
+MORE_FACES = {"vance": (38, ["worried", "grateful"], 0.9)}
 COURT_SHEETS = {"defense": 9, "prosecution": 10, "witness": 11, "judge": 12}
 DESKS = 13                                  # defense, prosecution / witness, judge: two rows of two
 PLACE_SHEETS = {"office": 14, "detention": 15, "lobby": 16, "gallery": 17, "curator": 18,
                 "trophy": 26, "dining": 27, "marina": 28, "kitchen": 29, "artgallery": 30, "studio": 31,
                 "courtlobby": 39, "evidenceroom": 40, "vanceoffice": 41, "pikeoffice": 42}
+# Places Gemini drew inside a cream border: cropped to the picture (kept 16:9) before resizing.
+CROPS = {41: (74, 48, 2645, 1494)}
 ICON_SHEETS = {19: ICONS[0:12], 34: ICONS[12:24], 44: ICONS[24:40]}       # 44 is four rows of four
 TITLE = 20
 # Phase 2's pictures (21-34) come later than phase 1's: one not here yet is skipped, and the build
@@ -65,11 +69,17 @@ def save(im, name):
     im.save(ART / f"{name}.png", optimize=True)
 
 
-def person(who, n=None, moods=None):
+def head_top(who):
+    """Where the top of this person's head is in their first face's frame."""
+    a = np.asarray(Image.open(ART / f"person_{who}_{PEOPLE[who]['moods'][0]}.png").getchannel("A")) > 100
+    return int(np.flatnonzero(a.any(axis=1))[0])
+
+
+def person(who, n=None, moods=None, scale=None):
     """One sheet, a row of faces: every face cut at ONE scale (the tallest at TALL) and standing on
     the frame's bottom, so changing face never makes them jump or grow."""
     if n is None:
-        n, moods = PEOPLE_SHEETS[who], [m for m in PEOPLE[who]["moods"] if m not in MORE_FACES.get(who, (0, []))[1]]
+        n, moods = PEOPLE_SHEETS[who], [m for m in PEOPLE[who]["moods"] if m not in MORE_FACES.get(who, (0, [], 1))[1]]
     im = GC.key_out(raw(n))
     boxes, labels = GC.drawings(im)
     boxes = sorted(boxes, key=lambda b: b[0])
@@ -77,14 +87,19 @@ def person(who, n=None, moods=None):
         sys.exit(f"sheet {n} ({who}): {len(boxes)} drawings, wanted {len(moods)}")
     parts = [GC.part_of(im, labels, b) for b in boxes]
     bottom = max(b[3] for b in boxes)
-    k = TALL[who] / max(b[3] - b[1] for b in boxes)
+    k = TALL[who] / max(b[3] - b[1] for b in boxes) * (scale or 1)
+    top = head_top(who) if scale else None
     for mood, part, b in zip(moods, parts, boxes):
         small = part.resize((round(part.width * k), round(part.height * k)), Image.LANCZOS)
         if small.width > FRAME[0]:
             sys.exit(f"{who} {mood} is {small.width} wide: wider than the frame")
         frame = Image.new("RGBA", FRAME, (0, 0, 0, 0))
-        # each stands where it stood on the sheet's floor line (Dunn's slumped face sits lower)
-        frame.alpha_composite(small, ((FRAME[0] - small.width) // 2, FRAME[1] - small.height - round((bottom - b[3]) * k)))
+        if top is not None:            # hung from the first face's head top, the rest cropped by the frame
+            small = small.crop((0, 0, small.width, min(small.height, FRAME[1] - top)))
+            frame.alpha_composite(small, ((FRAME[0] - small.width) // 2, top))
+        else:
+            # each stands where it stood on the sheet's floor line (Dunn's slumped face sits lower)
+            frame.alpha_composite(small, ((FRAME[0] - small.width) // 2, FRAME[1] - small.height - round((bottom - b[3]) * k)))
         save(frame, f"person_{who}_{mood}")
     print(f"  {who}: {len(moods)} faces")
 
@@ -193,9 +208,9 @@ def main():
             person(who)
         else:
             waiting.append(PEOPLE_SHEETS[who])
-    for who, (n, moods) in MORE_FACES.items():
+    for who, (n, moods, scale) in MORE_FACES.items():
         if raw_file(n):
-            person(who, n, moods)
+            person(who, n, moods, scale)
         else:
             waiting.append(n)
     desks()
@@ -204,7 +219,8 @@ def main():
         save(raw(n).resize(SCREEN, Image.LANCZOS), f"court_{seat}")
     for pic, n in PLACE_SHEETS.items():
         if raw_file(n):
-            save(raw(n).resize(SCREEN, Image.LANCZOS), f"place_{pic}")
+            im = raw(n)
+            save((im.crop(CROPS[n]) if n in CROPS else im).resize(SCREEN, Image.LANCZOS), f"place_{pic}")
         else:
             waiting.append(n)
     for sheet, names in ICON_SHEETS.items():

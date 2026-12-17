@@ -30,7 +30,7 @@ const BUDGETS: [game: string, zip: string, mb: number][] = [
   ["rattletrap", "Rattletrap.zip", 1.9],
   ["wickjack", "Wickjack.zip", 2.8],
   ["candlemate", "Candlemate.zip", 2.5],     // phase 2 brought the Peddler, the camp, 20 relics and 8 rites; phase 3 omens, scars and five Wardens
-  ["counterpoint", "Counterpoint.zip", 3.3],  // 101 Gemini pictures, lossy, judged by what shows at 33 dB (SEEN_QUALITIES, SEEN_DB)
+  ["counterpoint", "Counterpoint.zip", 4.2],  // 138 Gemini pictures (24 places at 60-110 KB), lossy, judged by what shows at 33 dB (SEEN_QUALITIES, SEEN_DB)
 ];
 
 describe("showcase downloads", () => {

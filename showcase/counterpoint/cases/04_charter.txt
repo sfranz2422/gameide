@@ -82,9 +82,9 @@ juno confident: Then let's find out who really opened that door. Teo, to the cou
 name: The Courthouse Lobby
 pic: courtlobby
 who: bram
-look 40 120 260 470 | The cloakroom -> look_cloakroom
-look 300 90 660 440 | The little stage -> look_stage
-look 700 100 960 470 | The corridor -> look_corridor
+look 100 200 280 455 | The cloakroom -> look_cloakroom
+look 320 270 700 495 | The little stage -> look_stage
+look 730 90 950 450 | The corridor -> look_corridor
 talk Friday night -> bram_friday
 talk The open house -> bram_party
 go evidence, vanceoffice, pikeoffice, office
@@ -132,8 +132,8 @@ bram nervous: Mr. Pike was there, of course. He gave the welcome. He paid for mo
 name: The Evidence Room
 pic: evidenceroom
 who: pell
-look 380 120 640 380 | The empty shelf -> look_shelf
-look 60 140 260 470 | The door -> look_lock
+look 450 290 670 390 | The empty shelf -> look_shelf
+look 80 130 310 485 | The door -> look_lock
 talk The card -> pell_card
 talk Vance -> pell_vance
 go lobby
@@ -159,9 +159,9 @@ pell: Find me something better than a lock, and I'll listen.
 name: Vance's Office
 pic: vanceoffice
 who: vance
-look 680 280 860 470 | The bin -> look_bin
-look 60 90 240 470 | The coat stand -> look_coat
-look 300 250 620 440 | The desk -> look_desk
+look 798 405 862 500 | The bin -> look_bin
+look 80 85 225 495 | The coat stand -> look_coat
+look 365 300 795 495 | The desk -> look_desk
 talk Your key card -> vance_card
 talk Friday night -> vance_friday
 go lobby
@@ -193,8 +193,8 @@ vance smug: It was very good. People applauded.
 name: Pike Development
 pic: pikeoffice
 who: pike
-look 300 60 700 300 | The wall -> look_plans
-look 780 200 960 470 | The corner -> look_tube
+look 290 110 725 360 | The wall -> look_plans
+look 728 262 810 445 | The corner -> look_tube
 talk The hotel -> pike_hotel
 talk Friday night -> pike_friday
 go lobby
@@ -282,7 +282,7 @@ pell: No. The Mayor wanted the offices on the tour.
 === label pell_photo
 juno confident: Nobody saw him at 9:12? Teo took this photo at exactly 9:12!
 thorne: A party photo. Very nice. What am I supposed to be looking at?
-> point Where is Prosecutor Vance at 9:12? | party_photo | 400 110 620 440 -> pell_stage | wrong photo_wrong
+> point Where is Prosecutor Vance at 9:12? | party_photo | 450 260 580 445 -> pell_stage | wrong photo_wrong
 
 === label photo_wrong
 thorne smug: That's a potted plant, Ms. Reyes.
