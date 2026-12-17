@@ -1321,7 +1321,7 @@ line each. A prompt counts from the moment it shows (`open_prompt` saves that): 
 the Title button and it's lost, so nobody can peek and come back. The board is the best day.
 **Unlimited** (the kids' ask, 2026-12-04, `_8unlimited.py`, the Unlimited room): random prompts, none twice until all
 have come, for as long as `UNLIMITED_LIVES` balloons last (time running out pops one); its points go on a board of
-its own, `UNLIMITED_BOARD` (`high_score(n, board)`), and Pip climbs a quarter as fast (`UNLIMITED_SCALE`). A run
+its own, `UNLIMITED_BOARD` (`high_score(n, board)`; daily too since 2026-12-17, the teacher's ask), and Pip climbs a quarter as fast (`UNLIMITED_SCALE`). A run
 isn't saved. Questions only between prompts. Typing is `keyboard_typed()` plus an on-screen keyboard (Keys are
 Buttons, act "key"). The teacher's 9 Gemini pictures (PROMPTS.md, 2026-12-04) are cut by `cut_sheets.py`: eight
 zones stacked, the last `SEAM` rows of each eased into its neighbour's (each scene has its own sky

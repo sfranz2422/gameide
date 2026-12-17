@@ -1354,6 +1354,7 @@ CASES = [
  ('scores: the page never sends them', "src/python/gameWorker.ts", '    score: (score) => post({ type: "score", score }),\n', '', "the school's high scores", E2E),
  ('scores: every game gets boards', "src/player/Scoreboard.tsx", 'JSON.stringify(project).includes("high_score(")', 'JSON.stringify(project).length > 0', "has no boards", E2E),
  ('scores: the boards go under the game', "src/player/player.css", '  min-height: 240px;\n  display: flex;\n  gap: 8px;\n}', '  min-height: 240px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}', "the school's high scores", E2E),
+ ('scores: a named board is never daily', PCP, '        return bool(own.get("daily"))', '        return False', 'daily board: a named board marked daily empties too', PY),
  ('scores: the daily board never ends', PCP, '        q = q.filter(T.updated_at >= day_start())', '        q = q', "daily board: yesterday's scores are gone", PY),
  ('scores: yesterday\'s best holds today', PCP, 'elif stale or (score < row.score', 'elif (score < row.score', "today's first score counts", PY),
  ('scores: the day starts in London', PCP, 'os.environ.get("GAMEIDE_TZ", "America/New_York")', '"UTC"', "midnight in New York", PY),

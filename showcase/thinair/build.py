@@ -293,8 +293,11 @@ def build(out):
             print("  " + b)
         sys.exit("Thin Air: the lists have problems; nothing was built.")
     P = ThinAir("Thin Air")
-    # Two boards (the kids' ask, 2026-12-04): the best day's points, and the best unlimited run's.
-    P.p["settings"]["scoreboard"] = {"unit": "points", "name": "Today's climb", "daily": True, "boards": [{"name": RULES["UNLIMITED_BOARD"]}]}
+    # Two boards (the kids' ask, 2026-12-04): the day's points, and the best unlimited run's. Both
+    # empty at the school's midnight (the teacher, 2026-12-17: "make sure all the daily scores are
+    # cleared daily"; Unlimited used to keep everyone's best run for ever).
+    P.p["settings"]["scoreboard"] = {"unit": "points", "name": "Today's climb", "daily": True,
+                                     "boards": [{"name": RULES["UNLIMITED_BOARD"], "daily": True}]}
     P.p["settings"]["pixelScaling"] = False
     P.font("Fredoka", FONTS / "fredoka-latin-600-normal.woff2")
     P.font("FredokaBody", FONTS / "fredoka-latin-400-normal.woff2")

@@ -336,6 +336,6 @@ describe.skipIf(!have)("Thin Air", () => {
 
   it("the game names its two boards: today's climb (daily: it empties at midnight) and Unlimited", async () => {
     const project = JSON.parse(readFileSync(BUILT, "utf8")) as Project;
-    expect(project.settings.scoreboard).toEqual({ unit: "points", name: "Today's climb", daily: true, boards: [{ name: "Unlimited" }] });
+    expect(project.settings.scoreboard).toEqual({ unit: "points", name: "Today's climb", daily: true, boards: [{ name: "Unlimited", daily: true }] });
   });
 });

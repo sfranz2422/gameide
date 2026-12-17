@@ -2091,10 +2091,11 @@ _tnb = _pat.get(f"/api/play/{MB}/scores?board=Unlimited").get_data(as_text=True)
 check("boards: first names only, no email, on a named board too", "Yoder" not in _tnb and "Zebrowski" not in _tnb and "@" not in _tnb, _tnb)
 from datetime import datetime, timedelta, timezone  # noqa: E402
 # A daily board (the kids' ask, 2026-12-15, Thin Air): only today's scores, from the school's midnight.
-put(_amy, "hs7", project("hs7", "Daily", settings={"stepsPerSecond": 60, "scoreboard": {"daily": True, "boards": [{"name": "Ever"}]}}), 0)
+put(_amy, "hs7", project("hs7", "Daily", settings={"stepsPerSecond": 60, "scoreboard": {"daily": True, "boards": [{"name": "Ever"}, {"name": "Runs", "daily": True}]}}), 0)
 DY = _amy.post("/api/projects/hs7/publish", json={"title": "Daily", "visibility": "unlisted"}).get_json()["published"]["id"]
 _score(_amy, 500, DY); _score(_ben, 200, DY)
 _amy.post(f"/api/play/{DY}/score", json={"score": 50, "board": "Ever"})
+_amy.post(f"/api/play/{DY}/score", json={"score": 70, "board": "Runs"})
 _dyid = _sdb.query(server.gamestore.Published).filter_by(slug=DY).first().id
 for _r in _sdb.query(server.gamestore.HighScore).filter_by(published_id=_dyid).all():
     if _r.score == 500:
@@ -2106,6 +2107,10 @@ check("daily board: yesterday's scores are gone from it", [(r["name"], r["score"
 check("daily board: …and today's first score counts, though lower than yesterday's", _score(_amy, 100, DY).get_json()["kept"] is True
       and [(r["name"], r["score"]) for r in _board(_pat, DY)["scores"]] == [("Ben", 200), ("Amy", 100)], _board(_pat, DY))
 check("daily board: a board not marked daily keeps old scores", [r["score"] for r in _pat.get(f"/api/play/{DY}/scores?board=Ever").get_json()["scores"]] == [50])
+# Thin Air's Unlimited (the teacher, 2026-12-17: "make sure all the daily scores are cleared daily")
+check("daily board: a named board marked daily empties too", _pat.get(f"/api/play/{DY}/scores?board=Runs").get_json()["scores"] == [])
+check("daily board: …and its first score today counts, though lower", _amy.post(f"/api/play/{DY}/score", json={"score": 20, "board": "Runs"}).get_json()["kept"] is True
+      and [r["score"] for r in _pat.get(f"/api/play/{DY}/scores?board=Runs").get_json()["scores"]] == [20])
 _ny = lambda *a: datetime(*a, tzinfo=timezone.utc)
 check("daily board: the day starts at midnight in New York (winter and summer)",
       server.publishing.day_start(_ny(2026, 12, 15, 4, 59)) == datetime(2026, 12, 14, 5, 0)

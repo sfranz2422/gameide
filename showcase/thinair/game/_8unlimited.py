@@ -36,7 +36,7 @@ def unlimited_height(r):
 
 
 def told_board(r):
-    """The run's points, as they grow: the board keeps each player's best run."""
+    """The run's points, as they grow: the board keeps each player's best run today (it's daily too)."""
     if r["points"] > 0:
         high_score(r["points"], UNLIMITED_BOARD)
     if r["points"] > save_get(SAVE_UNLIMITED_BEST, 0):
@@ -182,7 +182,7 @@ def draw_unlimited_ready():
     lines = ["Prompt after prompt, for as long as you last.",
              f"Run out of time and a balloon pops: you have {UNLIMITED_LIVES}.",
              "A wrong answer costs nothing: try again while the clock runs.",
-             "Your best run goes on the Unlimited board."]
+             "Your best run today goes on the Unlimited board."]
     for i, line in enumerate(lines):
         text(mid, CARD_Y1 + 104 + i * 32, line, INK, 21, "center")
 
