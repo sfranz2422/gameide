@@ -34,6 +34,8 @@ if global_vars.rebuild:
             b.off, b.why = True, "Solve the case before it first."
         first = first or b
         y += 56
+    a = make_button(VIEW_W - 216, 14, 200, 38, f"Awards: {len(awards_kept())} of {len(AWARDS)}", "awards", None, 16)
+    first = first or a
     for n, name in enumerate(COMING):
         b = make_button(VIEW_W / 2 - 200, y, 400, 40, f"Case {len(CASE_ORDER) + n + 1}: coming soon", "", None, 17)
         b.off, b.why = True, "That case isn't written yet."

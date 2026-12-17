@@ -44,7 +44,7 @@ PEOPLE = {
                "moods": ["normal", "stern", "surprised"],
                "colours": ("#cfcfcf", "#1c1c22", "#7a4e33")},
     "vance":  {"name": "Vance",  "full": "Prosecutor Corwin Vance", "seat": "prosecution",
-               "moods": ["normal", "smug", "angry", "shock"],
+               "moods": ["normal", "smug", "angry", "shock", "worried", "grateful"],
                "colours": ("#a8b4c4", "#5a2338", "#e6c3a4")},
     "milo":   {"name": "Milo",   "full": "Milo Hart",       "seat": "witness",
                "moods": ["normal", "sad", "worried", "happy"],
@@ -75,6 +75,16 @@ PEOPLE = {
     "felix":  {"name": "Felix",  "full": "Felix Tarrant",   "seat": "witness",
                "moods": ["normal", "smug", "sweat", "angry", "broken"],
                "colours": ("#3a2a20", "#6a3a6a", "#e8c2a2")},
+    # case 4: The Harbor Charter (Vance is the one charged: a case's `seats:` puts him at the witness stand)
+    "thorne": {"name": "Thorne", "full": "Prosecutor Iris Thorne", "seat": "prosecution",
+               "moods": ["normal", "smug", "angry", "shock"],
+               "colours": ("#1a1a1a", "#3a4a5a", "#d8b090")},
+    "bram":   {"name": "Bram",   "full": "Bram Ellery",     "seat": "witness",
+               "moods": ["normal", "nervous", "sad", "brave"],
+               "colours": ("#8a6a3a", "#5a6a4a", "#f0ccb0")},
+    "pike":   {"name": "Pike",   "full": "Desmond Pike",    "seat": "witness",
+               "moods": ["normal", "smug", "sweat", "angry", "broken"],
+               "colours": ("#c8c0b0", "#2a2a2a", "#e0b894")},
 }
 NARRATOR = "~"              # a line nobody says: shown without a name
 # While investigating you see what Juno sees: she isn't drawn while someone else is there. (Teo was once here too,
@@ -88,13 +98,34 @@ SEATS = ["defense", "prosecution", "witness", "judge"]
 ICONS = ["paper", "map", "photo", "case", "boots", "notice", "mop", "prints", "statement", "lens", "key", "badge",
          "logbook", "projector", "cloth", "tin", "postcard", "paint", "receipt", "tag", "letter", "ticket", "watch",
          "camera",
-         "photo_boots", "photo_dinner", "photo_painting"]
-# The first two dozen are Gemini's two icon sheets (12 each, in their order). A "photo_" icon is one of
+         "keycard", "tube", "charter", "blueprint",
+         "award_lens", "award_cup", "award_gull", "award_charter", "award_spotless", "award_eye", "award_ear",
+         "award_links", "award_press", "award_comeback", "award_all", "award_record",
+         "photo_boots", "photo_dinner", "photo_painting", "photo_party"]
+# The first two dozen are Gemini's two icon sheets (12 each, in their order), then the third's sixteen
+# (four for case 4 and the awards' twelve emblems). A "photo_" icon is one of
 # Teo's photos (PHOTOS in cut_sheets.py): Gemini's polaroid with a picture in it, a piece of a place or a
 # whole picture of its own. Each also has a big picture, big_<icon>, which a `> point` shows: the
 # sheet's own photo showed a display case, and the boots' photo said boots.
-SHEET_ICONS = 24
+SHEET_ICONS = 40
 
 # The cases in the order they're played. A case past the last one built says it's coming.
-CASE_ORDER = ["lens", "cup", "gull"]
-COMING = ["The Last Case"]
+CASE_ORDER = ["lens", "cup", "gull", "charter"]
+COMING = []
+
+# ---- awards: earned as a case is solved (read from the case as it ends, `awards_for`), kept across
+# games (save "awards"), told once each by a toast. (key, name, what earns it, its emblem)
+AWARDS = [
+    ("lens", "Lights On", "Solve The Merrow Light.", "award_lens"),
+    ("cup", "Fair Winds", "Solve The Regatta Cup.", "award_cup"),
+    ("gull", "True Colors", "Solve The Gull at Dawn.", "award_gull"),
+    ("charter", "The Town's Own", "Solve The Harbor Charter.", "award_charter"),
+    ("spotless", "Spotless", "Win a trial without one wrong answer.", "award_spotless"),
+    ("eye", "Eagle Eye", "Examine every spot in a case.", "award_eye"),
+    ("ear", "Good Listener", "Untie every knot in a case that has some.", "award_ear"),
+    ("links", "Connect the Dots", "Make every deduction in a case that has some.", "award_links"),
+    ("press", "Hard Questions", "Press every statement in a trial.", "award_press"),
+    ("comeback", "Second Wind", "Run out of patience, then win the case anyway.", "award_comeback"),
+    ("record", "Full Record", "Win a trial with every piece of evidence found.", "award_record"),
+    ("all", "Counselor of Port Merrow", "Solve every case.", "award_all"),
+]

@@ -1547,6 +1547,11 @@ choice). Phases, each stopped for review: 1 the first case (built 2026-12-16), 2
   A new person needs `TALL` and `PEOPLE_SHEETS` in cut_sheets.py; a picture not yet in `raw/` is skipped and the
   build draws its stand-in, which must put a photo's proof where the case's box is. Its pictures are judged at
   `SEEN_DB` 33 (showcase/build.py; other games keep 38): at 38 the 101 pictures were 6 MB, at 33 they're 3.0.
+- **Phase 3** (built 2026-12-17): case 4 "The Harbor Charter" (Vance charged; `seats:` in a case puts someone at
+  another seat, read through `seat_of`, never `PEOPLE[who]["seat"]`) and **awards** (`_2awards.py`): read from the
+  case as it's solved (`awards_for`: its seen marks, `untied`, `wrongs`, `retries`; a pressed statement leaves
+  `press:<label>`), never counted along the way, so a case saved halfway earns the same; kept in the save "awards"
+  and told once each. A face added to someone already drawn borrows their nearest own (`NEAREST_FACE`) until drawn.
 - Art: the teacher's 20 Gemini pictures (`raw/`, PROMPTS.md) cut by `cut_sheets.py` into `art/`: each person's faces
   at ONE scale (`TALL`, the tallest face) standing where they stood on the sheet, so a face change never jumps; the
   desks placed by `BENCH` in the build (width, top), the rest running off under the words; the footprints icon came

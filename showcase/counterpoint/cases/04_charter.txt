@@ -1,0 +1,406 @@
+// Case 4: The Harbor Charter. How a case is written is at the top of check_case.py.
+//
+// What really happened: Port Merrow's Harbor Charter of 1890 says the waterfront belongs
+// to the town for ever and no one may build on it for profit. It was kept in the
+// courthouse's evidence room for Monday's hearing on Desmond Pike's waterfront hotel, where
+// Prosecutor Vance meant to argue FOR the town. On Friday night, at the Mayor's open house
+// in the courthouse lobby, Pike took Vance's key card from his coat in the unwatched
+// cloakroom, opened the evidence room at 9:12 while Vance was on stage giving a speech,
+// rolled the charter into his black map tube, dropped its empty glass case in the bin of
+// Vance's office (the offices were open for tours), and put the card back. The court clerk,
+// Bram Ellery, saw Pike go down the corridor with the tube; but Bram's sister works for Pike,
+// and Pike gave the courthouse its new wing.
+//
+// The last case: Juno's rival is her client, and every tool comes back.
+
+=== case charter
+title: The Harbor Charter
+start: intro
+court: court_open
+ready: report, keylog, party_photo, keycard, coat_ticket, card_free, hotel_plans, charter_copy, motive, tube, bram_word
+ready_label: all_found
+seats: vance witness
+
+=== evidence
+@report Police report | paper
+The Harbor Charter of 1890 was taken from the courthouse evidence room on Friday night, during the Mayor's open house. The room's lock records Prosecutor Vance's key card at 9:12 p.m. The charter's empty glass case was found on Saturday, in the bin in his office.
+
+@keylog The lock's record | receipt
+The evidence room's door opens only with a key card, and keeps a record. Friday: "Card V-07 (C. Vance), 9:12 p.m." No other card all evening.
+
+@party_photo Teo's photo of the open house | photo_party
+Teo took it at 9:12 p.m. by his camera's clock: the courthouse lobby, the crowd, and the little stage with the speaker at the microphone.
+
+@keycard Vance's key card | keycard
+Card V-07. Vance keeps it in his coat pocket and says he never took it out on Friday. The police found it there on Saturday morning.
+
+@coat_ticket Cloakroom ticket | ticket
+Number 12: Vance's coat. At the open house, guests hung their coats in the lobby cloakroom from seven until ten. Nobody was watching it.
+
+@card_free Anyone could have used his card | statement
+Vance's key card spent the whole open house in his coat, in a cloakroom nobody watched. Anyone at the party could have borrowed it, opened the evidence room, and put it back.
+
+@hotel_plans Plans for the Harborview Hotel | blueprint
+Desmond Pike's hotel, twelve floors of it, where the old fish market stands on the waterfront. The council votes on Monday, after the hearing about the charter.
+
+@charter_copy Copy of the charter | charter
+A library copy of the Harbor Charter: "The waterfront of Port Merrow shall belong to its people for ever, and none shall build upon it for profit." Only the signed original counts in court.
+
+@motive While the charter exists, no hotel | statement
+The charter forbids building on the waterfront for profit. With the original in court on Monday, Pike's hotel could never be built. Without it, nothing stands in his way.
+
+@tube Black map tube | tube
+In the corner of Pike's office: a long black map tube, its cap freshly scuffed. Long enough for a rolled-up charter.
+
+@bram_word Bram's account | statement
+At ten past nine, Bram saw Desmond Pike walk down the corridor to the evidence room with a long black map tube, and come back five minutes later.
+
+=== deductions
+keycard + coat_ticket -> deduce_card
+hotel_plans + charter_copy -> deduce_motive
+
+// ------------------------------------------------------------------ investigation
+
+=== label intro
+> bg office
+~: Saturday morning. The office of Okafor & Reyes, Attorneys.
+teo worried: Juno... you're not going to believe who's outside.
+vance worried: Ms. Reyes. May I come in?
+juno shock: Prosecutor Vance?!
+vance worried: The Harbor Charter was stolen from the evidence room last night. The lock says my key card opened the door.
+vance: And the charter's empty case was in my office bin. I've been charged. The city has sent a prosecutor of its own.
+vance worried: I didn't take it, Ms. Reyes. I was going to stand up in court on Monday and use that charter to protect the waterfront.
+vance: You have beaten me three times. I would rather lose with you beside me than win against anyone else.
+juno think: (Is that a compliment?)
+> get report
+teo: I was at the open house last night, taking photos for the paper. Here's the one from 9:12.
+> get party_photo
+juno confident: Then let's find out who really opened that door. Teo, to the courthouse.
+> place lobby
+
+=== place lobby
+name: The Courthouse Lobby
+pic: courtlobby
+who: bram
+look 40 120 260 470 | The cloakroom -> look_cloakroom
+look 300 90 660 440 | The little stage -> look_stage
+look 700 100 960 470 | The corridor -> look_corridor
+talk Friday night -> bram_friday
+talk The open house -> bram_party
+go evidence, vanceoffice, pikeoffice, office
+
+=== label look_cloakroom
+juno: The cloakroom. Rows of hooks and coat hangers, right by the front door.
+juno think: No attendant, no lock. Anyone could reach into any pocket.
+
+=== label look_stage
+juno: The little stage, where the speeches were.
+teo: Vance spoke at nine. Then the Mayor. Then a man who sells boats, for far too long.
+
+=== label look_corridor
+juno: The corridor to the evidence room. From the stage you can't see down it.
+bram nervous: It's very quiet down there in the evenings.
+
+=== label bram_friday
+bram nervous: I'm the court clerk, Ms. Reyes. On Friday I was handing out programs at the door.
+bram: I didn't see anything. Nothing unusual. Nothing at all.
+> knot (He's hiding something. What can I show him?) | ok card_free -> bram_knot1 | wrong bram_holds
+
+=== label bram_knot1
+juno: Vance's card was in his coat all evening, Bram, in a cloakroom nobody watched. Anyone could have used it.
+bram sad: ...So it might not have been Mr. Vance.
+bram nervous: I did see someone go down the corridor. Around nine. But I couldn't say who. I really couldn't.
+> knot (He knows who. Something of theirs might jog his memory.) | ok tube -> bram_knot2 | wrong bram_holds
+
+=== label bram_knot2
+juno: A long black map tube, Bram. From Desmond Pike's office.
+bram sad: ...
+bram brave: Yes. That's it. At ten past nine, Mr. Pike went down the corridor with that tube under his arm. He came back five minutes later.
+bram sad: My sister works for him. And he paid for the courthouse's new wing. I was afraid of what he'd do.
+juno: Telling the truth is never the wrong thing, Bram. I'll make sure the court hears why you were scared.
+bram brave: Then I'll say it in court.
+> get bram_word
+
+=== label bram_holds
+bram nervous: I'm sorry, Ms. Reyes. I have files to put away.
+
+=== label bram_party
+bram: It was lovely. Music, little sandwiches, the whole town in their good clothes.
+bram nervous: Mr. Pike was there, of course. He gave the welcome. He paid for most of it.
+
+=== place evidence
+name: The Evidence Room
+pic: evidenceroom
+who: pell
+look 380 120 640 380 | The empty shelf -> look_shelf
+look 60 140 260 470 | The door -> look_lock
+talk The card -> pell_card
+talk Vance -> pell_vance
+go lobby
+
+=== label look_shelf
+juno: The shelf where the charter sat in its glass case. Just a clean square in the dust now.
+pell: The case turned up in Vance's bin. No charter in it.
+
+=== label look_lock
+juno: The door, and a key card reader beside it. It keeps a record of every card.
+pell: Printed it out for you. You're welcome.
+> get keylog
+
+=== label pell_card
+pell think: One card, one time: Vance's, 9:12. The lock doesn't lie, Counselor.
+juno: Locks don't lie. But they don't know whose hand holds the card, either.
+
+=== label pell_vance
+pell sweat: Between you and me, I don't like it. Vance is a pain, but he's an honest pain.
+pell: Find me something better than a lock, and I'll listen.
+
+=== place vanceoffice
+name: Vance's Office
+pic: vanceoffice
+who: vance
+look 680 280 860 470 | The bin -> look_bin
+look 60 90 240 470 | The coat stand -> look_coat
+look 300 250 620 440 | The desk -> look_desk
+talk Your key card -> vance_card
+talk Friday night -> vance_friday
+go lobby
+
+=== label look_bin
+juno: The bin where the empty case was found. The police took the case.
+vance: My door was open on Friday. The Mayor wanted the offices on the tour.
+
+=== label look_coat
+juno: Vance's coat, still on its stand. There's a little paper ticket in the pocket.
+vance: From the cloakroom. Number twelve.
+> get coat_ticket
+
+=== label look_desk
+juno: Vance's desk. Notes for Monday's hearing, and a copy of the charter, underlined in red.
+vance: "None shall build upon it for profit." I was going to read it aloud. Slowly.
+> get charter_copy
+
+=== label vance_card
+vance: Card V-07. I keep it in my coat pocket, always. On Friday I never took it out.
+vance worried: My coat hung in the cloakroom all evening. I had a speech to give.
+> get keycard
+
+=== label vance_friday
+vance: I gave a speech at nine about the courthouse's history. Ten minutes, perhaps fifteen.
+vance smug: It was very good. People applauded.
+
+=== place pikeoffice
+name: Pike Development
+pic: pikeoffice
+who: pike
+look 300 60 700 300 | The wall -> look_plans
+look 780 200 960 470 | The corner -> look_tube
+talk The hotel -> pike_hotel
+talk Friday night -> pike_friday
+go lobby
+
+=== label look_plans
+juno: Pinned across the whole wall: plans for a hotel. Twelve floors, right on the waterfront.
+pike smug: The Harborview. Port Merrow's future, Ms. Reyes.
+> get hotel_plans
+
+=== label look_tube
+juno: A long black map tube, leaning in the corner. Its cap is freshly scuffed.
+pike: For my plans. An architect's tube. Don't touch it, please.
+> get tube
+
+=== label pike_hotel
+pike smug: Two hundred rooms, a rooftop restaurant, a marina for yachts. Jobs, money, visitors.
+juno: And the fish market?
+pike: Progress, Ms. Reyes.
+
+=== label pike_friday
+pike: I gave the welcome at the open house. Then I stood in the lobby all evening, listening to the speeches.
+pike smug: Your Mr. Vance went on rather a long time.
+
+=== place office
+name: Okafor & Reyes
+pic: office
+look 665 40 975 390 | The window -> look_office_window
+go lobby
+
+=== label look_office_window
+juno: The waterfront from here: the fish market, the boats, the lighthouse.
+teo: It'd be a shame to see a wall of hotel there instead.
+
+=== label deduce_card
+juno think: Vance keeps his card in his coat. And his coat hung in a cloakroom nobody watched, from seven until ten...
+juno confident: Anyone at that party could have slipped the card out, used it, and slipped it back!
+> get card_free
+
+=== label deduce_motive
+juno think: The hotel goes on the waterfront. And the charter says nobody may build there for profit...
+juno confident: As long as the charter exists, Pike's hotel can never be built. That's who needed it gone!
+> get motive
+
+=== label all_found
+juno confident: That's everything. The trial is Monday morning.
+teo: Funny. A week ago you'd have paid to see Vance in trouble.
+juno: A week ago I didn't know he was honest. Let's go.
+> court
+
+// ------------------------------------------------------------------ the trial
+
+=== label court_open
+> checkpoint
+> gavel
+judge: Court is in session for the trial of Corwin Vance, charged with the theft of the Harbor Charter.
+judge: A sentence I never expected to say.
+thorne: Iris Thorne, from the city. I prosecute people who think they're above the law, Your Honor. Even prosecutors.
+thorne smug: The lock names him. The case was in his bin. I call Detective Pell.
+> checkpoint
+> goto pell_testify
+
+=== label pell_testify
+> testimony The Lock | pell
+- The evidence room has one door, and it opens only with a key card. | press pell_p1
+- On Friday night only one card opened it: Prosecutor Vance's, at 9:12. | press pell_p2
+- Nobody saw Prosecutor Vance anywhere around 9:12. | press pell_p3 | object party_photo -> pell_photo
+- And the charter's empty case was found in his office bin. | press pell_p4
+
+=== label pell_p1
+juno: No windows? No other way in?
+pell: Bars on the window. It's an evidence room, Counselor.
+
+=== label pell_p2
+juno: Only his card? Not his hand on it?
+pell think: The lock reads cards, not hands.
+
+=== label pell_p3
+juno: Did anyone look?
+pell sweat: It was a party. Everybody was looking at the stage, I guess.
+
+=== label pell_p4
+juno: Was the office locked?
+pell: No. The Mayor wanted the offices on the tour.
+
+=== label pell_photo
+juno confident: Nobody saw him at 9:12? Teo took this photo at exactly 9:12!
+thorne: A party photo. Very nice. What am I supposed to be looking at?
+> point Where is Prosecutor Vance at 9:12? | party_photo | 400 110 620 440 -> pell_stage | wrong photo_wrong
+
+=== label photo_wrong
+thorne smug: That's a potted plant, Ms. Reyes.
+judge stern: Look again, Ms. Reyes.
+
+=== label pell_stage
+juno confident: There! On the stage, at the microphone, in front of the whole town. At the very moment his card opened the evidence room!
+pell sweat: Huh. Then he wasn't at that door.
+thorne angry: Then he gave his card to someone! He's the only one who could have. It never left his pocket!
+judge: Ms. Reyes. How could anyone else have had that card?
+> present How could anyone else have had his card? | ok card_free -> card_shown | wrong not_card
+
+=== label not_card
+thorne smug: That explains nothing, Counselor.
+judge stern: It doesn't, Ms. Reyes.
+
+=== label card_shown
+juno: His card was in his coat pocket, and his coat hung in the lobby cloakroom from seven until ten. Nobody was watching it.
+juno confident: Anyone at that party could have borrowed it and put it back!
+thorne angry: Anyone! Very well. Then let's hear from someone who was there all evening. I call Desmond Pike.
+pike smug: Desmond Pike, of Pike Development. I gave the welcome on Friday. I'm a friend of this courthouse.
+> checkpoint
+> goto pike_testify
+
+=== label pike_testify
+> testimony The Open House | pike
+- I gave the welcome at seven, then stayed in the lobby all evening. | press pike_p1
+- I listened to every speech. Mr. Vance's went on rather long. | press pike_p2
+- I never once went near the corridor to the evidence room. | press pike_p3 | object bram_word -> pike_corridor
+- The charter? A dusty old paper. It means nothing to me. | press pike_p4
+
+=== label pike_p1
+juno: All evening?
+pike smug: A host stays with his guests, Ms. Reyes.
+
+=== label pike_p2
+juno: Did you see who else left the lobby?
+pike: I was watching the stage. Like everyone.
+
+=== label pike_p3
+juno: Not even once?
+pike smug: Why would I? I've never been in an evidence room in my life.
+
+=== label pike_p4
+juno: Nothing at all?
+pike: I'm a builder, not a historian.
+
+=== label pike_corridor
+juno confident: Then why did the court clerk see you go down that corridor at ten past nine, Mr. Pike, with a long black map tube under your arm?
+pike sweat: The clerk? Ellery? He's... mistaken.
+juno: The defense calls Bram Ellery.
+bram nervous: At ten past nine, Mr. Pike went down the corridor to the evidence room with his map tube. He came back five minutes later.
+bram brave: I didn't say so on Saturday. My sister works for him. I'm sorry, Mr. Vance.
+vance grateful: You're saying it now, Mr. Ellery. That's what counts.
+pike angry: Fine! I went for a walk down the corridor. To admire the new wing. I paid for it, after all.
+judge: Then tell the court about your walk, Mr. Pike.
+> checkpoint
+> goto pike_walk
+
+=== label pike_walk
+> testimony The Walk | pike
+- I walked down the corridor to look at the new wing. That's all. | press pike_q1
+- My map tube held my hotel plans. I was showing them to the Mayor later. | press pike_q2
+- And why would I want that charter? My hotel will be built either way. | press pike_q3 | object motive -> pike_motive
+- I never touched Mr. Vance's card. I don't even know where he hung his coat. | press pike_q4
+
+=== label pike_q1
+juno: The new wing is upstairs, Mr. Pike. The corridor only goes to the evidence room.
+pike sweat: I... took a wrong turn.
+
+=== label pike_q2
+juno: Did you show them to the Mayor?
+pike: She was busy.
+
+=== label pike_q3
+juno: Either way?
+pike smug: Either way.
+
+=== label pike_q4
+juno: Not even where?
+pike angry: Not even where!
+
+=== label pike_motive
+juno confident: Either way? The charter says no one may build on the waterfront for profit!
+juno confident: With the signed original in court today, your hotel could never be built. Without it, nothing stood in your way!
+pike sweat: That... that's a guess! A theory! You can't prove I took anything!
+thorne shock: ...
+judge stern: Ms. Reyes. If Mr. Pike took the charter, where is it now?
+> choose Where is the Harbor Charter now? | wrong wrong_place
+- In Prosecutor Vance's office -> x
+- At the bottom of the harbor -> x
+- Rolled up in Mr. Pike's map tube -> pike_tube
+- Locked in the evidence room all along -> x
+
+=== label wrong_place
+thorne smug: That's not where it is, Counselor.
+judge stern: Think, Ms. Reyes.
+
+=== label pike_tube
+juno confident: Rolled up in the map tube in the corner of your office, Mr. Pike! The one with the freshly scuffed cap!
+judge: Detective Pell. Would you?
+pell: On my way, Your Honor.
+~: Twenty minutes later.
+pell: One map tube. And rolled up inside it...
+pell: The Harbor Charter of 1890. Signed, sealed, and not a scratch on it.
+pike broken: ...
+pike broken: Twelve floors. The finest hotel on the coast. And one old piece of paper in the way.
+thorne: Mr. Pike, you will stay where you are.
+thorne: Your Honor, the city withdraws its case against Corwin Vance. With apologies.
+> gavel
+judge: The court has heard enough.
+> verdict
+judge: Corwin Vance, this court finds you NOT GUILTY. And the charter goes back where it belongs: to the people of Port Merrow.
+vance grateful: Ms. Reyes. Thank you. I don't think I've ever said that to a defense lawyer.
+juno confident: Don't get used to it. I'll see you in court.
+vance smug: I'm counting on it.
+teo happy: Four for four, Juno! I'm putting this one on the front page.
+~: On Monday afternoon, the charter was read aloud in the council chamber, slowly, by Prosecutor Vance.
+~: The waterfront stayed the town's. The fish market opened at six the next morning, as it always had.
+~: And on the door of a small office by the harbor, someone added a brass plate: Okafor & Reyes. We find the truth.
+> solved

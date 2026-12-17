@@ -250,6 +250,9 @@ describe.runIf(have)("Counterpoint", () => {
     expect(checkerSays([["- That Milo Hart took it -> court_right_question", "- That Milo Hart took it -> x"]])).toContain("one of them right");
     // a talk that can never be had
     expect(checkerSays([["talk The guard -> milo_guard | if heard_dunn", "talk The guard -> milo_guard | if heard_dun"]])).toContain("never set");
+    // a seat that isn't one, or someone who isn't anyone
+    expect(checkerSays([["seats: vance witness", "seats: vance balcony"]], "04_charter.txt")).toContain("seats are");
+    expect(checkerSays([["seats: vance witness", "seats: vanse witness"]], "04_charter.txt")).toContain("seats are");
   });
 
   it("the checker follows deductions, knots and pointing", () => {
@@ -289,9 +292,9 @@ describe.runIf(have)("Counterpoint", () => {
     expect(py(g, "len(solved_cases())")).toBe(1);
   });
 
-  for (const [key, n] of [["cup", 2], ["gull", 3]] as const) {
+  for (const [key, n] of [["cup", 2], ["gull", 3], ["charter", 4]] as const) {
     it(`plays the whole of case ${n} by clicking: deductions, knots and pointing at the proof`, async () => {
-      const done = ["lens", "cup", "gull"].slice(0, n - 1);
+      const done = ["lens", "cup", "gull", "charter"].slice(0, n - 1);
       const g = await start({ solved: done });
       expect(hasButton(g, "play", `"${key}"`)).toBe(true);
       click(g, ...button(g, "play", `"${key}"`));
@@ -310,10 +313,62 @@ describe.runIf(have)("Counterpoint", () => {
     });
   }
 
+  it("the last case: Vance, charged, stands at the witness stand; solving it earns its award and Solve every case", async () => {
+    const g = await start({ solved: ["lens", "cup", "gull"] });
+    py(g, 'global_vars.cs = new_case("charter")\ncs = case_now()\ncs["mode"], cs["place"] = "court", None\ncs["evidence"] = list(CASES["charter"]["ready"])\ncs["label"], cs["i"], cs["inline"] = "pike_corridor", 0, []\nsettle(cs)\nkeep()');
+    py(g, 'room_goto("Case")');
+    step(g, 3);
+    for (let n = 0; n < 40 && py(g, "case_now()['speaker']") !== "vance"; n++) click(g, 500, 300);
+    expect([py(g, "case_now()['speaker']"), py(g, "seat_now(case_now())"), py(g, "case_now()['witness']")]).toEqual(["vance", "witness", "vance"]);
+    playTrial(g);
+    step(g, 3);
+    expect(room(g)).toBe("Title");
+    expect(g.saved().awards).toEqual(expect.arrayContaining(["charter", "all"]));
+    expect(g.saved().awards).not.toContain("lens");             // only this case's own
+  });
+
+  it("awards are read from how a case went: wrongs, retries, every spot, knot, deduction and press", async () => {
+    const g = await start();
+    const awards = (setup: string) => py<string[]>(g, `cs = new_case("cup")\n${setup}\nawards_for(cs, ["cup"])`);
+    const all = 'c = CASES["cup"]\ncs["evidence"] = list(c["evidence"])\n' +
+      'cs["seen"] = [f"look:{pk}:{n}" for pk, p in c["places"].items() for n in range(len(p["looks"]))] + [f"combine:{n}" for n in range(len(c["deductions"]))] + [f"press:{s[1]}" for bs in c["labels"].values() for b in bs if b[0] == "testimony" for s in b[3]]\n' +
+      'cs["untied"] = {f"talk:{pk}:{n}": t["knots"] for pk, p in c["places"].items() for n, t in enumerate(p["talks"]) if t["knots"]}';
+    expect(awards(all).sort()).toEqual(["cup", "ear", "eye", "links", "press", "record", "spotless"]);
+    expect(awards(all + '\ncs["wrongs"] = 2\ncs["retries"] = 1')).toEqual(expect.arrayContaining(["comeback"]));
+    expect(awards(all + '\ncs["wrongs"] = 2')).not.toContain("spotless");
+    expect(awards(all + '\ncs["seen"].pop(0)')).not.toContain("eye");
+    expect(awards(all + '\ncs["untied"] = {}')).not.toContain("ear");
+    expect(awards(all + '\ncs["seen"] = [m for m in cs["seen"] if not m.startswith("combine:")]')).not.toContain("links");
+    expect(awards(all + '\ncs["seen"] = [m for m in cs["seen"] if not m.startswith("press:")]')).not.toContain("press");
+    expect(awards(all + '\ncs["evidence"].pop()')).not.toContain("record");
+    expect(py(g, 'awards_for(new_case("gull"), ["lens", "cup", "gull", "charter"])')).toContain("all");
+    // pressing a statement leaves its mark (what Hard Questions reads)
+    py(g, 'global_vars.cs = new_case("lens")\ncs = case_now()\ncs["mode"], cs["place"] = "court", None\ncs["evidence"] = list(CASES["lens"]["ready"])\ncs["label"], cs["i"], cs["inline"] = "pell_testify", 0, []\nsettle(cs)');
+    py(g, "press_statement(case_now())");
+    expect(py<string[]>(g, "[m for m in case_now()['seen'] if m.startswith('press:')]").length).toBe(1);
+  });
+
+  it("the awards screen: from the title, every award shown, the ones earned lit; earned ones are told once", async () => {
+    const g = await start({ awards: ["lens", "spotless"] });
+    expect(py(g, `[b.words for b in instances("Button") if b.act == "awards"][0]`)).toBe("Awards: 2 of 12");
+    click(g, ...button(g, "awards"));
+    step(g, 3);
+    expect(room(g)).toBe("Awards");
+    press(g, "escape");
+    step(g, 3);
+    expect(room(g)).toBe("Title");
+    // solving case 1 again: lens is kept already, so it isn't told again
+    py(g, 'cs = new_case("lens")\ncs["solved"] = True\nglobal_vars.toasts = []\nfinish_case(cs)');
+    const told = py<string[]>(g, "[t[0] for t in global_vars.toasts]");
+    expect(told.some((t) => t.includes("Lights On"))).toBe(false);
+    expect(told.some((t) => t.includes("Eagle Eye") || t.includes("Full Record"))).toBe(false);   // not earned by an untouched case
+    expect(g.saved().awards).toEqual(expect.arrayContaining(["lens", "spotless"]));
+  });
+
   it("a case opens once the one before it is solved", async () => {
     const g = await start({ solved: ["lens"] });
     const off = (k: string) => py<boolean>(g, `[b.off for b in instances("Button") if b.act in ("play", "sure") and b.arg == "${k}"][0]`);
-    expect([off("lens"), off("cup"), off("gull")]).toEqual([false, false, true]);
+    expect([off("lens"), off("cup"), off("gull"), off("charter")]).toEqual([false, false, true, true]);
   });
 
   it("deductions: a pair that fits adds what it means; one that doesn't, Juno says so, and nothing is lost", async () => {
@@ -438,7 +493,7 @@ describe.runIf(have)("Counterpoint", () => {
       read(g);
     }
     expect(read(g)).toBe("testimony");
-    expect([cs(g, "label"), cs(g, "patience"), cs(g, "wrongs")]).toEqual(["pell_testify", 5, 5]);
+    expect([cs(g, "label"), cs(g, "patience"), cs(g, "wrongs"), cs(g, "retries")]).toEqual(["pell_testify", 5, 5, 1]);
     // a right answer at the wrong statement is wrong too
     presentByClicks(g, "mop");
     read(g);

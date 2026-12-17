@@ -29,12 +29,16 @@ PEOPLE, ICONS, SEATS = GAME["PEOPLE"], GAME["ICONS"], GAME["SEATS"]
 
 # raw/NN.jpeg for each sheet, in PROMPTS.md's order
 PEOPLE_SHEETS = {"juno": 1, "teo": 2, "judge": 3, "vance": 4, "milo": 5, "pell": 6, "dunn": 7, "odette": 8,
-                 "rosa": 21, "hale": 22, "marisol": 23, "isla": 24, "felix": 25}
+                 "rosa": 21, "hale": 22, "marisol": 23, "isla": 24, "felix": 25,
+                 "thorne": 35, "bram": 36, "pike": 37}
+# Faces added to someone already drawn, on a sheet of their own: (sheet, moods)
+MORE_FACES = {"vance": (38, ["worried", "grateful"])}
 COURT_SHEETS = {"defense": 9, "prosecution": 10, "witness": 11, "judge": 12}
 DESKS = 13                                  # defense, prosecution / witness, judge: two rows of two
 PLACE_SHEETS = {"office": 14, "detention": 15, "lobby": 16, "gallery": 17, "curator": 18,
-                "trophy": 26, "dining": 27, "marina": 28, "kitchen": 29, "artgallery": 30, "studio": 31}
-ICON_SHEETS = {19: ICONS[0:12], 34: ICONS[12:24]}
+                "trophy": 26, "dining": 27, "marina": 28, "kitchen": 29, "artgallery": 30, "studio": 31,
+                "courtlobby": 39, "evidenceroom": 40, "vanceoffice": 41, "pikeoffice": 42}
+ICON_SHEETS = {19: ICONS[0:12], 34: ICONS[12:24], 44: ICONS[24:40]}       # 44 is four rows of four
 TITLE = 20
 # Phase 2's pictures (21-34) come later than phase 1's: one not here yet is skipped, and the build
 # draws its stand-in meanwhile.
@@ -43,7 +47,8 @@ TITLE = 20
 # screen's bottom). Gemini drew some bigger and some smaller on their sheets; each is cut to a height
 # of its own so they stand at about the same size, the guard a little broader and the curator smaller.
 TALL = {"juno": 470, "teo": 470, "judge": 470, "vance": 480, "milo": 455, "pell": 480, "dunn": 465, "odette": 455,
-        "rosa": 455, "hale": 480, "marisol": 460, "isla": 455, "felix": 475}
+        "rosa": 455, "hale": 480, "marisol": 460, "isla": 455, "felix": 475,
+        "thorne": 470, "bram": 465, "pike": 475}
 FRAME = (480, 520)
 SCREEN = (1024, 576)
 
@@ -60,10 +65,11 @@ def save(im, name):
     im.save(ART / f"{name}.png", optimize=True)
 
 
-def person(who):
+def person(who, n=None, moods=None):
     """One sheet, a row of faces: every face cut at ONE scale (the tallest at TALL) and standing on
     the frame's bottom, so changing face never makes them jump or grow."""
-    n, moods = PEOPLE_SHEETS[who], PEOPLE[who]["moods"]
+    if n is None:
+        n, moods = PEOPLE_SHEETS[who], [m for m in PEOPLE[who]["moods"] if m not in MORE_FACES.get(who, (0, []))[1]]
     im = GC.key_out(raw(n))
     boxes, labels = GC.drawings(im)
     boxes = sorted(boxes, key=lambda b: b[0])
@@ -96,14 +102,15 @@ def desks():
 
 
 def icons(sheet, names):
-    """Four across and three down: each cell's own drawing (the footprints are several patches, so
+    """Four across and three (or four) down: each cell's own drawing (the footprints are several patches, so
     a cell is cut whole, not by patches)."""
     im = GC.key_out(raw(sheet))
     a = np.asarray(im.getchannel("A")) > 128
     cols = np.flatnonzero(a.any(axis=0))
     rows = np.flatnonzero(a.any(axis=1))
     x0, x1, y0, y1 = cols[0], cols[-1] + 1, rows[0], rows[-1] + 1
-    cw, ch = (x1 - x0) / 4, (y1 - y0) / 3
+    rows = len(names) // 4
+    cw, ch = (x1 - x0) / 4, (y1 - y0) / rows
     for k, name in enumerate(names):
         c, r = k % 4, k // 4
         cell = im.crop((round(x0 + c * cw), round(y0 + r * ch), round(x0 + (c + 1) * cw), round(y0 + (r + 1) * ch)))
@@ -116,7 +123,7 @@ def icons(sheet, names):
 
 # Teo's photos: the place, and the part of its picture (x1 y1 x2 y2 of the 1024 × 576 screen) he took,
 # or a picture of their own (its number): each makes the icon and big_<name>, what a > point shows.
-PHOTOS = {"photo_boots": ("lobby", (330, 360, 560, 570)), "photo_dinner": 32, "photo_painting": 33}
+PHOTOS = {"photo_boots": ("lobby", (330, 360, 560, 570)), "photo_dinner": 32, "photo_painting": 33, "photo_party": 43}
 PHOTO_TILT = -4.7       # the sheet's polaroid leans this many degrees (its picture's top edge, measured)
 
 
@@ -186,6 +193,11 @@ def main():
             person(who)
         else:
             waiting.append(PEOPLE_SHEETS[who])
+    for who, (n, moods) in MORE_FACES.items():
+        if raw_file(n):
+            person(who, n, moods)
+        else:
+            waiting.append(n)
     desks()
     # backdrops at the game's own size: Gemini's 2720-pixel pictures made art/ 75 MB
     for seat, n in COURT_SHEETS.items():

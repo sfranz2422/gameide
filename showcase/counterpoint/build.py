@@ -287,6 +287,42 @@ def place_stand_in(pic):
         d.line((440, 180, 380, 470), fill=(90, 60, 40), width=8)                              # the easel
         d.line((440, 180, 500, 470), fill=(90, 60, 40), width=8)
         d.rectangle((360, 200, 520, 330), fill=(70, 100, 140))
+    elif pic == "courtlobby":
+        im = gradient((VIEW_W, VIEW_H), (214, 204, 186), (176, 164, 146))
+        floor(im, 440, (120, 100, 84))
+        d = ImageDraw.Draw(im)
+        d.rectangle((40, 120, 260, 470), fill=(90, 70, 56), outline=(50, 40, 30), width=6)    # the cloakroom
+        for k in range(6):
+            d.line((60 + k * 34, 150, 60 + k * 34, 250), fill=(60, 50, 40), width=4)
+        d.rectangle((300, 330, 660, 440), fill=(120, 40, 40))                                 # the little stage
+        d.rectangle((470, 230, 486, 330), fill=(40, 40, 44))                                  # its microphone
+        d.rectangle((700, 100, 960, 470), fill=(70, 66, 60), outline=(40, 36, 30), width=6)  # the corridor
+    elif pic == "evidenceroom":
+        im = gradient((VIEW_W, VIEW_H), (150, 156, 160), (110, 116, 120))
+        floor(im, 450, (90, 94, 98))
+        d = ImageDraw.Draw(im)
+        d.rectangle((60, 140, 260, 470), fill=(80, 84, 90), outline=(40, 44, 48), width=6)   # the door
+        d.rectangle((270, 280, 300, 320), fill=(30, 30, 34))                                  # its card reader
+        for y in (160, 260, 360):
+            d.rectangle((360, y, 660, y + 14), fill=(120, 110, 90))                           # the shelves
+        d.rectangle((460, 226, 560, 258), outline=(200, 200, 190), width=2)                   # the empty square
+    elif pic == "vanceoffice":
+        wood_wall(im, 0, 440, (90, 50, 50), 6)
+        window(im, 700, 60, 240, 180)
+        floor(im, 440, (70, 46, 40))
+        d = ImageDraw.Draw(im)
+        d.line((150, 100, 150, 470), fill=(60, 40, 30), width=10)                             # the coat stand
+        d.polygon((110, 130, 190, 130, 210, 360, 90, 360), fill=(40, 70, 60))                 # his coat
+        d.rectangle((300, 330, 620, 440), fill=(110, 70, 50))                                 # the desk
+        d.rectangle((720, 380, 820, 470), fill=(60, 60, 66))                                  # the bin
+    elif pic == "pikeoffice":
+        im = gradient((VIEW_W, VIEW_H), (226, 228, 232), (190, 194, 200))
+        floor(im, 450, (60, 64, 70))
+        d = ImageDraw.Draw(im)
+        d.rectangle((300, 60, 700, 300), fill=(60, 100, 160))                                 # the plans on the wall
+        for x in range(320, 700, 40):
+            d.line((x, 80, x, 280), fill=(200, 220, 240), width=1)
+        d.rectangle((840, 210, 880, 470), fill=(20, 20, 24))                                  # the map tube
     else:
         d.rectangle((0, 380, VIEW_W, VIEW_H), fill=(30, 30, 40))
     return im.filter(ImageFilter.GaussianBlur(0.8))
@@ -306,6 +342,18 @@ def photo_stand_in(name):
             x = 320 + k * 95
             d.ellipse((x, 380, x + 70, 450), fill=(30, 30, 40))
             d.rectangle((x - 6, 430, x + 76, 576), fill=(26, 26, 36))
+        return im.filter(ImageFilter.GaussianBlur(0.8))
+    if name == "photo_party":
+        im = gradient((VIEW_W, VIEW_H), (214, 204, 186), (176, 164, 146))
+        d = ImageDraw.Draw(im)
+        d.rectangle((300, 380, 720, 470), fill=(120, 40, 40))                                 # the stage
+        d.ellipse((470, 140, 550, 220), fill=(230, 196, 164))                                 # Vance, at the microphone
+        d.rectangle((440, 220, 580, 390), fill=(90, 35, 56))
+        d.rectangle((590, 230, 604, 390), fill=(40, 40, 44))
+        for k in range(9):                                                                     # the crowd's backs
+            x = 20 + k * 112
+            d.ellipse((x, 440, x + 80, 520), fill=(60, 56, 60))
+            d.rectangle((x - 10, 500, x + 90, 576), fill=(50, 46, 52))
         return im.filter(ImageFilter.GaussianBlur(0.8))
     if name == "photo_painting":
         im = gradient((VIEW_W, VIEW_H), (236, 232, 224), (206, 200, 190))
@@ -505,10 +553,18 @@ def person_stand_in(who, mood):
     return out
 
 
+# A face added to someone already drawn (Vance's for case 4), until Gemini draws it: their nearest own face,
+# not a stand-in beside their painted ones.
+NEAREST_FACE = {"worried": "shock", "grateful": "normal"}
+
+
 def person_frames(who):
     out = []
     for mood in PEOPLE[who]["moods"]:
         name = f"person_{who}_{mood}"
+        near = f"person_{who}_{NEAREST_FACE.get(mood, '')}"
+        if not have(name) and have(near):
+            name = near
         out.append(fit_into(art(name), PERSON, bottom=True) if have(name) else person_stand_in(who, mood))
     return out
 
@@ -595,6 +651,24 @@ def icon_stand_in(name):
     elif name == "camera":
         d.rectangle(B(12, 30, 84, 74), fill=(50, 50, 56), outline=ink, width=2 * S)
         d.ellipse(B(34, 36, 62, 64), fill=(120, 150, 180), outline=ink, width=2 * S)
+    elif name == "keycard":
+        d.rounded_rectangle(B(12, 26, 84, 70), radius=6 * S, fill=(230, 236, 242), outline=ink, width=2 * S)
+        d.rectangle(B(18, 34, 40, 50), fill=(200, 170, 80))
+    elif name == "tube":
+        d.polygon(B(14, 76, 70, 14, 82, 26, 26, 88), fill=(30, 30, 34), outline=ink)
+    elif name == "charter":
+        d.rectangle(B(18, 20, 78, 76), fill=(236, 220, 180), outline=ink, width=2 * S)
+        d.ellipse(B(56, 60, 76, 80), fill=(170, 40, 40))
+    elif name == "blueprint":
+        d.rectangle(B(10, 18, 86, 78), fill=(50, 90, 160), outline=ink, width=2 * S)
+        for x in range(20, 80, 12):
+            d.line(B(x, 24, x, 72), fill=(200, 220, 240), width=S)
+    elif name.startswith("award_"):
+        hue = {"lens": (240, 200, 80), "cup": (90, 160, 220), "gull": (240, 170, 170), "charter": (200, 180, 120),
+               "all": (250, 210, 60)}.get(name[6:], (220, 190, 110))
+        d.polygon(B(34, 8, 48, 40, 62, 8), fill=(200, 70, 60))                               # a ribbon
+        d.ellipse(B(22, 32, 74, 84), fill=hue, outline=ink, width=3 * S)                      # the medal
+        d.ellipse(B(34, 44, 62, 72), outline=ink, width=2 * S)
     elif name.startswith("photo_"):
         d.rectangle(B(12, 8, 84, 88), fill=(250, 250, 246), outline=ink, width=2 * S)
         small = photo_stand_in(name).resize((60 * S, 50 * S), Image.LANCZOS)
@@ -736,6 +810,7 @@ def build(out):
     # The title first: the game starts in the first room.
     room("Title", [("Title", 0, 0)])
     room("Case", [("Stage", 0, 0)])
+    room("Awards", [("Awards", 0, 0)])
 
     out.parent.mkdir(parents=True, exist_ok=True)
     P.write(out)

@@ -59,7 +59,7 @@ def new_case(key):
           "label": c["start"], "i": 0, "stack": [], "inline": [],
           "flags": [], "evidence": [], "seen": [], "patience": PATIENCE,
           "check": None, "at": 0, "ready_done": False, "witness": None,
-          "speaker": None, "faces": {}, "solved": False, "wrongs": 0}
+          "speaker": None, "faces": {}, "solved": False, "wrongs": 0, "retries": 0}
     up_to_date(cs)
     settle(cs)
     return cs
@@ -70,6 +70,7 @@ def up_to_date(cs):
     cs.setdefault("talking", None)
     cs.setdefault("resume", {})
     cs.setdefault("untied", {})
+    cs.setdefault("retries", 0)
     return cs
 
 
@@ -152,6 +153,7 @@ def settle(cs):
             cs["label"], cs["i"], cs["evidence"], cs["flags"] = label, i, list(ev), list(flags)
             cs["inline"], cs["stack"], cs["at"] = [], [], 0
             cs["patience"] = PATIENCE
+            cs["retries"] += 1
         elif v == "leave":
             # a talk given up (a knot that held, or Let it go): free to investigate again
             cs["label"], cs["i"], cs["inline"], cs["stack"], cs["talking"] = None, 0, [], [], None
@@ -168,7 +170,7 @@ def _arrive(cs, b):
     if v == "say" and b[1] != NARRATOR:
         cs["speaker"] = b[1]
         cs["faces"][b[1]] = b[2]
-        if cs["mode"] == "court" and PEOPLE[b[1]]["seat"] == "witness":
+        if cs["mode"] == "court" and seat_of(cs, b[1]) == "witness":
             cs["witness"] = b[1]
     elif v == "get":
         if b[1] not in cs["evidence"]:
@@ -211,6 +213,8 @@ def press_statement(cs):
         return False
     cs["stack"].append([cs["label"], cs["i"]])
     cs["label"], cs["i"] = statement(cs)[1], 0
+    if f"press:{cs['label']}" not in cs["seen"]:
+        cs["seen"].append(f"press:{cs['label']}")      # for the Hard Questions award
     settle(cs)
     return True
 
@@ -467,4 +471,10 @@ def shown_person(cs, last=None):
 def seat_now(cs):
     """The part of the courtroom shown: the seat of whoever is speaking."""
     who = cs["speaker"]
-    return PEOPLE[who]["seat"] if who else "judge"
+    return seat_of(cs, who) if who else "judge"
+
+
+def seat_of(cs, who):
+    """Where someone stands in court: their usual seat, or this case's `seats:` (the case where
+    Prosecutor Vance is the one charged stands him at the witness stand)."""
+    return case_of(cs).get("seats", {}).get(who) or PEOPLE[who]["seat"]

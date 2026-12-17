@@ -266,3 +266,83 @@ WIDE (16:9). Students point at the proof in these, so keep it where it's asked f
 > tin; a picture postcard of a white gull over a pink sea; a squeezed tube of rose-pink
 > oil paint; a paper sales receipt; a small brass name plate; a sealed letter; a ferry
 > ticket; a gold pocket watch; a camera. Flat magenta (#FF00FF) background.
+
+# Phase 3: the last case (35-44)
+
+The same chat, the same style line. Save them as raw/35.png, 36 … in this order. Until one
+comes, the build draws its stand-in (Vance's two new faces borrow his own nearest ones).
+
+## The people (35-38)
+
+**35. Prosecutor Iris Thorne, from the city.** 4 faces.
+> [the style] ONE row of four pictures of the same prosecutor, a sharp woman about 45:
+> black hair in a tight low bun, a streak of silver at the front, a charcoal-grey suit with
+> a high collar, small round silver earrings. Waist up, facing us, the same size and pose in
+> each. Left to right: cool and composed; smug, one eyebrow raised; angry, pointing hard;
+> shocked, mouth open, a hand up. Flat magenta (#FF00FF) background.
+
+**36. Bram Ellery, the court clerk.** 4 faces.
+> [the style] ONE row of four pictures of the same young court clerk, about 28: sandy
+> hair neatly combed, round wire glasses, an olive-green cardigan over a shirt and tie,
+> a clipboard held to his chest. Waist up, facing us, the same size and pose in each. Left
+> to right: polite; nervous, glancing aside; sad, eyes down; brave, chin up, hand on his
+> heart. Flat magenta (#FF00FF) background.
+
+**37. Desmond Pike, the developer.** 5 faces.
+> [the style] ONE row of five pictures of the same property developer, about 55: a
+> silver pompadour, a deep tan, a sleek black suit with a gold tie pin, a big gold watch.
+> Waist up, facing us, the same size and pose in each. Left to right: charming; smug,
+> spreading his hands; sweating, loosening his tie; angry, red-faced, a fist on the table;
+> crumpled, staring down at his hands. Flat magenta (#FF00FF) background.
+
+**38. Prosecutor Vance, two more faces.** 2 faces. Use the same chat as picture 4, so it's him.
+> [the style] ONE row of two pictures of the same prosecutor as before, Corwin Vance:
+> slicked-back steel-grey hair, a burgundy three-piece suit, a white cravat with a coral
+> pin. Waist up, facing us, the same size and pose as his first sheet. Left to right:
+> worried, brow creased, hands clasped; grateful, a small honest smile, a hand on his chest.
+> Flat magenta (#FF00FF) background.
+
+## The places (39-42)
+
+WIDE (16:9), no people. Where things are matters: the spots to examine are measured on them.
+
+**39. The courthouse lobby, after a party.**
+> [the style] A grand old courthouse lobby of cream stone, the morning after an evening
+> party: on the LEFT a cloakroom alcove with rows of coat hooks and hangers; in the MIDDLE a
+> small low wooden stage with a microphone stand and bunting; on the RIGHT a long dim
+> corridor leading away; a big round clock high on the wall. No people.
+
+**40. The evidence room.**
+> [the style] A small windowless evidence room in a courthouse basement: on the LEFT a
+> heavy grey door with a key card reader beside it; in the MIDDLE metal shelves with
+> labelled boxes, and one EMPTY space at eye level with a clean square in the dust. Cool
+> light. No people.
+
+**41. Prosecutor Vance's office.**
+> [the style] A neat, old-fashioned lawyer's office in burgundy and dark wood: on the LEFT a
+> coat stand with a long dark coat on it; in the MIDDLE a polished desk with law books and
+> papers; on the RIGHT, near the window, a small metal waste bin. No people.
+
+**42. Pike Development.**
+> [the style] A sleek modern office of glass and grey: across the back wall, big blueprints
+> of a tall hotel pinned up; on the RIGHT, leaning in the corner, a long black architect's
+> map tube; a model of the hotel on a table. No people.
+
+## Teo's photo (43)
+
+**43. The photo of the open house.** WIDE (16:9). Students point at the proof, so keep it where asked.
+> [the style] A photo taken from the back of a crowded courthouse lobby during an evening
+> party: the backs of guests' heads along the bottom, potted plants at both sides, and in
+> the MIDDLE on a small stage at a microphone, a tall man with slicked-back steel-grey hair
+> in a burgundy three-piece suit and white cravat, making a speech.
+
+## The third icon sheet (44)
+
+**44. Evidence icons and award emblems.** SQUARE (1:1), MAGENTA, FOUR across and FOUR down.
+> [the style] Sixteen small objects in a grid of four across and four down, each on its own
+> with clear space round it, seen a little from above: a white plastic key card; a long black
+> map tube; an old rolled charter with a red wax seal; a blue hotel blueprint; then twelve
+> gold award medals on short ribbons, each with a different picture on it: a lighthouse; a
+> sailing cup; a gull; a rolled scroll; a sparkle; an eye; an ear; two linked rings; a
+> question mark; a rising sun; a small courthouse; an open book. Flat magenta (#FF00FF)
+> background.

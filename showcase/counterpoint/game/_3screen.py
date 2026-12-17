@@ -113,7 +113,7 @@ def draw_toasts(x=VIEW_W / 2):
     global_vars.toasts = [t for t in toasts if t[1] > 0]
 
 
-def toast(words):
+def toast(words, steps=160):
     if getattr(global_vars, "toasts", None) is None:
         global_vars.toasts = []
-    global_vars.toasts.append([words, 160])
+    global_vars.toasts.append([words, steps])

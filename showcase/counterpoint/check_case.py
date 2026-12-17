@@ -13,6 +13,8 @@ HOW A CASE IS WRITTEN (a file is blocks, each starting with a === line; // is a 
     court: court_open                    the label the trial starts at
     ready: report, map, ...              the evidence needed before the trial
     ready_label: all_found               played as the last of it is found; it ends in > court
+    seats: vance witness                 (optional) where someone stands in court in this case,
+                                         if not their usual seat (a prosecutor who's charged)
 
     === evidence
     @map Museum map | map                a key, its name, its icon (ICONS in the rules)
@@ -201,7 +203,7 @@ def read_file(f):
                 raise Bad(f"{where}: === needs what it starts")
             if w[0] == "case" and len(w) == 2 and case is None:
                 case = {"key": check_key(w[1], where), "title": None, "start": None, "court": None, "ready": [],
-                        "ready_label": None, "evidence": {}, "places": {}, "labels": {}, "deductions": [],
+                        "ready_label": None, "seats": {}, "evidence": {}, "places": {}, "labels": {}, "deductions": [],
                         "file": f.name}
                 cur = ("case", case)
             elif case is None:
@@ -235,10 +237,17 @@ def read_file(f):
             ev_open = None
             continue
         if kind == "case":
-            m = re.match(r"(title|start|court|ready|ready_label):\s*(.+)$", s)
+            m = re.match(r"(title|start|court|ready|ready_label|seats):\s*(.+)$", s)
             if not m:
                 raise Bad(f"{where}: can't read {s!r}")
             k, v = m.groups()
+            if k == "seats":
+                for pair in v.split(","):
+                    ws = pair.split()
+                    if len(ws) != 2 or ws[0] not in PEOPLE or ws[1] not in GAME["SEATS"]:
+                        raise Bad(f"{where}: seats are 'person seat, …' (a seat is one of {', '.join(GAME['SEATS'])}): {pair.strip()!r}")
+                    thing["seats"][ws[0]] = ws[1]
+                continue
             thing[k] = keys(v) if k == "ready" else (v if k == "title" else check_key(v, where))
         elif kind == "evidence":
             if s.startswith("@"):
@@ -594,7 +603,7 @@ def compiled(cases):
     for k, c in cases.items():
         out[k] = {
             "key": k, "title": c["title"], "start": c["start"], "court": c["court"], "ready": c["ready"],
-            "ready_label": c["ready_label"], "evidence": c["evidence"],
+            "ready_label": c["ready_label"], "seats": c["seats"], "evidence": c["evidence"],
             "deductions": [{x: v for x, v in d.items() if x != "where"} for d in c["deductions"]],
             "places": {pk: {x: (v if x != "talks" else [dict(t, knots=knots_in(c["labels"], t["label"])) for t in v])
                             for x, v in p.items() if x != "where"} for pk, p in c["places"].items()},

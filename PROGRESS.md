@@ -1,6 +1,23 @@
 # Progress
 
-## Counterpoint, phase 2: two more cases and three new tools (2026-12-17, waiting for review)
+## Counterpoint, phase 3: the last case and awards (2026-12-17, waiting for review)
+
+- **Case 4, "The Harbor Charter"** (`cases/04_charter.txt`): Prosecutor Vance is charged with stealing the town's
+  1890 charter (the waterfront belongs to the people) from the courthouse's evidence room, and asks Juno to defend
+  him; a city prosecutor, Iris Thorne, takes his place. The developer Desmond Pike took Vance's key card from his
+  coat in the unwatched cloakroom while Vance gave a speech. Every tool comes back: two deductions, a clerk tied in
+  two knots, pointing at Vance on stage in Teo's photo, three testimonies and a last question.
+- A case can stand someone at another seat (`seats: vance witness`): the checker reads it, `seat_of` uses it.
+- **Awards** (`AWARDS` in the rules, `_2awards.py`): twelve, one per case and eight for how a case went (no wrong
+  answer, every spot, every knot, every deduction, every statement pressed, a comeback, every piece of evidence,
+  every case). Read from the case as it's solved, kept across games (save "awards"), each told once by a toast;
+  the Awards screen (from the title) shows them all, earned ones lit.
+- **Pictures 35-44 are in PROMPTS.md** (Thorne, Bram, Pike, two new faces for Vance, four places, Teo's photo, a
+  4 × 4 sheet of icons and award emblems). Stand-ins meanwhile; Vance's new faces borrow his nearest own.
+- Tests: case 4 played whole, Vance at the witness stand, the awards from every kind of case, the screen, the
+  checker's seats; 7 sabotage cases.
+
+## Counterpoint, phase 2: two more cases and three new tools (2026-12-17, committed)
 
 - **Case 2, "The Regatta Cup"** (`cases/02_cup.txt`): the yacht club's cup found in Rosa Quill's sail bag, 16 and
   the best sailor in the harbor. Commodore Hale took it while his slideshow ran itself, so his grandson could win

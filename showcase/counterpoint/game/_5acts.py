@@ -57,6 +57,7 @@ def finish_case(cs):
     global_vars.cs = None
     save_set("case", None)
     toast(f"Case solved: {CASES[cs['case']]['title']}!" if first else "Case solved again!")
+    keep_awards(cs, done)
 
 
 # ---- what each button does
@@ -74,6 +75,9 @@ def do_act(what, arg=None):
         return
     if what == "continue":
         room_goto("Case")
+        return
+    if what == "awards":
+        room_goto("Awards")
         return
     if what == "sure":
         global_vars.sure = arg
