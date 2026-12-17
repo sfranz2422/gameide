@@ -444,6 +444,18 @@ on("candlemate")("Candlemate's board", () => {
   });
 });
 
+on("counterpoint")("Counterpoint's board", () => {
+  it("is cases solved, each counted once however often it's solved", async () => {
+    const g = await start(builtAt("counterpoint"));
+    expect(g.project.settings.scoreboard).toEqual({ unit: "cases" });
+    g.py('cs = new_case("lens")\ncs["solved"] = True\nfinish_case(cs)');
+    g.step();
+    g.py('cs = new_case("lens")\ncs["solved"] = True\nfinish_case(cs)');
+    g.step();
+    expect(g.scores).toEqual([1]);                // solved again: still one case
+  });
+});
+
 on("gloom")("Gloomwick's board", () => {
   it("is the deepest floor reached, told as each floor is entered", async () => {
     const g = await start(builtAt("gloom"));

@@ -30,6 +30,7 @@ const BUDGETS: [game: string, zip: string, mb: number][] = [
   ["rattletrap", "Rattletrap.zip", 1.9],
   ["wickjack", "Wickjack.zip", 2.8],
   ["candlemate", "Candlemate.zip", 2.5],     // phase 2 brought the Peddler, the camp, 20 relics and 8 rites; phase 3 omens, scars and five Wardens
+  ["counterpoint", "Counterpoint.zip", 6.0],  // the teacher's 20 Gemini pictures: eight people's faces, ten rooms
 ];
 
 describe("showcase downloads", () => {

@@ -1,0 +1,607 @@
+#!/usr/bin/env python3
+"""
+Builds the showcase game "Counterpoint" as a GameIDE project zip: a courtroom mystery.
+Juno Reyes, a new defense lawyer in the harbour town of Port Merrow, investigates
+(examine places, talk to people, gather evidence into the Court Record), then
+cross-examines witnesses in court: press a statement to hear more, or present the
+evidence that proves it wrong. The board is cases solved.
+
+    python3 showcase/counterpoint/build.py      # → showcase/counterpoint/out/Counterpoint.zip (and project.json)
+
+THE BUILD REFUSES A CASE THAT CAN'T BE SOLVED (check_case.py: evidence the trial wants
+that the investigation never finds, a testimony with no lie in it, a label nothing
+plays...). A refused build leaves the old out/, so the build writes out/source.txt, a
+fingerprint of game/, cases/ and the checker, and counterpoint.test.ts fails when it
+isn't today's.
+
+The pictures are the teacher's Gemini art (PROMPTS.md), cut into art/ by cut_sheets.py.
+Any picture not in art/ is a stand-in drawn here, so the game builds and plays with only
+this file, game/ and cases/.
+
+THE GAME IS OBJECTS: Title and Stage are the screens; Person, Textbox, Spot, Record,
+Shout, Gavel and Verdict are what's on them; a Button is a button. Every number and
+person is game/_1rules.py, every rule game/_2case.py.
+"""
+import hashlib
+import importlib.util
+import json
+import math
+import random
+import sys
+import zlib
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+HERE = Path(__file__).resolve().parent
+_tw = _load("thornwood_build", HERE.parent / "build.py")
+_cases = _load("counterpoint_cases", HERE / "check_case.py")
+GAME = {}
+exec((HERE / "game" / "_1rules.py").read_text(), GAME)
+VIEW_W, VIEW_H = GAME["VIEW_W"], GAME["VIEW_H"]
+PEOPLE, ICONS, SEATS = GAME["PEOPLE"], GAME["ICONS"], GAME["SEATS"]
+ART = HERE / "art"
+FONTS = HERE / "fonts"
+BANGERS = FONTS / "bangers-latin-400-normal.woff2"
+NUNITO = FONTS / "nunito-latin-700-normal.woff2"
+NUNITO_BOLD = FONTS / "nunito-latin-800-normal.woff2"
+PERSON = (480, 520)     # a person's picture: origin at the bottom middle (cut_sheets.py's FRAME)
+BUST = (400, 470)             # a stand-in is drawn this size at the top of it, its body carried on below
+ICON = 96
+S = 3                   # stand-ins are drawn 3 times bigger and shrunk, for smooth edges
+
+
+class Counterpoint(_tw.Project):
+    SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
+
+    def font(self, name, path):
+        self.p["fonts"].append({"id": _tw.new_id(), "name": name, "asset": self.asset(path.read_bytes(), "woff2")})
+
+    def write(self, path):
+        import zipfile
+        index = {i: f"assets/{i}.{ext}" for i, (_, ext) in self.assets.items()}
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("project.json", json.dumps(self.p, indent=1))
+            z.writestr("assets/index.json", json.dumps(index, indent=1))
+            for i, (data, ext) in self.assets.items():
+                z.writestr(index[i], data)
+            z.writestr("README.txt", f"{self.p['name']}\n\nA GameIDE project. To open it, go to GameIDE's front page and use Import.\n\n"
+                       "Counterpoint's town, people and cases are original to this game.\n"
+                       + ("Pictures made with Google Gemini.\n" if ART.exists() and any(ART.glob("*.png"))
+                          else "Pictures: stand-ins drawn by its build.\n")
+                       + "Type: Bangers and Nunito (SIL Open Font License 1.1, below).\n\n"
+                       + (FONTS / "Bangers-OFL.txt").read_text() + "\n\n" + (FONTS / "Nunito-OFL.txt").read_text())
+
+
+def have(name):
+    return (ART / f"{name}.png").exists()
+
+
+def art(name):
+    return Image.open(ART / f"{name}.png").convert("RGBA")
+
+
+def fit_into(im, size, fill=False, bottom=False):
+    """A picture fitted inside `size` (its shape kept), in the middle of a clear box that
+    size (or standing on its bottom edge); with `fill`, it covers the box."""
+    k = (max if fill else min)(size[0] / im.width, size[1] / im.height)
+    small = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    y = size[1] - small.height if bottom else (size[1] - small.height) // 2
+    out.alpha_composite(small, ((size[0] - small.width) // 2, max(0, y))) if not fill else \
+        out.paste(small, ((size[0] - small.width) // 2, (size[1] - small.height) // 2))
+    return out
+
+
+def canvas(size, colour=(0, 0, 0, 0)):
+    return Image.new("RGBA", (size[0] * S, size[1] * S), colour)
+
+
+def done(im, size):
+    return im.resize(size, Image.LANCZOS)
+
+
+def B(*v):
+    return tuple(x * S for x in v)
+
+
+def hexrgb(h, a=255):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (a,)
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c[:3]) + (c[3] if len(c) > 3 else 255,)
+
+
+def gradient(size, top, bottom):
+    im = Image.new("RGBA", size)
+    d = ImageDraw.Draw(im)
+    for y in range(size[1]):
+        k = y / size[1]
+        d.line((0, y, size[0], y), fill=tuple(int(top[i] + (bottom[i] - top[i]) * k) for i in range(3)) + (255,))
+    return im
+
+
+# ---------------------------------------------------------------- places
+
+def wood_wall(im, y0, y1, colour, seed):
+    d = ImageDraw.Draw(im)
+    rng = random.Random(seed)
+    d.rectangle((0, y0, VIEW_W, y1), fill=colour)
+    for x in range(0, VIEW_W, 64):
+        d.line((x, y0, x, y1), fill=shade(colour, 0.75), width=2)
+        for _ in range(3):
+            yy = rng.randrange(y0, y1)
+            d.line((x + 6, yy, x + 58, yy + rng.randrange(-3, 3)), fill=shade(colour, 0.9), width=1)
+
+
+def window(im, x, y, w, h, sea=True):
+    d = ImageDraw.Draw(im)
+    sky = gradient((w, h), (150, 190, 210), (220, 230, 225))
+    if sea:
+        sd = ImageDraw.Draw(sky)
+        sd.rectangle((0, h * 0.62, w, h), fill=(48, 110, 130))
+        sd.rectangle((w * 0.7, h * 0.25, w * 0.76, h * 0.62), fill=(230, 226, 214))     # the lighthouse
+        sd.polygon((w * 0.69, h * 0.25, w * 0.73, h * 0.16, w * 0.77, h * 0.25), fill=(196, 74, 60))
+    im.paste(sky, (x, y))
+    d.rectangle((x - 8, y - 8, x + w + 8, y + h + 8), outline=(60, 44, 34), width=10)
+    d.line((x + w / 2, y, x + w / 2, y + h), fill=(60, 44, 34), width=6)
+    d.line((x, y + h / 2, x + w, y + h / 2), fill=(60, 44, 34), width=6)
+
+
+def floor(im, y0, colour):
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, y0, VIEW_W, VIEW_H), fill=colour)
+    for k in range(10):
+        y = y0 + (VIEW_H - y0) * (k / 10) ** 1.6
+        d.line((0, y, VIEW_W, y), fill=shade(colour, 0.85), width=2)
+
+
+def place_stand_in(pic):
+    """A plain painted-ish room for each place, its spots drawn where the case says."""
+    im = gradient((VIEW_W, VIEW_H), (40, 58, 80), (24, 36, 52))
+    d = ImageDraw.Draw(im)
+    if pic == "office":
+        wood_wall(im, 0, 380, (150, 108, 74), 1)
+        window(im, 610, 150, 220, 170)
+        floor(im, 380, (98, 70, 52))
+        d = ImageDraw.Draw(im)
+        d.rectangle((100, 300, 360, 400), fill=(96, 60, 40))            # Mr. Okafor's desk
+        d.rectangle((110, 280, 350, 300), fill=(120, 80, 54))
+        d.ellipse((290, 250, 330, 284), fill=(70, 130, 70))              # the fern
+        d.rectangle((150, 266, 170, 284), fill=(230, 210, 120))          # the lamp's note
+    elif pic == "detention":
+        im = gradient((VIEW_W, VIEW_H), (150, 156, 160), (110, 116, 122))
+        window(im, 140, 110, 170, 200, sea=True)
+        d = ImageDraw.Draw(im)
+        for x in range(150, 310, 30):
+            d.line((x, 110, x, 310), fill=(50, 52, 56), width=6)
+        floor(im, 400, (92, 96, 100))
+        d = ImageDraw.Draw(im)
+        d.rectangle((330, 340, 1000, 410), fill=(130, 120, 106))         # the table
+        d.rectangle((400, 290, 580, 350), fill=(210, 200, 170))          # the property bag
+        d.polygon((400, 290, 490, 270, 580, 290), fill=(190, 180, 150))
+        d.rectangle((600, 60, 1010, 340), outline=(220, 230, 235), width=6)   # the glass
+    elif pic == "lobby":
+        im = gradient((VIEW_W, VIEW_H), (200, 190, 170), (160, 150, 132))
+        d = ImageDraw.Draw(im)
+        for x in (60, 420, 900):
+            d.rectangle((x, 40, x + 50, 420), fill=(222, 214, 196))           # columns
+        floor(im, 410, (120, 92, 70))
+        d = ImageDraw.Draw(im)
+        d.rectangle((70, 120, 280, 330), fill=(140, 96, 60))              # the noticeboard
+        rng = random.Random(4)
+        for _ in range(7):
+            x, y = rng.randrange(80, 230), rng.randrange(130, 280)
+            d.rectangle((x, y, x + 48, y + 40), fill=rng.choice([(245, 240, 220), (250, 220, 120), (200, 230, 240)]))
+        d.rectangle((300, 300, 600, 410), fill=(80, 56, 40))              # the front desk
+        d.rectangle((290, 288, 610, 304), fill=(110, 78, 56))
+        d.ellipse((380, 380, 440, 404), fill=(70, 52, 34))                # the boots under it
+        d.ellipse((450, 380, 510, 404), fill=(70, 52, 34))
+    elif pic == "gallery":
+        im = gradient((VIEW_W, VIEW_H), (34, 40, 60), (20, 24, 36))
+        floor(im, 360, (64, 56, 52))
+        d = ImageDraw.Draw(im)
+        d.rectangle((30, 90, 220, 400), fill=(70, 74, 86), outline=(120, 120, 130), width=6)   # the back door
+        d.rectangle((180, 240, 200, 260), fill=(200, 190, 120))
+        d.rectangle((330, 250, 470, 350), fill=(60, 50, 44))              # the case's plinth
+        d.rectangle((310, 110, 490, 250), outline=(200, 230, 240), width=4)
+        d.rectangle((314, 114, 486, 246), fill=(70, 90, 110))
+        rng = random.Random(9)
+        x = 220
+        while x < 480:                                                      # muddy prints
+            d.ellipse((x, 380 + (x // 30 % 2) * 14, x + 26, 392 + (x // 30 % 2) * 14), fill=(52, 40, 30))
+            x += 34
+    elif pic == "curator":
+        wood_wall(im, 0, 390, (110, 70, 60), 3)
+        floor(im, 390, (80, 54, 46))
+        d = ImageDraw.Draw(im)
+        for k in range(3):                                                  # the photographs
+            x = 120 + k * 90
+            d.rectangle((x, 110, x + 70, 200 + (k % 2) * 60), fill=(230, 220, 200), outline=(40, 30, 24), width=4)
+            d.rectangle((x + 10, 120, x + 60, 180), fill=(150, 140, 120))
+        d.rectangle((420, 300, 1000, 400), fill=(90, 56, 40))
+    else:
+        d.rectangle((0, 380, VIEW_W, VIEW_H), fill=(30, 30, 40))
+    return im.filter(ImageFilter.GaussianBlur(0.8))
+
+
+def place_picture(pic):
+    if have(f"place_{pic}"):
+        return fit_into(art(f"place_{pic}"), (VIEW_W, VIEW_H), fill=True)
+    return place_stand_in(pic)
+
+
+# ---------------------------------------------------------------- the courtroom
+
+def court_stand_in(seat):
+    wall = {"defense": (70, 96, 120), "prosecution": (96, 64, 72), "witness": (80, 88, 100), "judge": (60, 70, 92)}[seat]
+    im = gradient((VIEW_W, VIEW_H), shade(wall, 1.2), shade(wall, 0.7))
+    d = ImageDraw.Draw(im)
+    for x in range(0, VIEW_W, 128):
+        d.rectangle((x + 10, 40, x + 118, 330), outline=shade(wall, 0.8), width=4)
+    if seat == "judge":
+        d.ellipse((VIEW_W / 2 - 110, 20, VIEW_W / 2 + 110, 240), fill=(196, 160, 80), outline=(120, 90, 40), width=8)
+        d.ellipse((VIEW_W / 2 - 60, 70, VIEW_W / 2 + 60, 190), outline=(120, 90, 40), width=6)
+    if seat in ("defense", "prosecution"):
+        x = 120 if seat == "defense" else VIEW_W - 320
+        window(im, x, 70, 200, 220, sea=seat == "defense")
+    return im.filter(ImageFilter.GaussianBlur(0.6))
+
+
+def bench_stand_in(seat):
+    """The desk in front of whoever speaks, over them: drawn on a clear screen-sized picture."""
+    im = Image.new("RGBA", (VIEW_W, VIEW_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    wood = (120, 78, 50, 255)
+    if seat in ("defense", "prosecution"):
+        d.rectangle((0, 380, VIEW_W, VIEW_H), fill=wood)
+        d.rectangle((0, 366, VIEW_W, 386), fill=shade(wood, 1.2))
+        x = 160 if seat == "defense" else VIEW_W - 360
+        d.rectangle((x, 350, x + 180, 372), fill=(240, 236, 220, 255))       # papers
+    elif seat == "witness":
+        d.rectangle((240, 400, VIEW_W - 240, VIEW_H), fill=wood)
+        d.rectangle((226, 386, VIEW_W - 226, 404), fill=shade(wood, 1.2))
+        for x in range(270, VIEW_W - 240, 60):
+            d.rectangle((x, 420, x + 30, VIEW_H), fill=shade(wood, 0.85))
+    else:
+        d.rectangle((0, 400, VIEW_W, VIEW_H), fill=shade(wood, 0.85))
+        d.rectangle((0, 386, VIEW_W, 404), fill=wood)
+        d.ellipse((VIEW_W / 2 + 120, 364, VIEW_W / 2 + 180, 392), fill=(150, 100, 60, 255))   # the gavel's block
+    return im
+
+
+def court_picture(seat):
+    if have(f"court_{seat}"):
+        return fit_into(art(f"court_{seat}"), (VIEW_W, VIEW_H), fill=True)
+    return court_stand_in(seat)
+
+
+# Where each desk stands on the screen when it's the teacher's picture: its width, and how far down
+# its top edge is. The rest runs off the screen's bottom, behind the words, so only the top shows,
+# in front of the person standing at it. Scaled to the screen's width, the witness stand was enormous.
+BENCH = {"defense": (1040, 366), "prosecution": (1040, 366), "witness": (600, 384), "judge": (1000, 352)}
+
+
+def bench_picture(seat):
+    if have(f"bench_{seat}"):
+        b = art(f"bench_{seat}")
+        w, top = BENCH[seat]
+        b = b.resize((w, round(b.height * w / b.width)), Image.LANCZOS)
+        im = Image.new("RGBA", (VIEW_W, VIEW_H), (0, 0, 0, 0))
+        im.alpha_composite(b.crop((0, 0, w, min(b.height, VIEW_H - top))), ((VIEW_W - w) // 2, top)) if w <= VIEW_W else \
+            im.alpha_composite(b.crop(((w - VIEW_W) // 2, 0, (w + VIEW_W) // 2, min(b.height, VIEW_H - top))), (0, top))
+        return im
+    return bench_stand_in(seat)
+
+
+# ---------------------------------------------------------------- people
+
+def person_stand_in(who, mood):
+    """A bust: shoulders, a head, hair, and a face that shows the mood."""
+    w, h = BUST
+    hair, clothes, skin = (hexrgb(c) for c in PEOPLE[who]["colours"])
+    im = canvas(BUST)
+    d = ImageDraw.Draw(im)
+    cx = w / 2
+    # shoulders and body
+    d.rounded_rectangle(B(cx - 150, 300, cx + 150, h + 40), radius=60 * S, fill=clothes)
+    d.rectangle(B(cx - 26, 260, cx + 26, 312), fill=shade(skin, 0.9))
+    if who == "judge":
+        d.polygon(B(cx - 40, 300, cx, 360, cx + 40, 300), fill=(240, 240, 240))
+    elif who == "vance":
+        d.polygon(B(cx - 30, 300, cx, 380, cx + 30, 300), fill=(230, 220, 210))
+        d.polygon(B(cx - 16, 306, cx, 350, cx + 16, 306), fill=(200, 70, 80))
+    elif who in ("juno", "pell", "odette"):
+        d.polygon(B(cx - 50, 300, cx, 400, cx + 50, 300), fill=(236, 232, 222))
+    if who == "teo":
+        d.line(B(cx - 110, 300, cx + 70, 420), fill=(30, 30, 30), width=8 * S)
+        d.rounded_rectangle(B(cx + 40, 380, cx + 120, 440), radius=8 * S, fill=(40, 40, 46))
+        d.ellipse(B(cx + 62, 392, cx + 98, 428), fill=(90, 120, 150))
+    if who == "dunn":
+        d.rectangle(B(cx + 60, 340, cx + 96, 370), fill=(210, 180, 90))      # a badge
+    if who == "juno":
+        d.ellipse(B(cx + 60, 340, cx + 84, 364), fill=(220, 180, 80))        # the lawyer's pin
+    # head
+    d.ellipse(B(cx - 78, 100, cx + 78, 290), fill=skin)
+    # hair (and hats)
+    if who == "judge":
+        d.pieslice(B(cx - 86, 80, cx + 86, 250), 180, 360, fill=hair)
+    elif who == "vance":
+        d.pieslice(B(cx - 84, 88, cx + 84, 230), 180, 360, fill=hair)
+        d.polygon(B(cx - 84, 160, cx - 20, 110, cx + 84, 150, cx + 84, 120, cx - 60, 96), fill=hair)
+    elif who == "juno":
+        d.pieslice(B(cx - 90, 86, cx + 90, 250), 180, 360, fill=hair)
+        d.rectangle(B(cx - 92, 166, cx - 62, 290), fill=hair)
+        d.rectangle(B(cx + 62, 166, cx + 92, 290), fill=hair)
+    elif who == "teo":
+        for k in range(7):
+            x = cx - 80 + k * 26
+            d.polygon(B(x, 150, x + 14, 70 + (k % 2) * 20, x + 30, 150), fill=hair)
+        d.pieslice(B(cx - 82, 90, cx + 82, 220), 180, 360, fill=hair)
+    elif who == "odette":
+        d.ellipse(B(cx - 70, 40, cx + 30, 130), fill=hair)
+        d.pieslice(B(cx - 84, 90, cx + 84, 240), 180, 360, fill=hair)
+    elif who == "milo":
+        d.chord(B(cx - 86, 70, cx + 86, 210), 180, 360, fill=(70, 120, 90))
+        d.rectangle(B(cx - 86, 130, cx + 86, 150), fill=(60, 100, 76))
+    elif who == "pell":
+        d.rectangle(B(cx - 70, 60, cx + 70, 130), fill=(90, 80, 70))
+        d.rectangle(B(cx - 120, 120, cx + 120, 140), fill=(80, 70, 60))
+    elif who == "dunn":
+        d.chord(B(cx - 84, 80, cx + 84, 200), 180, 360, fill=(40, 52, 80))
+        d.rectangle(B(cx - 100, 130, cx + 60, 146), fill=(30, 40, 64))
+        d.ellipse(B(cx - 12, 92, cx + 12, 116), fill=(210, 180, 90))
+    # the face
+    ink = (30, 24, 28)
+    ey = 190
+    lx, rx = cx - 32, cx + 32
+    brow = {"normal": (0, 0), "think": (-6, 4), "shock": (-12, -12), "confident": (-8, 4), "sweat": (6, -6),
+            "happy": (-6, -6), "worried": (8, -8), "smug": (4, 8), "angry": (10, -10), "sad": (10, -10),
+            "stern": (6, -6), "surprised": (-12, -12), "broken": (14, -14)}.get(mood, (0, 0))
+    # brows: (inner end's lift, outer end's lift): angry pulls the inner ends down
+    d.line(B(lx - 22, ey - 26 - brow[1], lx + 14, ey - 26 + brow[0]), fill=shade(hair, 0.8), width=6 * S)
+    d.line(B(rx - 14, ey - 26 + brow[0], rx + 22, ey - 26 - brow[1]), fill=shade(hair, 0.8), width=6 * S)
+    if mood in ("shock", "surprised"):
+        for x in (lx, rx):
+            d.ellipse(B(x - 14, ey - 14, x + 14, ey + 14), fill=(250, 250, 250), outline=ink, width=3 * S)
+            d.ellipse(B(x - 5, ey - 5, x + 5, ey + 5), fill=ink)
+    elif mood in ("happy", "smug", "confident") and mood != "confident":
+        for x in (lx, rx):
+            d.arc(B(x - 12, ey - 8, x + 12, ey + 10), 200, 340, fill=ink, width=4 * S)
+    elif mood == "broken":
+        for x in (lx, rx):
+            d.line(B(x - 10, ey - 10, x + 10, ey + 10), fill=ink, width=4 * S)
+            d.line(B(x - 10, ey + 10, x + 10, ey - 10), fill=ink, width=4 * S)
+    else:
+        off = 6 if mood == "think" else 0
+        for x in (lx, rx):
+            d.ellipse(B(x - 8 + off, ey - 8, x + 8 + off, ey + 8), fill=ink)
+    my = 246
+    if mood in ("happy", "confident", "smug"):
+        d.arc(B(cx - 30, my - 26, cx + 30, my + 12), 20, 160, fill=ink, width=5 * S)
+    elif mood in ("shock", "surprised"):
+        d.ellipse(B(cx - 14, my - 14, cx + 14, my + 18), fill=ink)
+    elif mood in ("sad", "worried", "angry", "stern", "sweat", "broken"):
+        d.arc(B(cx - 26, my - 4, cx + 26, my + 30), 200, 340, fill=ink, width=5 * S)
+    else:
+        d.line(B(cx - 20, my, cx + 20, my), fill=ink, width=5 * S)
+    if mood in ("sweat", "worried"):
+        d.ellipse(B(cx + 70, 150, cx + 90, 180), fill=(150, 200, 240))
+        d.polygon(B(cx + 70, 162, cx + 80, 136, cx + 90, 162), fill=(150, 200, 240))
+    if who == "odette":
+        for x in (lx, rx):
+            d.ellipse(B(x - 18, ey - 16, x + 18, ey + 16), outline=(60, 40, 30), width=3 * S)
+    bust = done(im, BUST)
+    out = Image.new("RGBA", PERSON, (0, 0, 0, 0))
+    mid, left = PERSON[0] / 2, (PERSON[0] - BUST[0]) // 2
+    ImageDraw.Draw(out).rectangle((mid - 150, BUST[1] - 60, mid + 150, PERSON[1]), fill=clothes)
+    out.alpha_composite(bust, (left, 0))
+    if mood == "broken":
+        grey = Image.new("RGBA", PERSON, (40, 40, 60, 90))
+        out = Image.alpha_composite(out, Image.composite(grey, Image.new("RGBA", PERSON, (0, 0, 0, 0)), out.split()[3]))
+    return out
+
+
+def person_frames(who):
+    out = []
+    for mood in PEOPLE[who]["moods"]:
+        name = f"person_{who}_{mood}"
+        out.append(fit_into(art(name), PERSON, bottom=True) if have(name) else person_stand_in(who, mood))
+    return out
+
+
+# ---------------------------------------------------------------- evidence icons
+
+def icon_stand_in(name):
+    im = canvas((ICON, ICON))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle(B(2, 2, 94, 94), radius=14 * S, fill=(236, 226, 204), outline=(60, 50, 40), width=3 * S)
+    ink = (50, 40, 36)
+    if name in ("paper", "statement", "notice"):
+        d.rectangle(B(26, 14, 70, 82), fill=(255, 252, 240), outline=ink, width=2 * S)
+        for y in range(26, 74, 9):
+            d.line(B(32, y, 64, y), fill=(120, 120, 140), width=2 * S)
+        if name == "notice":
+            d.ellipse(B(42, 8, 54, 20), fill=(200, 60, 60))
+        if name == "statement":
+            d.polygon(B(56, 70, 76, 88, 70, 66), fill=(255, 252, 240), outline=ink)
+    elif name == "map":
+        d.polygon(B(12, 22, 36, 14, 60, 22, 84, 14, 84, 76, 60, 84, 36, 76, 12, 84), fill=(200, 220, 190), outline=ink)
+        d.line(B(36, 14, 36, 76), fill=ink, width=2 * S)
+        d.line(B(60, 22, 60, 84), fill=ink, width=2 * S)
+        d.line(B(20, 50, 76, 40), fill=(200, 60, 60), width=3 * S)
+    elif name == "photo":
+        d.rectangle(B(16, 14, 80, 84), fill=(250, 250, 246), outline=ink, width=2 * S)
+        d.rectangle(B(22, 20, 74, 66), fill=(90, 120, 150))
+        d.ellipse(B(34, 40, 62, 62), fill=(70, 52, 34))
+    elif name == "case":
+        d.rectangle(B(22, 62, 74, 84), fill=(90, 60, 40), outline=ink, width=2 * S)
+        d.rectangle(B(26, 18, 70, 62), fill=(190, 220, 236), outline=ink, width=2 * S)
+    elif name == "boots":
+        d.polygon(B(26, 14, 52, 14, 54, 60, 82, 66, 82, 82, 24, 82), fill=(60, 70, 60), outline=ink)
+    elif name == "mop":
+        d.line(B(70, 10, 40, 64), fill=(150, 110, 70), width=5 * S)
+        for k in range(7):
+            d.line(B(40, 64, 22 + k * 7, 86), fill=(220, 220, 200), width=4 * S)
+    elif name == "prints":
+        for k, (x, y) in enumerate(((22, 60), (44, 40), (60, 66), (70, 22))):
+            d.ellipse(B(x, y, x + 16, y + 24), fill=(90, 66, 44))
+    elif name == "lens":
+        for r in (36, 26, 16, 6):
+            d.ellipse(B(48 - r, 48 - r, 48 + r, 48 + r), outline=(200, 160, 60), width=3 * S)
+    elif name == "key":
+        d.ellipse(B(14, 30, 44, 60), outline=(190, 150, 60), width=6 * S)
+        d.line(B(44, 45, 84, 45), fill=(190, 150, 60), width=6 * S)
+        d.line(B(74, 45, 74, 60), fill=(190, 150, 60), width=5 * S)
+    elif name == "badge":
+        d.polygon(B(48, 12, 78, 24, 74, 62, 48, 84, 22, 62, 18, 24), fill=(200, 170, 80), outline=ink)
+    return done(im, (ICON, ICON))
+
+
+def icon_picture(name):
+    if have(f"icon_{name}"):
+        return fit_into(art(f"icon_{name}"), (ICON, ICON))
+    return icon_stand_in(name)
+
+
+# ---------------------------------------------------------------- the rest
+
+def gavel(size):
+    w, h = size
+    im = canvas(size)
+    d = ImageDraw.Draw(im)
+    wood, dark = (150, 96, 54), (80, 50, 30)
+    d.line(B(w * 0.2, h * 0.85, w * 0.62, h * 0.38), fill=wood, width=int(max(3, w * 0.07) * S))
+    d.rounded_rectangle(B(w * 0.42, h * 0.08, w * 0.94, h * 0.5), radius=int(w * 0.06 * S), fill=wood, outline=dark,
+                        width=max(1, int(w * 0.02)) * S)
+    d.rectangle(B(w * 0.5, h * 0.08, w * 0.56, h * 0.5), fill=dark)
+    d.rectangle(B(w * 0.8, h * 0.08, w * 0.86, h * 0.5), fill=dark)
+    return done(im, size)
+
+
+def title_stand_in():
+    im = gradient((VIEW_W, VIEW_H), (30, 50, 80), (230, 140, 100))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 380, VIEW_W, VIEW_H), fill=(30, 70, 96))
+    d.rectangle((760, 170, 810, 380), fill=(236, 230, 214))          # the lighthouse
+    d.polygon((752, 170, 785, 120, 818, 170), fill=(196, 74, 60))
+    for k in range(5):                                               # the town along the harbour
+        x = 60 + k * 120
+        d.rectangle((x, 300 - k % 2 * 30, x + 90, 380), fill=(26, 40, 60))
+        d.polygon((x - 6, 300 - k % 2 * 30, x + 45, 260 - k % 2 * 30, x + 96, 300 - k % 2 * 30), fill=(30, 46, 70))
+    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse((735, 110, 835, 180), fill=(255, 230, 150, 160))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
+    return im
+
+
+def make_sounds(P):
+    tone, join, lowpass, mix = _tw.tone, _tw.join, _tw.lowpass, _tw.mix
+    P.sound("click", tone(0.03, 620, 480, "square", 0.1))
+    P.sound("nope", join(tone(0.08, 180, 150, "square", 0.12), tone(0.12, 120, 100, "square", 0.12)))
+    P.sound("step", lowpass(tone(0.12, 0, 0, "noise", 0.25, seed=5), 0.2, 0.05))
+    P.sound("blip", tone(0.035, 760, 760, "square", 0.12))
+    P.sound("blip_low", tone(0.04, 420, 420, "square", 0.12))
+    # the shout: a punch of noise and a bright chord that falls a little
+    P.sound("objection", mix(lowpass(tone(0.12, 0, 0, "noise", 0.6, seed=7), 0.6, 0.1),
+                             tone(0.45, 523, 494, "square", 0.12), tone(0.45, 659, 622, "square", 0.1),
+                             tone(0.45, 784, 740, "tri", 0.18)))
+    P.sound("gavel", join(mix(lowpass(tone(0.05, 0, 0, "noise", 0.8, seed=9), 0.5, 0.1), tone(0.12, 160, 80, "sine", 0.5)),
+                          tone(0.05, 0, 0, "sine", 0.0)))
+    P.sound("cheer", join(*[tone(0.09, f, f, "tri", 0.22) for f in (523, 659, 784)], tone(0.45, 1047, 1047, "tri", 0.22)))
+    P.sound("got", join(tone(0.08, 659, 659, "tri", 0.2), tone(0.2, 988, 988, "tri", 0.2)))
+
+
+def source_print():
+    """A fingerprint of everything the game is built from (its code, cases and checker)."""
+    h = hashlib.sha256()
+    for f in sorted((HERE / "game").glob("*.py")) + sorted((HERE / "cases").glob("*.txt")) + [HERE / "check_case.py"]:
+        h.update(f.name.encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def build(out):
+    bad = _cases.main()
+    if bad:
+        sys.exit("The build stops: a case can't be solved.\n  " + "\n  ".join(bad))
+    cases = _cases.read()
+
+    P = Counterpoint("Counterpoint")
+    P.p["settings"]["scoreboard"] = {"unit": "cases"}
+    P.p["settings"]["pixelScaling"] = False
+    P.font("Bangers", BANGERS)
+    P.font("Nunito", NUNITO)
+    P.font("NunitoBold", NUNITO_BOLD)
+
+    P.sprite("title_art", [fit_into(art("title_art"), (VIEW_W, VIEW_H), fill=True) if have("title_art") else title_stand_in()],
+             (0, 0))
+    pics = set()
+    for c in cases.values():
+        pics |= {p["pic"] for p in c["places"].values()}
+        pics |= {b[1] for beats in c["labels"].values() for b in beats if b[0] == "bg"}
+    for pic in sorted(pics):
+        P.sprite(f"place_{pic}", [place_picture(pic)], (0, 0))
+    for seat in SEATS:
+        P.sprite(f"court_{seat}", [court_picture(seat)], (0, 0))
+        P.sprite(f"bench_{seat}", [bench_picture(seat)], (0, 0))
+    for who in PEOPLE:
+        P.sprite(f"person_{who}", person_frames(who), (PERSON[0] // 2, PERSON[1]))
+    for name in ICONS:
+        P.sprite(f"icon_{name}", [icon_picture(name)], (0, 0))
+    P.sprite("patience", [gavel((30, 26))], (0, 0))
+    P.sprite("gavel_big", [gavel((240, 200))], (120, 100))
+    P.sprite("icon", [done(icon_stand_in("lens"), (64, 64))], (0, 0))
+    make_sounds(P)
+
+    for f in sorted((HERE / "game").glob("_*.py")):
+        head, _ = _tw.read_code(f)
+        P.script(head.get("script", f.stem.strip("_")), f.read_text())
+    # the cases, made from cases/*.txt: after the rules (they name its people), before the case script
+    P.p["scripts"].insert(1, {"id": _tw.new_id(), "name": "cases", "code": _cases.compiled(cases)})
+    files = sorted(f for f in (HERE / "game").glob("*.py") if not f.name.startswith("_"))
+    parsed = {f.stem: _tw.read_code(f) for f in files}
+    for name, (head, _) in parsed.items():
+        P.obj(name, depth=int(head.get("depth", 0)), visible=head.get("visible", "yes") == "yes")
+    for name, (head, events) in parsed.items():
+        o = next(x for x in P.p["objects"] if x["name"] == name)
+        if head.get("sprite"):
+            o["sprite"] = P.sprite_id(head["sprite"])
+        for ev, code in events:
+            o["events"].append({"id": _tw.new_id(), "key": _tw.event_key(ev, P), "mode": "python", "code": code})
+
+    def room(name, placed, colour="#0b1626"):
+        lid = _tw.new_id()
+        P.p["rooms"].append({
+            "id": _tw.new_id(), "name": name, "width": VIEW_W, "height": VIEW_H, "background": colour,
+            "gridWidth": 16, "gridHeight": 16, "snap": False,
+            "layers": [{"id": lid, "name": "Instances", "kind": "instances", "depth": 0, "visible": True, "locked": False}],
+            "camera": {"enabled": True, "width": VIEW_W, "height": VIEW_H, "follow": None, "smoothing": 0},
+            "instances": [{"id": _tw.new_id(), "object": P.obj_id(o), "layer": lid, "x": x, "y": y,
+                           "scaleX": 1, "scaleY": 1, "angle": 0, "code": ""} for o, x, y in placed],
+        })
+
+    # The title first: the game starts in the first room.
+    room("Title", [("Title", 0, 0)])
+    room("Case", [("Stage", 0, 0)])
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    P.write(out)
+    (out.parent / "project.json").write_text(json.dumps(P.p, indent=1))
+    (out.parent / "source.txt").write_text(source_print() + "\n")
+    pictures = sum(1 for _ in ART.glob("*.png")) if ART.exists() else 0
+    print(f"{out}  {out.stat().st_size / 1e6:.1f} MB  {len(P.p['objects'])} objects, {len(cases)} cases, "
+          f"{pictures} of the teacher's pictures")
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "out" / "Counterpoint.zip")

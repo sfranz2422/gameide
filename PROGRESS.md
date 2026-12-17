@@ -1,5 +1,26 @@
 # Progress
 
+## Counterpoint, phase 1: the first case (2026-12-16, committed; the teacher: "much better")
+
+- A courtroom mystery in the genre the teacher asked for (Ace Attorney's), an original one: Juno Reyes, a new
+  defense lawyer in the harbour town of Port Merrow; her friend Teo; Prosecutor Vance; Judge Oduya. Thefts and
+  mysteries, never murders (the teacher's choice). The board is cases solved.
+- Case 1, "The Merrow Light": the town's lighthouse lens stolen in a storm, the night cleaner arrested.
+  Investigate five places (examine spots in the picture, talk to people, move), gathering nine pieces of evidence;
+  then the trial: three cross-examinations (press a statement to hear more, present the evidence that proves it
+  wrong: "OBJECTION!"), a question, two pieces of evidence asked for, a confession, NOT GUILTY.
+- A wrong objection or answer costs one of the judge's five gavels of patience; none left, guilty, and back to the
+  last safe point with full patience. A reload carries on from the very line being read.
+- Cases are text files (cases/*.txt); the build refuses one that can't be solved: evidence the trial wants that the
+  investigation never finds, a testimony with no lie in it, a misspelt person, face, label or piece of evidence, a
+  trial that stops. Plays by mouse, keys (a magnifying glass to examine) or pad.
+- The teacher's 20 Gemini pictures (PROMPTS.md) are cut in (2026-12-17, cut_sheets.py): eight people with all
+  their faces, the courtroom's four walls and desks, the five places, the evidence icons and the title. The spots
+  to examine were measured again on the real places. Examining now works as the genre does: the person steps
+  aside, the words shrink to a strip, and you stay examining until Done looking. Bangers and Nunito type (OFL).
+- Phases to come: 2 more cases and harder tools (deductions joining two clues, pointing at the lie in a picture,
+  witnesses who won't talk until broken), 3 a last case tying them together and awards.
+
 ## Candlemate duels (2026-12-16, waiting for review)
 
 - Two students in a room play each other: "Duel in room ABCD" on the title (the lobby's Find me a match pairs two).

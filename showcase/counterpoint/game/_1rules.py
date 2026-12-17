@@ -1,0 +1,79 @@
+# script: rules
+# Every number in Counterpoint is here, and every person. The cases themselves are
+# cases/*.txt (made into the CASES script by the build, which checks each one can be
+# solved); the case script is the rules that play them, and the screens only show.
+#
+# You are Juno Reyes, a new defense lawyer in the harbour city of Port Merrow. A case
+# is two halves: INVESTIGATION (look round places, talk to people, gather evidence into
+# the Court Record) and the TRIAL (cross-examine witnesses: press a statement to hear
+# more, or present the evidence that proves it wrong, and shout "Objection!").
+# A wrong objection costs some of the judge's patience; lose all of it and the court
+# finds your client guilty, and you go back to the last moment the case was safe.
+#
+# The board is CASES SOLVED.
+
+import math
+import random
+
+VIEW_W, VIEW_H = 1024, 576
+# While examining, the words shrink to a strip along the bottom and whoever is there steps out
+# of the picture, so all of it can be looked at: a place's spots must lie above the strip.
+LOOK_BOTTOM = VIEW_H - 76
+FPS = 60
+
+PATIENCE = 5                # the judge's patience: a wrong objection or answer costs one
+TYPE_SPEED = 1.6            # letters a step as words are written out
+TYPE_FAST = 6               # ...while Space, Enter or the mouse is held
+SHOUT_STEPS = 70            # how long an "Objection!" stays up
+GAVEL_STEPS = 40
+VERDICT_STEPS = 150
+GOT_STEPS = 0               # a new piece of evidence waits for a click (it's read, not timed)
+
+# ---- the people
+# `seat`: where they stand in court (the picture behind them there), `moods`: the
+# faces they have (the first is how they usually look). `colours` are the stand-ins'
+# (hair, clothes, skin) until Gemini's portraits are cut in.
+PEOPLE = {
+    "juno":   {"name": "Juno",   "full": "Juno Reyes",      "seat": "defense",
+               "moods": ["normal", "think", "shock", "confident", "sweat"],
+               "colours": ("#2a1d1a", "#24406a", "#c98e66")},
+    "teo":    {"name": "Teo",    "full": "Teo Lind",        "seat": "defense",
+               "moods": ["normal", "happy", "worried", "think"],
+               "colours": ("#d9a441", "#c2563a", "#e2b08a")},
+    "judge":  {"name": "Judge",  "full": "Judge Ada Oduya", "seat": "judge",
+               "moods": ["normal", "stern", "surprised"],
+               "colours": ("#cfcfcf", "#1c1c22", "#7a4e33")},
+    "vance":  {"name": "Vance",  "full": "Prosecutor Corwin Vance", "seat": "prosecution",
+               "moods": ["normal", "smug", "angry", "shock"],
+               "colours": ("#a8b4c4", "#5a2338", "#e6c3a4")},
+    "milo":   {"name": "Milo",   "full": "Milo Hart",       "seat": "witness",
+               "moods": ["normal", "sad", "worried", "happy"],
+               "colours": ("#6b4a2e", "#4f7a5a", "#efc9a8")},
+    "pell":   {"name": "Pell",   "full": "Detective Sam Pell", "seat": "witness",
+               "moods": ["normal", "think", "sweat"],
+               "colours": ("#3a3a3a", "#8a6a40", "#b98563")},
+    "dunn":   {"name": "Dunn",   "full": "Victor Dunn",     "seat": "witness",
+               "moods": ["normal", "smug", "sweat", "angry", "broken"],
+               "colours": ("#5c5c5c", "#2e3e5c", "#d9a988")},
+    "odette": {"name": "Odette", "full": "Odette Crane",    "seat": "witness",
+               "moods": ["normal", "worried"],
+               "colours": ("#8a2f2f", "#4a4a5e", "#f0d0b8")},
+}
+NARRATOR = "~"              # a line nobody says: shown without a name
+# While investigating you see what Juno sees: she isn't drawn while someone else is there. (Teo was once here too,
+# and the opening scene at the office, just the two of them, showed an empty room.)
+UNSEEN = ["juno"]
+
+# Where each seat is in court (its picture is court_<seat>).
+SEATS = ["defense", "prosecution", "witness", "judge"]
+
+# What the evidence icons can be (stand-ins are drawn for each until Gemini's are cut in).
+ICONS = ["paper", "map", "photo", "case", "boots", "notice", "mop", "prints", "statement", "lens", "key", "badge",
+         "photo_boots"]
+# The first twelve are Gemini's icon sheet in its order; a "photo_" icon is Teo's photo of part of a place,
+# its picture cut out of the place itself (PHOTOS in cut_sheets.py): the sheet's own photo showed a
+# display case, and the boots' photo said boots.
+
+# The cases in the order they're played. A case past the last one built says it's coming.
+CASE_ORDER = ["lens"]
+COMING = ["The Second Case", "The Third Case"]

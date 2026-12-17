@@ -1513,3 +1513,35 @@ ones ink-outlined and the iron ones ember-outlined, or they vanished on the squa
   The duel is saved ("duel") under the room's code. Black sees the board turned round (`global_vars.flip` in
   `square_xy`/`square_at`). `candlemate.duel.test.ts` steps two real games as a room, Undertow's way.
 
+## Counterpoint
+
+`showcase/counterpoint/`: a courtroom mystery (the teacher's ask, 2026-12-16: "an ace attorney game", so an
+ORIGINAL one in its genre: Juno Reyes, a new defense lawyer in the harbour town of Port Merrow; never that
+series' people, cases, look or its shout's lettering). **Thefts and mysteries, never murders** (the teacher's
+choice). Phases, each stopped for review: 1 the first case (built 2026-12-16), 2 more cases and harder tools
+(deductions, pointing at a picture, witnesses who won't talk), 3 a last case and awards. Board: cases solved.
+- **A case is a text file** (`cases/*.txt`; its format is at the top of `check_case.py`): evidence, places (spots
+  to examine as rectangles of the 1024 × 576 screen, talks, where you can go) and labels of beats. The build
+  compiles them into the `cases` script and **refuses a case that can't be solved**: it gathers the
+  investigation by trying every look and talk until nothing new comes (flags are only ever set), plays the trial
+  with the right answers to `> solved`, and refuses misspelt names, unplayed labels and a trial that stops. A
+  refused build leaves the old `out/`, so `out/source.txt` is checked as Rivet's is.
+- **The rules are `_2case.py`, one dict `cs` saved whole**: where in the script (`label`, `i`), a `stack` that
+  looks, talks and pressed statements come back to, and `inline` beats an answer adds before the script goes on
+  (a shout, the court's reply, the `penalty`), so a reload mid-reply carries on too. `settle` runs every beat that
+  needs nobody and stops at one that does. The screens only show it: the Stage (backdrop, buttons, input), Person,
+  Textbox (letters written out; a click finishes a line, the next goes on), Spot, Record, Shout, Gavel, Verdict.
+- Every person (`PEOPLE`: their seat in court and their faces) is `_1rules.py`; while investigating you see what
+  Juno sees, so she isn't drawn while someone else is there (`UNSEEN`), but alone she is (the opening at the office
+  was an empty room).
+  Outside court the one speaking is shown, whoever Juno answers stays (`shown_person`'s `last`, kept by Person only
+  within one place or scene), and with nothing said the place's own person stands there. A person stands at `PLACE_X` at a place, but **while examining they step
+  out of the picture** (back while they speak) and the words shrink to a strip below `LOOK_BOTTOM`, so a spot can be
+  anywhere above it (the checker refuses one that isn't). A look leaves you examining, until Done looking.
+- Art: the teacher's 20 Gemini pictures (`raw/`, PROMPTS.md) cut by `cut_sheets.py` into `art/`: each person's faces
+  at ONE scale (`TALL`, the tallest face) standing where they stood on the sheet, so a face change never jumps; the
+  desks placed by `BENCH` in the build (width, top), the rest running off under the words; the footprints icon came
+  in a mauve near the magenta and is recoloured mud brown (`muddy`). Teo's photos are `photo_*` icons (`PHOTOS`): the
+  sheet's blank polaroid with a piece of a place's own picture laid in, so a photo shows what it says it does. Spots are measured on the real pictures: move
+  them if a place's picture changes.
+

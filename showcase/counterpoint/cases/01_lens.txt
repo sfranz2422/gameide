@@ -1,0 +1,437 @@
+// Case 1: The Merrow Light. How a case is written is at the top of check_case.py.
+//
+// What really happened: Victor Dunn, the night guard, had been offered money by a
+// collector for the lens. Days before, he took the backup battery out of the case's
+// alarm. When the storm cut the power at 9:45, he left his desk, let himself in the
+// West Wing's back door from the parking lot (so no one inside would see him go), opened
+// the case with the key from the hook behind his desk, and carried the lens to his car.
+// He dropped a dry spare mop with Milo's name on it beside the case and, when the
+// lights came back, "found" the theft. His muddy boots are still under the desk.
+
+=== case lens
+title: The Merrow Light
+start: intro
+court: court_open
+ready: report, milo_story, milo_boots, map, case, outage, mop, prints, boots
+ready_label: all_found
+
+=== evidence
+@report Police report | paper
+The Merrow Light, the hundred-year-old lens of Port Merrow's old lighthouse, was taken from its case in the Maritime Museum on Friday night. The night guard, Victor Dunn, found the case empty at 10:05 pm.
+
+@milo_story Milo's account | statement
+Milo was mopping the East Hall from 9:00 pm. When the lights went out he sat still in the dark until they came back. He never went near the Lens Gallery.
+
+@milo_boots Milo's boots | boots
+The rubber boots Milo cleans in. Their soles are worn perfectly smooth. The police took them as he was arrested.
+
+@map Museum map | map
+The front desk faces the East Hall. The Lens Gallery is in the West Wing, round a corner behind the gift shop: it can't be seen from the desk. The West Wing has a back door to the parking lot.
+
+@case The display case | case
+Opened with its key, not broken. Its alarm runs on the mains, with a battery inside to keep it going in a power cut. The battery is missing.
+
+@outage Power company notice | notice
+"We're sorry: the harbor district had no power from 9:45 to 9:57 pm on Friday, in the storm."
+
+@mop The mop | mop
+Found lying beside the empty case, with a tag saying M. HART. Its head is bone dry.
+
+@prints Muddy footprints | prints
+Muddy prints with a star-shaped tread, from the West Wing's back door to the case and back again. It rained hard all Friday night.
+
+@boots Photo of the guard's boots | photo_boots
+Teo's photo of the boots under the museum's front desk, still caked in mud. Their soles have a star-shaped tread.
+
+// ------------------------------------------------------------------ investigation
+
+=== label intro
+> bg office
+~: Saturday morning. The office of Okafor & Reyes, Attorneys, above a bait shop on the harbor.
+juno think: Okafor & Reyes. My name's on the door, and Mr. Okafor's out on his sailboat for a week.
+juno: Which means if anyone needs a lawyer this week...
+teo worried: Juno! Juno, have you heard?
+juno shock: Teo? You're up before noon?
+teo worried: The Merrow Light's been stolen! Out of the museum, last night, in the storm!
+juno shock: The lighthouse lens? The one on every postcard in town?
+teo: And they've arrested Milo Hart for it. The night cleaner. He's asking for you.
+juno think: Milo... he was in our class at school. He wouldn't take a paper clip.
+teo: The trial's on Monday. Detective Pell let me copy the police report.
+> get report
+juno confident: Then we've got today to find out what really happened. Let's start with Milo.
+teo happy: I'll bring my camera. Evidence looks better in focus.
+> place detention
+
+=== place detention
+name: Detention Center
+pic: detention
+who: milo
+look 190 25 395 190 | The window -> look_window
+look 430 240 550 358 | The property bag -> look_bag
+talk Friday night -> milo_night
+talk The lens -> milo_lens
+talk The guard -> milo_guard | if heard_dunn
+go lobby, curator, office
+
+=== label look_window
+juno: A little barred window. You can just see the old lighthouse from here, without its light.
+teo worried: Feels like the whole town's gone a bit darker since Friday.
+
+=== label look_bag
+juno: The things the police took from Milo when they arrested him.
+milo: My work boots are in there. They said they had to keep them.
+juno think: Rubber boots... and the soles are worn completely smooth.
+teo: I'd slip over in those.
+milo happy: That's why I go slowly. Floors are my whole job.
+> get milo_boots
+
+=== label milo_night
+milo worried: Juno! Thank you for coming. I didn't do it, I promise.
+juno: I believe you. Tell me about Friday night, from the start.
+milo: I started at nine, mopping the East Hall. It takes ages, it's the biggest room.
+milo worried: Then at about quarter to ten, every light went out. The storm, I think.
+juno think: What did you do?
+milo: Nothing! I sat down on my bucket and waited. It was pitch black. I didn't have a flashlight.
+milo sad: When the lights came back, Mr. Dunn was shouting that the lens was gone, and then the police came.
+juno: You never went near the Lens Gallery?
+milo: Not on Friday. The gallery was shut for cleaning that week, for the centenary.
+> get milo_story
+
+=== label milo_lens
+milo sad: My grandad kept that lighthouse. He polished the Merrow Light every week for forty years.
+milo: I'd never hurt it. I visit it on my break sometimes, that's all.
+juno sweat: The prosecution's going to say that's exactly why you wanted it.
+milo worried: Oh no. I hadn't thought of that.
+teo: Then we'd better find who actually did want it.
+
+=== label milo_guard
+juno: Milo, what's Victor Dunn like?
+milo: Mr. Dunn? He sits at the front desk all night. He never walks round much.
+milo worried: He's been grumpy lately. He said something about money. I didn't ask.
+
+=== place office
+name: Okafor & Reyes
+pic: office
+look 665 40 975 390 | The window -> look_office_window
+look 70 255 510 440 | Mr. Okafor's desk -> look_desk
+go detention
+
+=== label look_office_window
+juno: The harbor, grey after the storm. Gulls, boats, and a lighthouse with no light.
+
+=== label look_desk
+juno think: Mr. Okafor's desk. There's a note stuck to the lamp.
+~: "JUNO. A trial is a story with two endings. Find the one that's true. And water my fern. E.O."
+teo: Is the fern evidence?
+juno: The fern is fine, Teo.
+
+=== place lobby
+name: Museum lobby
+pic: lobby
+who: dunn
+look 4 55 200 335 | The noticeboard -> look_notices
+look 320 400 530 498 | Under the front desk -> look_under_desk
+talk Friday night -> dunn_night
+talk The key -> dunn_key
+go gallery, curator, detention
+
+=== label look_notices
+juno: The museum's noticeboard. Opening times, a lost scarf, the centenary...
+juno think: And a notice from the power company.
+~: "We're sorry: the harbor district had no power from 9:45 to 9:57 pm on Friday, in the storm."
+teo think: Twelve minutes of total darkness. Spooky.
+> get outage
+
+=== label look_under_desk
+juno think: There's a pair of boots under the desk. They're caked in mud.
+dunn angry: Oi! Those are my boots. I walked in from the parking lot in that storm, didn't I?
+teo happy: Smile for the camera, boots!
+dunn angry: Put that thing away!
+juno: The soles have a pattern, like a star. Did you get it, Teo?
+teo happy: Got it. Crisp as a cracker.
+> get boots
+
+=== label dunn_night
+> set heard_dunn
+dunn: You're the kid's lawyer? Waste of time. I saw him do it.
+juno shock: You saw him?
+dunn smug: Plain as day. I'll be telling the court on Monday, so you can hear it there.
+juno think: (He won't say more now. But he seems very sure of himself.)
+
+=== label dunn_key
+juno: The case was opened with a key. Where is it kept?
+dunn: On the hook behind me. The curator has the other one.
+juno think: Behind your desk... so anyone going for it would walk right past you?
+dunn sweat: ...Anyone could have sneaked past in the dark. Like the kid did.
+
+=== place gallery
+name: The Lens Gallery
+pic: gallery
+who: pell
+look 390 130 612 370 | The empty case -> look_case
+look 110 372 600 498 | The floor -> look_floor
+look 90 135 220 400 | The back door -> look_back_door
+talk The scene -> pell_scene
+talk The mop -> pell_mop
+go lobby
+
+=== label look_case
+juno: The case the Merrow Light stood in. The glass isn't even scratched: it was opened with the key.
+juno think: There's a little hatch at the back... it's open. "Alarm battery," it says. There's no battery.
+pell: Huh. Didn't spot that. Battery's for when the power cuts out.
+teo worried: And the power DID cut out.
+> get case
+
+=== label look_floor
+juno think: Muddy footprints. They come from the back door, go to the case, and go back out.
+pell: Probably the defendant's. Muddy night.
+juno: Milo was inside mopping all night, Detective. Why would his boots be muddy?
+pell think: ...Good question. Write it down, kid.
+juno: The prints have a star-shaped tread.
+> get prints
+
+=== label look_back_door
+juno: The West Wing's back door. It opens onto the parking lot.
+teo: Locked now. Did someone come in this way?
+pell: It locks itself. Staff have a code to get in from outside.
+
+=== label pell_scene
+pell: Detective Sam Pell. Don't touch anything, Counsellor.
+juno: Juno Reyes. I'm defending Milo Hart.
+pell think: Then you've got your work cut out. His mop was right there by the case.
+pell: Guard found the case empty at five past ten and called us. Open and shut.
+juno think: (Or open, and not shut at all.)
+
+=== label pell_mop
+pell: Here. The mop we found by the case. Got his name on it, see? M. HART.
+juno think: The head's completely dry.
+pell: So? A mop's a mop.
+teo think: Milo was mopping all night. Wouldn't his mop be soaking?
+pell sweat: ...I'll make a note.
+> get mop
+
+=== place curator
+name: The curator's office
+pic: curator
+who: odette
+look 4 25 212 325 | The photographs -> look_photos
+talk The lens -> odette_lens
+talk The museum -> odette_museum
+talk The staff -> odette_staff
+go lobby, detention
+
+=== label look_photos
+juno: Old photographs of the lighthouse. A keeper in every one, polishing the lens.
+teo: That one's got Milo's nose.
+
+=== label odette_lens
+odette worried: Odette Crane, curator. This is a dreadful week for it. The centenary's on Saturday.
+odette: The lens is priceless. And a collector wrote to us last month offering a great deal for it.
+juno think: Did you sell?
+odette: Never. It belongs to Port Merrow. I told everyone on the staff so, very firmly.
+
+=== label odette_museum
+odette: Here, take a map. The Lens Gallery is in the West Wing, round behind the gift shop.
+juno think: So from the front desk you can't see the Lens Gallery at all?
+odette: Not a corner of it. That's why the case has its own alarm.
+> get map
+
+=== label odette_staff
+odette: Milo is a dear. Gentle, careful, slow. He talks to the lens when he thinks no one's listening.
+odette worried: Mr. Dunn has been on nights for years. He asked me for a pay rise last week. I couldn't.
+teo think: Hmm.
+
+=== label all_found
+teo: Juno, I think we've seen everything there is to see.
+juno think: The power cut, the missing battery, the dry mop, the muddy prints...
+juno confident: It's starting to look like a story with a different ending.
+~: Monday morning. The Port Merrow courthouse.
+> court
+
+// ------------------------------------------------------------------ the trial
+
+=== label court_open
+> checkpoint
+> gavel
+judge: Court is now in session for the trial of Milo Hart, charged with the theft of the Merrow Light.
+vance smug: The prosecution is ready, Your Honor. As it always is.
+juno sweat: (Prosecutor Corwin Vance. He's never lost a case in this town.)
+judge: And the defense?
+juno: The defense is ready, Your Honor.
+judge stern: Ms. Reyes, this is your first trial. Tell the court: what must the prosecution prove?
+> choose What must the prosecution prove?
+- That the Merrow Light is valuable -> x
+- That Milo Hart took it -> court_right_question
+- That the museum was locked -> x
+
+=== label court_right_question
+judge: Correct. And unless they prove it, your client goes free.
+vance smug: Which won't take long. I call Detective Sam Pell.
+pell: Detective Pell, Port Merrow police. I worked the scene on Friday night.
+vance: Detective, tell the court what you found.
+> checkpoint
+> goto pell_testify
+
+=== label pell_testify
+> testimony The Scene | pell
+- The Merrow Light was taken from its case on Friday night. The guard found it gone at 10:05. | press pell_p1
+- The case wasn't broken. It was opened with its own key. | press pell_p2
+- The defendant's mop was lying right beside the empty case. | press pell_p3
+- It was still wet. He'd been mopping the gallery when he took the lens. | press pell_p4 | object mop -> pell_caught
+- There were some muddy prints too. Anyone's, on a night like that. | press pell_p5
+
+=== label pell_p1
+juno: Who called the police?
+pell: The guard, Victor Dunn. He was on the front desk all night.
+juno think: (We'll hear from him, I'm sure.)
+
+=== label pell_p2
+juno: Where is that key kept?
+pell: On a hook behind the guard's desk. The curator has the other.
+vance smug: And the defendant walks past that desk every night with his bucket.
+
+=== label pell_p3
+juno: How do you know it was Milo's mop?
+pell: It's got his name on it. Everything on his cart does.
+juno think: (His name, sure. But was he using it?)
+
+=== label pell_p4
+juno: Wet from what?
+pell: From mopping. That's what mops are for, Counsellor.
+juno think: (Is that what the mop really looked like?)
+
+=== label pell_p5
+juno: Anyone's? Could they be Milo's?
+pell think: Could be. Didn't check his boots against them.
+vance: Footprints in a storm are hardly news, Ms. Reyes.
+
+=== label pell_caught
+juno confident: Detective, you said the mop was wet. Your own notes say the head was bone dry!
+pell sweat: I... did write that, didn't I.
+juno: A dry mop hadn't been mopping anything. Somebody carried it there and dropped it.
+vance angry: A dry mop still has the defendant's name on it!
+judge: But it shows he wasn't working in that gallery, Mr. Vance. The court notes it.
+vance smug: Very well. Then let me call someone who SAW the defendant take the lens. The night guard, Victor Dunn.
+dunn smug: Victor Dunn. Night guard at the Maritime Museum, eleven years.
+vance: Mr. Dunn, what did you see on Friday night?
+> checkpoint
+> goto dunn_testify
+
+=== label dunn_testify
+> testimony What I Saw | dunn | wrong dunn_wrong
+- I was at my desk by the front door all night, like always. | press dunn_p1
+- At about ten to ten, the lights went out. The storm, I suppose. | press dunn_p2
+- I looked up and saw the defendant standing at the Lens case. | press dunn_p3
+- The case's little lamp lit him up, plain as day. | press dunn_p4 | object outage -> dunn_lamp
+- Then he ran off with something long under his arm. | press dunn_p5
+
+=== label dunn_wrong
+dunn smug: What's that got to do with me? I'm telling you what I SAW.
+
+=== label dunn_p1
+juno: You never left your desk?
+dunn: Not once. That's my job.
+
+=== label dunn_p2
+juno: The lights went out. What did you do?
+dunn: Sat tight. Waited for them to come back. Like you do.
+
+=== label dunn_p3
+juno: How could you be sure it was Milo?
+dunn smug: Who else pushes a mop round that place at night?
+
+=== label dunn_p4
+juno: The lamp on the case was lit?
+dunn: That's what I said. Lit him up like a stage.
+juno think: (A lamp, lit, at ten to ten...)
+
+=== label dunn_p5
+juno: Something long? Like what?
+dunn: Like a lens, obviously. Wrapped up in something.
+
+=== label dunn_lamp
+juno confident: Mr. Dunn! At ten to ten, the whole harbor district had no power!
+juno: The power company says so: no power from 9:45 to 9:57. That lamp was as dark as everything else.
+dunn sweat: The... the lamp?
+> shout vance objection
+vance angry: The witness is a guard, not an electrician!
+judge stern: The lamp can't have been lit, Mr. Vance. Mr. Dunn, what did you really see?
+dunn sweat: I... I misspoke. It wasn't the lamp. It was a flashlight! He had a flashlight!
+judge: Then tell us about the flashlight.
+> checkpoint
+> goto dunn_flashlight
+
+=== label dunn_flashlight
+> testimony The Flashlight | dunn | wrong dunn_wrong
+- When the lights went out, a flashlight beam came on in the Lens Gallery. | press dunn_t1
+- I watched that beam from my desk, through the doorway. | press dunn_t2 | object map -> dunn_desk
+- It was the defendant holding it. I'd know that cart anywhere. | press dunn_t3
+- He always carries a flashlight on his rounds, that kid. | press dunn_t4
+
+=== label dunn_t1
+juno: A flashlight beam. Moving around?
+dunn: Moving about at the Lens case, yes. Busy.
+
+=== label dunn_t2
+juno: Through which doorway?
+dunn sweat: The one... in front of my desk. Obviously.
+juno think: (In front of his desk is the East Hall. Where IS the Lens Gallery?)
+
+=== label dunn_t3
+juno: You saw his cart in the pitch dark?
+dunn: I saw enough!
+
+=== label dunn_t4
+juno: Milo says he didn't have a flashlight. He sat in the dark till the lights came back.
+dunn angry: Then he's lying, isn't he?
+juno think: (That's his word against Milo's. I need something that proves it.)
+
+=== label dunn_desk
+juno confident: The front desk faces the East Hall. The Lens Gallery is in the West Wing, round a corner behind the gift shop.
+juno: From your desk, Mr. Dunn, you can't see a single corner of it!
+dunn sweat: ...!
+juno: So either you saw nothing at all, or you weren't at your desk.
+dunn angry: Fine! I went round to the West Wing to check! Is that a crime?
+vance: Even so, the witness saw a light at the case. The thief was there.
+judge: Ms. Reyes, the thief was in that gallery during the power cut. How did they get in?
+> checkpoint
+> choose How did the thief get to the case?
+- Down the hall, past the guard's desk -> x
+- In through the West Wing's back door, from the parking lot -> dunn_door
+- Through a window, after smashing it -> x
+
+=== label dunn_door
+juno: The muddy prints come in from the West Wing's back door, go to the case, and go back out.
+juno: The thief came in from outside, out of the rain, and left the same way.
+> shout vance objection
+vance angry: Then the prints are the defendant's! He slipped out and back in!
+> present Prove the prints aren't Milo's. | ok milo_boots -> not_milo
+
+=== label not_milo
+juno confident: Milo's boots have smooth soles, worn flat. The prints have a star-shaped tread.
+juno: Those prints were never made by Milo Hart.
+vance shock: Smooth...?!
+judge surprised: Then whose prints ARE they, Ms. Reyes?
+> present Show whose boots made those prints. | ok boots -> the_end
+
+=== label the_end
+juno confident: Teo took this photo on Saturday, under the museum's front desk.
+juno: Muddy boots with a star-shaped tread. And Mr. Dunn told us himself: they're his.
+dunn sweat: I... I walked in from the parking lot! In the rain! At the start of my shift!
+juno: Through the front door, to your desk. But these prints come in at the West Wing's back door and go straight to the case.
+juno confident: You went out to the parking lot in the dark, in at the back, and opened the case with the key from the hook behind you!
+dunn broken: ...
+dunn broken: That collector said nobody would ever know. A lens in a box. Who'd miss it?
+dunn broken: I took the battery out of the alarm on Wednesday. I only needed the lights to go.
+milo sad: Who'd miss it? EVERYONE would miss it.
+pell: Your Honor, we'll search Mr. Dunn's car at once.
+> gavel
+judge: The court has heard enough.
+> verdict
+judge: Milo Hart, this court finds you NOT GUILTY. You're free to go.
+milo happy: Juno! Thank you! Thank you, thank you!
+teo happy: Ha! Did you see Vance's face?
+vance: Hmph. Beginner's luck, Ms. Reyes. Enjoy it.
+~: That evening, the Merrow Light was back in its case, polished, with a new battery.
+~: And on Saturday, for the first time in a hundred years, it was lit again for the centenary, by the grandson of its last keeper.
+> solved

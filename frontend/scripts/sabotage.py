@@ -69,6 +69,9 @@ WICK = "wickjack"  # …or Wickjack's, rebuilt the same way
 def _wj(n): return f"../showcase/wickjack/game/{n}.py"
 CANDLE = "candlemate"  # …or Candlemate's, rebuilt the same way
 def _cm(n): return f"../showcase/candlemate/game/{n}.py"
+COUNTER = "counterpoint"  # …or Counterpoint's, rebuilt the same way
+def _cp(n): return f"../showcase/counterpoint/game/{n}.py"
+_CPCHECK = "../showcase/counterpoint/check_case.py"
 def _rt(n): return f"../showcase/rattletrap/game/{n}.py"
 def _sd(n): return f"../showcase/sand/game/{n}.py"
 def _ut(n): return f"../showcase/undertow/game/{n}.py"
@@ -3137,6 +3140,42 @@ CASES = [
  ('candlemate: a duel forgotten on reload', _cm('_5duel'), '    if kept and kept.get("room") == room and kept.get("me") == net_me().number:\n        return kept', '    if False:\n        return kept', 'yield, then play again', CANDLE),
  ('candlemate: claimed at once', _cm('_5duel'), 'and d["missing"] >= DUEL_GONE', '', 'yield, then play again', CANDLE),
  ('candlemate: pieces keep the old side after the board turns', _cm('_5acts'), '                o.tx, o.ty = square_xy(o.s)\n                o.x, o.y = o.tx, o.ty', '                o.x, o.y = o.tx, o.ty', 'yield, then play again', CANDLE),
+ ('counterpoint: a wrong objection is free', _cp('_2case'), 'cs["patience"] -= 1', 'cs["patience"] -= 0', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: never found guilty', _cp('_2case'), '            if cs["patience"] <= 0:', '            if False:', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: patience not restored on a retry', _cp('_2case'), '            cs["inline"], cs["stack"], cs["at"] = [], [], 0\n            cs["patience"] = PATIENCE', '            cs["inline"], cs["stack"], cs["at"] = [], [], 0', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: a pressed statement never comes back', _cp('_2case'), '    if cs["stack"]:\n        cs["label"], cs["i"] = cs["stack"].pop()\n        return', '    if False:\n        cs["label"], cs["i"] = cs["stack"].pop()\n        return', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: any statement takes the right evidence', _cp('_2case'), '        if ev in s[2]:', '        if any(ev in x[2] for x in b[3]):', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: evidence not found can be presented', _cp('_2case'), 'if b is None or ev not in cs["evidence"]:', 'if b is None:', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: the trial never comes', _cp('_2case'), 'not cs["ready_done"] and \\\n            all(', 'not cs["ready_done"] and False and \\\n            all(', 'plays the whole first case', COUNTER),
+ ('counterpoint: evidence never kept', _cp('_2case'), '        if b[1] not in cs["evidence"]:\n            cs["evidence"].append(b[1])', '        pass', 'plays the whole first case', COUNTER),
+ ('counterpoint: no checkpoint kept', _cp('_2case'), '            cs["check"] = [cs["label"], cs["i"], list(cs["evidence"]), list(cs["flags"])]', '            pass', 'presses a statement and comes back', COUNTER),
+ ('counterpoint: talks before their time', _cp('_2case'), 'if not t["if"] or t["if"] in cs["flags"]]', 'if True]', 'plays from the keys', COUNTER),
+ ('counterpoint: spots looked for in the wrong place', _cp('_2case'), 'if x1 <= x <= x2 and y1 <= y <= y2:', 'if x1 <= x <= x2:', 'plays from the keys', COUNTER),
+ ('counterpoint: go anywhere', _cp('_2case'), 'if not free(cs) or not p or to not in p["go"]:', 'if not free(cs) or not p:', 'plays from the keys', COUNTER),
+ ('counterpoint: a wrong answer goes on', _cp('_2case'), '    to = b[2][n][1]\n    if to:', '    to = b[2][n][1] or b[2][1][1]\n    if to:', 'a wrong answer costs patience', COUNTER),
+ ('counterpoint: a click skips a line unread', _cp('Stage'), '        if box.done:\n            do_act("next")', '        if True:\n            do_act("next")', 'asks a Python check question', COUNTER),
+ ('counterpoint: questions during a shout', _cp('Stage'), 'question_ok(not busy and (', 'question_ok((', 'asks a Python check question', COUNTER),
+ ('counterpoint: a shout that never ends', _cp('Shout'), '    do_act("next")\n    self.destroy()', '    self.destroy()', 'plays the whole first case', COUNTER),
+ ('counterpoint: a case solved twice counts twice', _cp('_5acts'), '    if first:\n        done.append', '    if True:\n        done.append', 'is cases solved', COUNTER),
+ ('counterpoint: starting over without asking', _cp('Title'), 'act_, arg = ("sure", key) if cs is not None and sure != key else ("play", key)', 'act_, arg = ("play", key)', 'a reload carries on', COUNTER),
+ ('counterpoint: Present while investigating', _cp('_5acts'), '    if can_present(cs) and rec["pick"]:', '    if rec["pick"]:', 'plays from the keys', COUNTER),
+ ('counterpoint: the record never closes', _cp('Stage'), '    if act("back") or act("record"):\n        do_act("close_record")', '    if act("record"):\n        do_act("close_record")', 'plays from the keys', COUNTER),
+ ('counterpoint: a reload starts the case over', _cp('Title'), '"continue", None, 21)', '"play", cs["case"], 21)', 'a reload carries on', COUNTER),
+ ('counterpoint: a look ends examining', _cp('_5acts'), "        # still examining once it's said (until Done looking): one click per spot, not two\n        if arg", "        global_vars.menu = None\n        if arg", 'plays from the keys', COUNTER),
+ ('counterpoint: the person stands in front of what to examine', _cp('Person'), 'self.fade = max(0.0, self.fade - 0.15) if aside else', 'self.fade = min(1.0, self.fade + 0.12) if aside else', 'plays from the keys', COUNTER),
+ ('counterpoint checker: spots under the words', _CPCHECK, '0 <= y1 < y2 <= LOOK_BOTTOM', '0 <= y1 < y2 <= VIEW_H', 'the checker refuses', COUNTER),
+ ('counterpoint: Teo never seen', _cp('_1rules'), 'UNSEEN = ["juno"]', 'UNSEEN = ["juno", "teo"]', 'plays from the keys', COUNTER),
+ ('counterpoint: whoever Juno answers vanishes', _cp('_2case'), '        if last is not None:\n            return last', '        if False:\n            return last', 'plays from the keys', COUNTER),
+ ('counterpoint: Juno alone is an empty room', _cp('_2case'), '        if b[0] == "say" and b[1] in UNSEEN and here is None:', '        if False:', 'plays from the keys', COUNTER),
+ ('counterpoint checker: ready evidence never looked for', _CPCHECK, '        if e not in ev:\n            raise Bad(f"{where}: the investigation never finds', '        if False:\n            raise Bad(f"{where}: the investigation never finds', 'the checker refuses', COUNTER),
+ ('counterpoint checker: a testimony with no lie', _CPCHECK, '                if not any(s[2] for s in b[3]):', '                if False:', 'the checker refuses', COUNTER),
+ ('counterpoint checker: orphan labels', _CPCHECK, '        if name not in seen and name not in court_seen:', '        if False:', 'the checker refuses', COUNTER),
+ ("counterpoint checker: misspelt places' labels", _CPCHECK, '            if x["label"] not in L:\n                raise Bad(f"{p[', '            if False:\n                raise Bad(f"{p[', 'the checker refuses', COUNTER),
+ ('counterpoint checker: any mood will do', _CPCHECK, '    if mood and mood not in PEOPLE[who]["moods"]:', '    if False:', 'the checker refuses', COUNTER),
+ ('counterpoint checker: misspelt evidence asked for', _CPCHECK, '            if v == "present":\n                for e in b[2]:\n                    if e not in E:', '            if v == "present":\n                for e in b[2]:\n                    if False:', 'the checker refuses', COUNTER),
+ ('counterpoint checker: questions with no right answer', _CPCHECK, 'if len(b[2]) < 2 or not any(a[1] for a in b[2]):', 'if len(b[2]) < 2:', 'the checker refuses', COUNTER),
+ ('counterpoint checker: talks that never come', _CPCHECK, '            if id(x) not in tried:', '            if False:', 'the checker refuses', COUNTER),
+ ('counterpoint checker: a trial that stops', _CPCHECK, '            if not stack:\n                raise Bad(f"{where}: the trial runs off', '            if not stack and False:\n                raise Bad(f"{where}: the trial runs off', 'the checker refuses', COUNTER),
  ('candlemate: a duel outside a room', _cm('Title'), 'if in_room():\n    # in a room', 'if True:\n    # in a room', "outside a room there's no duel", CANDLE),
  ('rattletrap: ice like road', _rt("_4run"), 'ICE_GRIP if made_of == "ice" else ROAD_GRIP', 'ROAD_GRIP', "cart wheels hardly move off on ice", RATTLE),
  ('rattletrap: spikes forgotten', _rt("SnowTire"), 'if on_ice(self.x)', 'if False', "cart wheels hardly move off on ice", RATTLE),
@@ -3197,7 +3236,7 @@ for name, f, old, new, test, *extra in CASES:
             failed = any(l.startswith("FAIL") and test in l for l in out.splitlines())
             ran = "ok   " in out or "FAIL " in out
         else:
-            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK], [CANDLE]):
+            if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK], [CANDLE], [COUNTER]):
                 subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
             cmd = ["npx", "playwright", "test", "-g", test] if runner == [E2E] else ["npx", "vitest", "run", "-t", test]
             r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -3208,6 +3247,6 @@ for name, f, old, new, test, *extra in CASES:
         if not failed: bad.append(name)
     finally:
         p.write_text(src)
-        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK], [CANDLE]):
+        if runner in ([GM], [MM], [FB], [GF], [BB], [HC], [KT], [TD], [SM], [RP], [CLIMB], [UND], [SIEGE], [SAND], [FLAGS], [LEMON], [COOK], [SANDW], [MIX], [FARM], [KING], [GLOOM], [RIVET], [THIN], [ADV], [RATTLE], [WICK], [CANDLE], [COUNTER]):
             subprocess.run(["python3", str(ROOT.parent / f"showcase/{runner[0]}/build.py")], capture_output=True)
 print("ALL SABOTAGES CAUGHT" if not bad else f"NOT CAUGHT: {bad}")
