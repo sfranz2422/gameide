@@ -1538,6 +1538,14 @@ choice). Phases, each stopped for review: 1 the first case (built 2026-12-16), 2
   within one place or scene), and with nothing said the place's own person stands there. A person stands at `PLACE_X` at a place, but **while examining they step
   out of the picture** (back while they speak) and the words shrink to a strip below `LOOK_BOTTOM`, so a spot can be
   anywhere above it (the checker refuses one that isn't). A look leaves you examining, until Done looking.
+- **Phase 2's tools** (built 2026-12-17; cases 2 "The Regatta Cup" and 3 "The Gull at Dawn"): **deductions**
+  (`=== deductions`, a pair in the Court Record plays a label, remembered as `combine:<n>` in `seen`), **knots**
+  (`> knot`: a talk's topic counts them, `untied` per topic mark; a right piece sets `resume`, so the topic carries
+  on from there, a wrong one ends the talk with `leave` and costs nothing) and **pointing** (`> point`: the court
+  is shown `big_<icon>`, a `photo_` evidence's big picture; a click outside its box costs patience). The checker
+  holds a knot back (`blocked`) until its evidence is found, and runs a deduction once both pieces are.
+  A new person needs `TALL` and `PEOPLE_SHEETS` in cut_sheets.py; a picture not yet in `raw/` is skipped and the
+  build draws its stand-in, which must put a photo's proof where the case's box is.
 - Art: the teacher's 20 Gemini pictures (`raw/`, PROMPTS.md) cut by `cut_sheets.py` into `art/`: each person's faces
   at ONE scale (`TALL`, the tallest face) standing where they stood on the sheet, so a face change never jumps; the
   desks placed by `BENCH` in the build (width, top), the rest running off under the words; the footprints icon came

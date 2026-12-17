@@ -231,9 +231,88 @@ def place_stand_in(pic):
             d.rectangle((x, 110, x + 70, 200 + (k % 2) * 60), fill=(230, 220, 200), outline=(40, 30, 24), width=4)
             d.rectangle((x + 10, 120, x + 60, 180), fill=(150, 140, 120))
         d.rectangle((420, 300, 1000, 400), fill=(90, 56, 40))
+    elif pic == "trophy":
+        wood_wall(im, 0, 390, (120, 82, 56), 5)
+        floor(im, 390, (90, 62, 44))
+        d = ImageDraw.Draw(im)
+        d.rectangle((40, 60, 250, 470), fill=(70, 50, 36), outline=(40, 28, 20), width=8)       # the terrace door
+        d.rectangle((280, 280, 580, 310), fill=(160, 140, 120))                               # the mantel
+        d.ellipse((400, 266, 460, 286), outline=(200, 190, 170), width=3)                      # the dust ring
+        for k in range(3):
+            d.rectangle((610 + k * 50, 60, 650 + k * 50, 110 + (k % 2) * 40), fill=(220, 210, 190), outline=(50, 36, 26), width=3)
+    elif pic == "dining":
+        im = gradient((VIEW_W, VIEW_H), (50, 40, 50), (30, 24, 30))
+        floor(im, 400, (70, 50, 40))
+        d = ImageDraw.Draw(im)
+        d.rectangle((400, 70, 740, 290), fill=(220, 220, 210))                                # the screen
+        d.rectangle((100, 230, 260, 470), fill=(110, 72, 44))                                 # the podium
+        d.rectangle((90, 220, 270, 240), fill=(140, 96, 60))
+        d.rectangle((830, 330, 950, 400), fill=(60, 60, 66))                                  # the projector
+        d.ellipse((440, 360, 620, 440), fill=(230, 226, 214))                                 # a table
+    elif pic == "marina":
+        im = gradient((VIEW_W, VIEW_H), (150, 190, 215), (210, 225, 230))
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 300, VIEW_W, VIEW_H), fill=(48, 110, 130))
+        wood_wall(im, 0, 220, (130, 100, 70), 6)
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 420, VIEW_W, VIEW_H), fill=(120, 92, 66))                             # the dock
+        d.rectangle((80, 260, 280, 420), fill=(150, 116, 80))                                 # the logbook's shelf
+        d.rectangle((120, 300, 240, 340), fill=(240, 236, 220))
+        d.polygon((360, 390, 620, 390, 590, 440, 390, 440), fill=(220, 200, 90))             # Little Wren
+    elif pic == "kitchen":
+        im = gradient((VIEW_W, VIEW_H), (226, 222, 210), (190, 186, 176))
+        floor(im, 420, (170, 170, 176))
+        d = ImageDraw.Draw(im)
+        d.rectangle((60, 140, 330, 420), fill=(120, 96, 70), outline=(60, 46, 34), width=6)   # the corridor door
+        d.rectangle((380, 330, 660, 420), fill=(200, 200, 206))                               # the counter
+        for k in range(4):
+            d.ellipse((410 + k * 55, 300, 450 + k * 55, 330), fill=(240, 220, 120))          # tarts
+    elif pic == "artgallery":
+        im = gradient((VIEW_W, VIEW_H), (236, 232, 224), (206, 200, 190))
+        floor(im, 420, (150, 120, 96))
+        d = ImageDraw.Draw(im)
+        d.rectangle((310, 80, 590, 320), outline=(190, 150, 70), width=14)                    # the empty frame
+        d.rectangle((40, 80, 220, 470), fill=(110, 90, 70), outline=(60, 46, 34), width=6)   # the back door
+        d.rectangle((660, 360, 800, 470), fill=(80, 80, 86))                                  # the bin
+    elif pic == "studio":
+        wood_wall(im, 0, 420, (180, 150, 116), 7)
+        window(im, 620, 80, 260, 200)
+        floor(im, 420, (140, 110, 84))
+        d = ImageDraw.Draw(im)
+        d.rectangle((60, 100, 300, 330), fill=(170, 130, 80))                                 # the pinboard
+        d.rectangle((150, 170, 230, 230), fill=(250, 246, 230))
+        d.line((440, 180, 380, 470), fill=(90, 60, 40), width=8)                              # the easel
+        d.line((440, 180, 500, 470), fill=(90, 60, 40), width=8)
+        d.rectangle((360, 200, 520, 330), fill=(70, 100, 140))
     else:
         d.rectangle((0, 380, VIEW_W, VIEW_H), fill=(30, 30, 40))
     return im.filter(ImageFilter.GaussianBlur(0.8))
+
+
+def photo_stand_in(name):
+    """The big picture of one of Teo's photos (what a > point shows), drawn so its proof is
+    where the case's rectangle says."""
+    if name == "photo_dinner":
+        im = gradient((VIEW_W, VIEW_H), (40, 34, 44), (20, 16, 22))
+        d = ImageDraw.Draw(im)
+        d.rectangle((400, 70, 740, 290), fill=(200, 196, 170))                                # the slide
+        d.text((470, 160), "1955", fill=(60, 60, 60))
+        d.rectangle((100, 230, 260, 470), fill=(90, 60, 38))                                  # the EMPTY podium
+        d.rectangle((90, 220, 270, 240), fill=(120, 84, 52))
+        for k in range(7):                                                                     # guests' backs
+            x = 320 + k * 95
+            d.ellipse((x, 380, x + 70, 450), fill=(30, 30, 40))
+            d.rectangle((x - 6, 430, x + 76, 576), fill=(26, 26, 36))
+        return im.filter(ImageFilter.GaussianBlur(0.8))
+    if name == "photo_painting":
+        im = gradient((VIEW_W, VIEW_H), (236, 232, 224), (206, 200, 190))
+        d = ImageDraw.Draw(im)
+        d.rectangle((310, 80, 710, 340), fill=(240, 180, 170), outline=(190, 150, 70), width=14)
+        d.rectangle((324, 250, 696, 326), fill=(70, 120, 150))                               # the sea
+        d.polygon((450, 200, 520, 170, 600, 160, 530, 190), fill=(255, 255, 255))           # the gull, flying RIGHT
+        d.polygon((600, 160, 620, 150, 606, 170), fill=(240, 180, 60))
+        return im.filter(ImageFilter.GaussianBlur(0.6))
+    return place_stand_in(None)
 
 
 def place_picture(pic):
@@ -358,7 +437,17 @@ def person_stand_in(who, mood):
     elif who == "pell":
         d.rectangle(B(cx - 70, 60, cx + 70, 130), fill=(90, 80, 70))
         d.rectangle(B(cx - 120, 120, cx + 120, 140), fill=(80, 70, 60))
-    elif who == "dunn":
+    elif who == "hale":
+        d.pieslice(B(cx - 84, 90, cx + 84, 230), 180, 360, fill=hair)
+        d.rectangle(B(cx - 90, 70, cx + 90, 130), fill=(240, 240, 244))                    # a white captain's cap
+        d.rectangle(B(cx - 110, 122, cx + 70, 138), fill=(20, 24, 40))
+        d.ellipse(B(cx - 70, 220, cx + 70, 300), fill=hair)                                  # a white beard
+    elif who not in ("dunn",):
+        d.pieslice(B(cx - 86, 84, cx + 86, 246), 180, 360, fill=hair)
+        if who in ("rosa", "isla", "marisol"):
+            d.rectangle(B(cx - 88, 166, cx - 64, 270), fill=hair)
+            d.rectangle(B(cx + 64, 166, cx + 88, 270), fill=hair)
+    if who == "dunn":
         d.chord(B(cx - 84, 80, cx + 84, 200), 180, 360, fill=(40, 52, 80))
         d.rectangle(B(cx - 100, 130, cx + 60, 146), fill=(30, 40, 64))
         d.ellipse(B(cx - 12, 92, cx + 12, 116), fill=(210, 180, 90))
@@ -466,7 +555,55 @@ def icon_stand_in(name):
         d.line(B(74, 45, 74, 60), fill=(190, 150, 60), width=5 * S)
     elif name == "badge":
         d.polygon(B(48, 12, 78, 24, 74, 62, 48, 84, 22, 62, 18, 24), fill=(200, 170, 80), outline=ink)
+    elif name in ("logbook", "receipt", "letter", "ticket"):
+        colour = {"logbook": (40, 70, 110), "receipt": (250, 250, 240), "letter": (236, 226, 196), "ticket": (230, 120, 90)}[name]
+        box = {"logbook": (18, 16, 78, 82), "receipt": (30, 10, 66, 86), "letter": (12, 26, 84, 70), "ticket": (10, 32, 86, 64)}[name]
+        d.rectangle(B(*box), fill=colour, outline=ink, width=2 * S)
+        if name == "letter":
+            d.line(B(12, 26, 48, 50, 84, 26), fill=ink, width=2 * S)
+        elif name == "receipt":
+            for y in range(20, 80, 10):
+                d.line(B(36, y, 60, y), fill=(120, 120, 140), width=2 * S)
+    elif name == "projector":
+        d.rectangle(B(14, 34, 66, 70), fill=(70, 70, 76), outline=ink, width=2 * S)
+        d.ellipse(B(60, 40, 84, 64), fill=(200, 220, 240), outline=ink, width=2 * S)
+        d.ellipse(B(20, 16, 38, 34), outline=ink, width=3 * S)
+        d.ellipse(B(40, 16, 58, 34), outline=ink, width=3 * S)
+    elif name == "cloth":
+        d.polygon(B(16, 30, 60, 14, 82, 50, 40, 82), fill=(240, 210, 90), outline=ink)
+    elif name == "tin":
+        d.ellipse(B(14, 24, 82, 74), fill=(170, 40, 50), outline=ink, width=2 * S)
+        d.ellipse(B(36, 40, 60, 58), fill=(210, 180, 90))
+    elif name == "postcard":
+        d.rectangle(B(10, 22, 86, 74), fill=(240, 190, 170), outline=ink, width=2 * S)
+        d.rectangle(B(12, 56, 84, 72), fill=(70, 120, 150))
+        d.polygon(B(60, 36, 40, 30, 30, 42, 44, 38), fill=(255, 255, 255))         # the gull, flying LEFT
+    elif name == "paint":
+        d.polygon(B(20, 40, 70, 30, 76, 58, 24, 66), fill=(240, 170, 170), outline=ink)
+        d.rectangle(B(70, 36, 84, 54), fill=(200, 200, 200), outline=ink, width=2 * S)
+    elif name == "tag":
+        d.rounded_rectangle(B(10, 34, 86, 62), radius=6 * S, fill=(200, 160, 70), outline=ink, width=2 * S)
+        for x in (16, 80):
+            d.ellipse(B(x - 4, 44, x + 4, 52), fill=ink)
+    elif name == "watch":
+        d.ellipse(B(20, 20, 76, 76), fill=(220, 190, 100), outline=ink, width=3 * S)
+        d.line(B(48, 48, 48, 30), fill=ink, width=3 * S)
+        d.line(B(48, 48, 62, 52), fill=ink, width=3 * S)
+    elif name == "camera":
+        d.rectangle(B(12, 30, 84, 74), fill=(50, 50, 56), outline=ink, width=2 * S)
+        d.ellipse(B(34, 36, 62, 64), fill=(120, 150, 180), outline=ink, width=2 * S)
+    elif name.startswith("photo_"):
+        d.rectangle(B(12, 8, 84, 88), fill=(250, 250, 246), outline=ink, width=2 * S)
+        small = photo_stand_in(name).resize((60 * S, 50 * S), Image.LANCZOS)
+        im.paste(small, (18 * S, 14 * S))
     return done(im, (ICON, ICON))
+
+
+def big_picture(name):
+    """A photo's big picture: the teacher's (cut_sheets.py makes big_<icon>) or a stand-in."""
+    if have(f"big_{name}"):
+        return fit_into(art(f"big_{name}"), (VIEW_W, VIEW_H), fill=True)
+    return photo_stand_in(name)
 
 
 def icon_picture(name):
@@ -559,6 +696,8 @@ def build(out):
         P.sprite(f"person_{who}", person_frames(who), (PERSON[0] // 2, PERSON[1]))
     for name in ICONS:
         P.sprite(f"icon_{name}", [icon_picture(name)], (0, 0))
+        if name.startswith("photo_"):
+            P.sprite(f"big_{name}", [big_picture(name)], (0, 0))
     P.sprite("patience", [gavel((30, 26))], (0, 0))
     P.sprite("gavel_big", [gavel((240, 200))], (120, 100))
     P.sprite("icon", [done(icon_stand_in("lens"), (64, 64))], (0, 0))

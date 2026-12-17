@@ -36,6 +36,8 @@ def load_case():
     cs = save_get("case", None)
     if cs is not None and cs.get("case") not in CASES:
         cs = None           # a case that's no longer in the game
+    if cs is not None:
+        up_to_date(cs)
     global_vars.cs = cs
     return cs
 
@@ -106,11 +108,27 @@ def do_act(what, arg=None):
     elif what == "close_record":
         global_vars.record = None
     elif what == "pick":
-        global_vars.record = {"pick": arg}
+        rec = getattr(global_vars, "record", None) or {}
+        if rec.get("combine") and arg != rec["combine"]:
+            # the second piece of a deduction: put the two together
+            global_vars.record = None
+            if combine(cs, rec["combine"], arg):
+                sound_play("got", volume=0.6)
+        else:
+            global_vars.record = {"pick": arg}
+    elif what == "combine":
+        global_vars.record = {"pick": arg, "combine": arg}
+    elif what == "let_go":
+        let_go(cs)
+    elif what == "point":
+        point_at(cs, arg[0], arg[1])
     elif what == "present":
         global_vars.record = None
         global_vars.menu = None
-        present(cs, arg)
+        knot = (beat(cs) or [None])[0] == "knot"
+        if present(cs, arg) and knot:
+            sound_play("got", volume=0.6)
+            toast("A knot comes loose!")
     elif what == "press":
         press_statement(cs)
     elif what == "stmt":
@@ -148,8 +166,11 @@ def set_buttons(cs):
             topics = talks(cs)
             y = 150
             for n, topic, done in topics:
-                t = make_button(VIEW_W - 380, y, 340, 44, topic, "talk", n, 18)
-                t.ticked = done
+                left = knots_left(cs, n)
+                t = make_button(VIEW_W - 380, y, 340, 44, topic + (f"  (tied in {left} knot{'s' * (left > 1)})" if left
+                                                                     else ""), "talk", n, 17 if left else 18)
+                t.ticked = done and not left
+                t.knotted = left > 0
                 first = first or t
                 y += 52
             make_button(VIEW_W - 380, y + 10, 340, 40, "Back", "menu", None, 17)
@@ -192,6 +213,12 @@ def set_buttons(cs):
     elif v == "present":
         first = make_button(VIEW_W / 2 - 130, BOX_Y1 - 62, 260, 48, "Present evidence", "record", None, 21)
         first.hot = True
+    elif v == "knot":
+        first = make_button(VIEW_W / 2 - 280, BOX_Y1 - 62, 260, 48, "Present evidence", "record", None, 21)
+        first.hot = True
+        make_button(VIEW_W / 2 + 20, BOX_Y1 - 62, 260, 48, "Let it go for now", "let_go", None, 19)
+    elif v == "point":
+        global_vars.glass = getattr(global_vars, "glass", None) or [VIEW_W / 2, 220]
     elif v == "choose":
         opts = answers(cs)
         y = 210 - len(opts) * 30
@@ -199,7 +226,7 @@ def set_buttons(cs):
             t = make_button(VIEW_W / 2 - 330, y, 660, 50, words, "answer", n, 19)
             first = first or t
             y += 60
-    if v in ("say", "get", "testimony", "present", "choose"):
+    if v in ("say", "get", "testimony", "present", "choose", "knot"):
         x, y, w, h = RECORD_BUTTON
         make_button(x, y, w, h, "Court Record", "record", None, 17)
     global_vars.focus = first
@@ -222,4 +249,11 @@ def record_buttons(cs, rec):
     if can_present(cs) and rec["pick"]:
         p = make_button(VIEW_W - 406, VIEW_H - 74, 180, 46, "Present", "present", rec["pick"], 21)
         p.hot = True
+    elif can_combine(cs) and rec["pick"] and len(ev) > 1 and case_of(cs).get("deductions"):
+        # a deduction: this piece, then the one it goes with
+        if rec.get("combine"):
+            c = make_button(VIEW_W - 406, VIEW_H - 74, 180, 46, "Cancel", "pick", rec["pick"], 19)
+        else:
+            c = make_button(VIEW_W - 446, VIEW_H - 74, 220, 46, "Combine with...", "combine", rec["pick"], 19)
+            c.hot = True
     global_vars.focus = first or close

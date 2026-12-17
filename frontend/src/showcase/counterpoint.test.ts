@@ -78,6 +78,18 @@ function read(g: Game, most = 400) {
   throw new Error("still reading");
 }
 
+/** A deduction the way a player makes one: the Court Record, pick one, Combine with..., pick the other. */
+function combineByClicks(g: Game, a: string, b: string) {
+  click(g, ...button(g, "record"));
+  step(g, 2);
+  click(g, ...button(g, "pick", `"${a}"`));
+  step(g, 2);
+  click(g, ...button(g, "combine", `"${a}"`));
+  step(g, 2);
+  click(g, ...button(g, "pick", `"${b}"`));
+  step(g, 2);
+}
+
 /** Present a piece of evidence the way a player does: the Court Record, pick it, Present. */
 function presentByClicks(g: Game, ev: string) {
   click(g, ...button(g, "record"));
@@ -90,12 +102,13 @@ function presentByClicks(g: Game, ev: string) {
 
 /** Investigate everything there is, the way a player clicks: every look, every talk, every place. */
 function investigate(g: Game) {
-  const visited = new Set<string>();
-  for (let round = 0; round < 40 && cs<string>(g, "mode") === "investigate"; round++) {
+  const visits = new Map<string, number>();
+  const knotTried = new Map<string, number>();     // a knotted topic: how much evidence we had when we last tried it
+  for (let round = 0; round < 80 && cs<string>(g, "mode") === "investigate"; round++) {
     read(g);
     if (cs<string>(g, "mode") !== "investigate") break;
     const here = cs<string>(g, "place");
-    visited.add(here);
+    visits.set(here, (visits.get(here) ?? 0) + 1);
     // look at each spot not yet seen, by clicking it
     for (;;) {
       read(g);
@@ -117,18 +130,41 @@ function investigate(g: Game) {
     for (;;) {
       read(g);
       if (cs<string>(g, "mode") !== "investigate") return;
-      const n = py<number | null>(g, "([n for n, topic, done in talks(case_now()) if not done] or [None])[0]") ?? null;
+      // a topic not talked about yet, or a knotted one worth another try now there's more evidence
+      const had = cs<string[]>(g, "evidence").length;
+      const knotted = py<number[]>(g, "[n for n, topic, done in talks(case_now()) if knots_left(case_now(), n)]");
+      const n = py<number | null>(g, "([n for n, topic, done in talks(case_now()) if not done] or [None])[0]") ??
+        knotted.find((k) => knotTried.get(`${here}:${k}`) !== had) ?? null;
       if (n === null) break;
+      knotTried.set(`${here}:${n}`, had);
       click(g, ...button(g, "menu", '"talk"'));
       step(g, 2);
       click(g, ...button(g, "talk", String(n)));
       step(g, 2);
+      // a knot: show what loosens it if we have it, or let it go for now
+      for (let k = read(g); k === "knot"; k = read(g)) {
+        const ok = py<string | null>(g, "([e for e in beat(case_now())[2] if e in case_now()['evidence']] or [None])[0]") ?? null;
+        if (ok) presentByClicks(g, ok);
+        else {
+          click(g, ...button(g, "let_go"));
+          step(g, 2);
+        }
+      }
+    }
+    // put together every pair of evidence that means something, in the Court Record
+    for (;;) {
+      read(g);
+      if (cs<string>(g, "mode") !== "investigate") return;
+      const pair = py<[string, string] | null>(g, "([[d['a'], d['b']] for n, d, made in deductions(case_now()) if not made and d['a'] in case_now()['evidence'] and d['b'] in case_now()['evidence']] or [None])[0]") ?? null;
+      if (!pair) break;
+      combineByClicks(g, ...pair);
     }
     read(g);
     if (cs<string>(g, "mode") !== "investigate") return;
     // on to a place not yet visited (or anywhere, to reach one further off)
     const go = py<string[]>(g, "place(case_now())['go']");
-    const to = go.find((p) => !visited.has(p)) ?? go[round % go.length];
+    // the neighbor visited least (a fixed turn round them looped past the kitchen for ever)
+    const to = [...go].sort((p, q) => (visits.get(p) ?? 0) - (visits.get(q) ?? 0))[0];
     click(g, ...button(g, "menu", '"move"'));
     step(g, 2);
     click(g, ...button(g, "go", `"${to}"`));
@@ -154,6 +190,10 @@ function playTrial(g: Game) {
       const right = py<number>(g, "[i for i, a in enumerate(beat(case_now())[2]) if a[1]][0]");
       click(g, ...button(g, "answer", String(right)));
       step(g, 2);
+    } else if (k === "point") {
+      const [x1, y1, x2, y2] = py<[number, number, number, number]>(g, "beat(case_now())[3]");
+      click(g, (x1 + x2) / 2, (y1 + y2) / 2);           // the proof, clicked on the photo
+      step(g, 2);
     } else throw new Error(`stuck at ${k}`);
   }
 }
@@ -172,15 +212,15 @@ function sourcePrint() {
   return h.digest("hex");
 }
 
-/** check_case.py on case 1 changed by `edit` (old text → new): what it says is wrong. */
-function checkerSays(edits: [string, string][]) {
-  let text = readFileSync(resolve(HERE, "cases/01_lens.txt"), "utf8");
+/** check_case.py on case 1 (or another) changed by `edit` (old text → new): what it says is wrong. */
+function checkerSays(edits: [string, string][], file = "01_lens.txt") {
+  let text = readFileSync(resolve(HERE, "cases", file), "utf8");
   for (const [a, b] of edits) {
     expect(text.includes(a)).toBe(true);
     text = text.replace(a, b);
   }
   const dir = mkdtempSync(join(tmpdir(), "counterpoint-"));
-  const f = join(dir, "01_lens.txt");
+  const f = join(dir, file);
   writeFileSync(f, text);
   return execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(HERE)}); import check_case; from pathlib import Path; print(check_case.main([Path(${JSON.stringify(f)})]))`],
     { encoding: "utf8" }).trim();
@@ -212,6 +252,24 @@ describe.runIf(have)("Counterpoint", () => {
     expect(checkerSays([["talk The guard -> milo_guard | if heard_dunn", "talk The guard -> milo_guard | if heard_dun"]])).toContain("never set");
   });
 
+  it("the checker follows deductions, knots and pointing", () => {
+    const cup = (edits: [string, string][]) => checkerSays(edits, "02_cup.txt");
+    expect(cup([])).toBe("[]");
+    // a deduction is all that gives something the trial needs: without it, never found
+    expect(cup([["cloth + tin -> deduce_cloth\n", ""]])).toContain("never finds cloth_his");
+    expect(cup([["cloth + tin -> deduce_cloth", "cloth + tinn -> deduce_cloth"]])).toContain("no evidence called tinn");
+    expect(cup([["cloth + tin -> deduce_cloth", "cloth + cloth -> deduce_cloth"]])).toContain("two different pieces");
+    // a knot wanting what's never found
+    expect(cup([["| ok rosa_word -> marisol_knot1", "| ok rosa_wordd -> marisol_knot1"]])).toContain("no evidence called rosa_wordd");
+    expect(cup([["> get rosa_word\n", ""]])).toContain("this knot wants rosa_word");
+    // knots belong to the investigation, pointing to the trial
+    expect(cup([["> present Who saw the Commodore carry the cup? | ok marisol_word -> marisol_called | wrong nobody_saw",
+      "> knot Who saw the Commodore carry the cup? | ok marisol_word -> marisol_called | wrong nobody_saw"]])).toContain("belongs in the investigation");
+    // only a photo can be pointed at, and the proof must be on it
+    expect(cup([["| dinner_photo | 60 150 320 470 ->", "| cloth | 60 150 320 470 ->"]])).toContain("isn't a photo");
+    expect(cup([["| dinner_photo | 60 150 320 470 ->", "| dinner_photo | 60 150 320 560 ->"]])).toContain("above the words' strip");
+  });
+
   it("plays the whole first case by clicking: investigate everything, then win the trial; the board counts it", async () => {
     const g = await start();
     expect(room(g)).toBe("Title");
@@ -229,6 +287,125 @@ describe.runIf(have)("Counterpoint", () => {
     expect(g.saved().case ?? null).toBe(null);
     expect(g.scores.at(-1)).toBe(1);
     expect(py(g, "len(solved_cases())")).toBe(1);
+  });
+
+  for (const [key, n] of [["cup", 2], ["gull", 3]] as const) {
+    it(`plays the whole of case ${n} by clicking: deductions, knots and pointing at the proof`, async () => {
+      const done = ["lens", "cup", "gull"].slice(0, n - 1);
+      const g = await start({ solved: done });
+      expect(hasButton(g, "play", `"${key}"`)).toBe(true);
+      click(g, ...button(g, "play", `"${key}"`));
+      step(g, 3);
+      expect(room(g)).toBe("Case");
+      investigate(g);
+      expect([cs(g, "mode"), py(g, `[e for e in CASES['${key}']['ready'] if e not in case_now()['evidence']]`), cs(g, "place")])
+        .toEqual(["court", [], null]);
+      expect(cs<string[]>(g, "evidence").sort()).toEqual(py<string[]>(g, `CASES['${key}']['ready']`).sort());
+      expect(py(g, "all(made for n, d, made in deductions(case_now()))")).toBe(true);
+      playTrial(g);
+      step(g, 3);
+      expect(room(g)).toBe("Title");
+      expect(g.saved().solved).toEqual([...done, key]);
+      expect(g.scores.at(-1)).toBe(n);
+    });
+  }
+
+  it("a case opens once the one before it is solved", async () => {
+    const g = await start({ solved: ["lens"] });
+    const off = (k: string) => py<boolean>(g, `[b.off for b in instances("Button") if b.act in ("play", "sure") and b.arg == "${k}"][0]`);
+    expect([off("lens"), off("cup"), off("gull")]).toEqual([false, false, true]);
+  });
+
+  it("deductions: a pair that fits adds what it means; one that doesn't, Juno says so, and nothing is lost", async () => {
+    const g = await start();
+    py(g, 'global_vars.cs = new_case("cup")\ncs = case_now()\ncs["label"], cs["i"], cs["inline"] = None, 0, []\ncs["place"] = "trophy"\ncs["evidence"] = ["report", "program", "projector", "cloth"]\nkeep()');
+    py(g, 'room_goto("Case")');
+    step(g, 3);
+    combineByClicks(g, "report", "cloth");
+    expect(py(g, "beat(case_now())[3]")).toBe("I can't see how those two fit together.");
+    read(g);
+    expect(cs<string[]>(g, "evidence")).toEqual(["report", "program", "projector", "cloth"]);
+    // the Court Record says how many there are to make
+    click(g, ...button(g, "record"));
+    step(g, 2);
+    expect(py(g, "len(deductions(case_now()))")).toBe(2);
+    click(g, ...button(g, "close_record"));
+    step(g, 2);
+    combineByClicks(g, "projector", "program");                // either order
+    read(g);
+    expect(cs<string[]>(g, "evidence")).toContain("slides_auto");
+    combineByClicks(g, "program", "projector");
+    expect(py(g, "beat(case_now())[3]")).toBe("I've already worked out what those two mean.");
+    read(g);
+    expect(cs<string[]>(g, "evidence").filter((e) => e === "slides_auto").length).toBe(1);
+  });
+
+  it("knots: a wrong piece ends the talk and costs nothing; what's untied stays untied, through a reload", async () => {
+    const g = await start();
+    py(g, 'global_vars.cs = new_case("cup")\ncs = case_now()\ncs["label"], cs["i"], cs["inline"] = None, 0, []\ncs["place"] = "kitchen"\ncs["evidence"] = ["report", "rosa_word", "cloth"]\nkeep()');
+    py(g, 'room_goto("Case")');
+    step(g, 3);
+    expect(py(g, "knots_left(case_now(), 0)")).toBe(2);
+    click(g, ...button(g, "menu", '"talk"'));
+    step(g, 2);
+    expect(py(g, `[b.words for b in instances("Button") if b.act == "talk" and b.arg == 0][0]`)).toContain("tied in 2 knots");
+    click(g, ...button(g, "talk", "0"));
+    step(g, 2);
+    expect(read(g)).toBe("knot");
+    expect(cs(g, "talking")).toBe("talk:kitchen:0");
+    presentByClicks(g, "report");                            // not it: she clams up
+    expect(read(g)).toBe(null);
+    expect([cs(g, "patience"), py(g, "knots_left(case_now(), 0)"), cs(g, "label")]).toEqual([5, 2, null]);
+    click(g, ...button(g, "menu", '"talk"'));
+    step(g, 2);
+    click(g, ...button(g, "talk", "0"));
+    step(g, 2);
+    expect(read(g)).toBe("knot");
+    presentByClicks(g, "rosa_word");                         // the first knot comes loose
+    expect(read(g)).toBe("knot");
+    expect(py(g, "knots_left(case_now(), 0)")).toBe(1);
+    click(g, ...button(g, "let_go"));                        // and come back later
+    step(g, 2);
+    expect(read(g)).toBe(null);
+    // a reload, then the topic carries on from the second knot, not the start
+    const again = await start(g.saved());
+    click(again, ...button(again, "continue"));
+    step(again, 3);
+    expect(py(again, "knots_left(case_now(), 0)")).toBe(1);
+    click(again, ...button(again, "menu", '"talk"'));
+    step(again, 2);
+    click(again, ...button(again, "talk", "0"));
+    step(again, 2);
+    expect(py(again, "beat(case_now())[1]")).toBe("juno");      // "Rosa saw you by the terrace...": from the knot untied
+    expect(read(again)).toBe("knot");
+    presentByClicks(again, "cloth");
+    read(again);
+    expect(cs<string[]>(again, "evidence")).toContain("marisol_word");
+    expect(py(again, "knots_left(case_now(), 0)")).toBe(0);
+  });
+
+  it("pointing: the photo shows big; a wrong place costs patience, the proof goes on; the keys' glass points too", async () => {
+    const g = await start();
+    py(g, 'global_vars.cs = new_case("cup")\ncs = case_now()\ncs["mode"], cs["place"] = "court", None\ncs["evidence"] = list(CASES["cup"]["ready"])\ncs["label"], cs["i"], cs["inline"] = "hale_photo", 0, []\nsettle(cs)\nkeep()');
+    py(g, 'room_goto("Case")');
+    step(g, 3);
+    expect(read(g)).toBe("point");
+    expect(py(g, "beat(case_now())[2]")).toBe("dinner_photo");
+    expect(py(g, "instances('Person')[0].hidden")).toBe(true);       // nobody stands in front of the photo
+    click(g, 900, 60);                                      // the ceiling
+    expect(read(g)).toBe("point");
+    expect(cs(g, "patience")).toBe(4);
+    // the keys: move the glass onto the podium and press Space
+    py(g, "global_vars.glass = [600, 300]");
+    g.engine.input.keyDown(KEY_CODE.get("left")!);
+    step(g, 60);
+    g.engine.input.keyUp(KEY_CODE.get("left")!);
+    step(g);
+    expect(py<number[]>(g, "global_vars.glass")[0]).toBeLessThan(320);
+    press(g, "space");
+    read(g);
+    expect(cs(g, "label")).toBe("hale_projector");
+    expect(cs(g, "patience")).toBe(4);
   });
 
   it("presses a statement and comes back to it; a wrong objection costs patience; none left goes back to the last safe point", async () => {

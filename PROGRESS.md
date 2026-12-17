@@ -1,5 +1,30 @@
 # Progress
 
+## Counterpoint, phase 2: two more cases and three new tools (2026-12-17, waiting for review)
+
+- **Case 2, "The Regatta Cup"** (`cases/02_cup.txt`): the yacht club's cup found in Rosa Quill's sail bag, 16 and
+  the best sailor in the harbor. Commodore Hale took it while his slideshow ran itself, so his grandson could win
+  Sunday's race. Five places, three testimonies.
+- **Case 3, "The Gull at Dawn"** (`cases/03_gull.txt`): Teo is the client, charged with stealing Isla Marsh's
+  painting; the gallery's owner, her nephew Felix, had sold the original and hung his own copy, and the gull in
+  it flies the wrong way.
+- **Deductions** (`=== deductions`, `a + b -> label`): two pieces put together in the Court Record (pick one,
+  Combine with..., pick the other; either order) play a label that adds what Juno worked out. A pair that
+  doesn't fit just says so; the record counts "Deductions made: a of b".
+- **Knots** (`> knot prompt | ok ev, ev -> label | wrong label`): a witness who won't talk until shown the
+  right thing. The topic says "(tied in N knots)"; a wrong piece ends the talk at no cost, "Let it go for
+  now" leaves without guessing, and a knot untied stays untied (the topic carries on from there, reloads too).
+- **Pointing** (`> point prompt | ev | x1 y1 x2 y2 -> label | wrong label`): in court, Teo's photo fills the
+  screen and Juno clicks (or moves the glass to) the proof. A wrong spot costs patience.
+- The checker follows all three: knots wait for their evidence (and say which they want), deductions run once
+  both pieces are found, only a photo can be pointed at and its proof must be above the words, knots belong to
+  the investigation and pointing to the trial.
+- **Pictures 21-34 are in PROMPTS.md** (5 people, 6 places, 2 photos, a second icon sheet). Until they come
+  the build draws stand-ins; `cut_sheets.py` skips any that aren't here yet. The photos' proof boxes and the
+  new places' spots must be measured once the pictures arrive.
+- Tests: cases 2 and 3 played whole by clicking (combining, knots, pointing), each new tool on its own,
+  the checker's new refusals; 15 sabotage cases.
+
 ## Counterpoint, phase 1: the first case (2026-12-16, committed; the teacher: "much better")
 
 - A courtroom mystery in the genre the teacher asked for (Ace Attorney's), an original one: Juno Reyes, a new

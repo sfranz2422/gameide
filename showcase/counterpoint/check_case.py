@@ -18,6 +18,10 @@ HOW A CASE IS WRITTEN (a file is blocks, each starting with a === line; // is a 
     @map Museum map | map                a key, its name, its icon (ICONS in the rules)
     The front desk faces...              what the Court Record says about it
 
+    === deductions                       pairs of evidence that mean something together:
+    clock + slides -> deduce_slides      combined in the Court Record, the label plays
+                                         (it usually > gets what was worked out)
+
     === place lobby                      somewhere to investigate
     name: Museum lobby
     pic: lobby                           its picture (place_<pic>)
@@ -42,6 +46,13 @@ HOW A CASE IS WRITTEN (a file is blocks, each starting with a === line; // is a 
     - Statement | press label            what pressing it says (played, then back)
     - Statement | press label | object ev1, ev2 -> label     the right evidence for it
     > present Prompt | ok ev1, ev2 -> label [| wrong label]
+    > knot Prompt | ok ev1, ev2 -> label [| wrong label]
+                                         investigating: a witness won't go on until shown
+                                         the evidence (a talk's knots; a wrong one ends the
+                                         talk, and the next time it carries on from here)
+    > point Prompt | ev | x1 y1 x2 y2 -> label [| wrong label]
+                                         in court: the photo `ev` big, the proof in it where
+                                         the rectangle is (ev's icon is a photo_ one)
     > choose Prompt [| wrong label]
     - Answer -> label                    the right answer
     - Answer -> x                        a wrong one (it costs patience)
@@ -72,7 +83,7 @@ PEOPLE, ICONS = GAME["PEOPLE"], GAME["ICONS"]
 VIEW_W, VIEW_H, LOOK_BOTTOM = GAME["VIEW_W"], GAME["VIEW_H"], GAME["LOOK_BOTTOM"]
 SHOUTS = ["objection"]
 KEY = r"[a-z0-9_]+"
-WAITS = ("testimony", "present", "choose")       # nothing may follow these in a label
+WAITS = ("testimony", "present", "choose", "knot", "point")       # nothing may follow these in a label
 ENDS = ("goto", "place", "court", "solved") + WAITS
 
 
@@ -123,6 +134,32 @@ def beat_line(s, where):
                 raise Bad(f"{where}: a present's third part is 'wrong label'")
             wrong = mw.group(1)
         return ["present", parts[0], keys(m.group(1)), m.group(2), wrong]
+    if v == "knot" and len(parts) in (2, 3):
+        m = re.fullmatch(r"ok\s+(.+?)\s*->\s*(" + KEY + ")", parts[1])
+        if not m:
+            raise Bad(f"{where}: a knot is '> knot Prompt | ok ev, ev -> label'")
+        wrong = None
+        if len(parts) == 3:
+            mw = re.fullmatch(r"wrong\s+(" + KEY + ")", parts[2])
+            if not mw:
+                raise Bad(f"{where}: a knot's third part is 'wrong label'")
+            wrong = mw.group(1)
+        return ["knot", parts[0], keys(m.group(1)), m.group(2), wrong]
+    if v == "point" and len(parts) in (3, 4):
+        ev = check_key(parts[1], where)
+        m = re.fullmatch(r"(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*->\s*(" + KEY + ")", parts[2])
+        if not m:
+            raise Bad(f"{where}: a point is '> point Prompt | ev | x1 y1 x2 y2 -> label'")
+        x1, y1, x2, y2 = (int(g) for g in m.groups()[:4])
+        if not (0 <= x1 < x2 <= VIEW_W and 0 <= y1 < y2 <= LOOK_BOTTOM):
+            raise Bad(f"{where}: the proof must lie on the photo above the words' strip (y {LOOK_BOTTOM})")
+        wrong = None
+        if len(parts) == 4:
+            mw = re.fullmatch(r"wrong\s+(" + KEY + ")", parts[3])
+            if not mw:
+                raise Bad(f"{where}: a point's fourth part is 'wrong label'")
+            wrong = mw.group(1)
+        return ["point", parts[0], ev, [x1, y1, x2, y2], m.group(5), wrong]
     if v == "choose" and len(parts) in (1, 2):
         wrong = None
         if len(parts) == 2:
@@ -164,12 +201,15 @@ def read_file(f):
                 raise Bad(f"{where}: === needs what it starts")
             if w[0] == "case" and len(w) == 2 and case is None:
                 case = {"key": check_key(w[1], where), "title": None, "start": None, "court": None, "ready": [],
-                        "ready_label": None, "evidence": {}, "places": {}, "labels": {}, "file": f.name}
+                        "ready_label": None, "evidence": {}, "places": {}, "labels": {}, "deductions": [],
+                        "file": f.name}
                 cur = ("case", case)
             elif case is None:
                 raise Bad(f"{where}: a file starts with === case")
             elif w[0] == "evidence" and len(w) == 1:
                 cur = ("evidence", None)
+            elif w[0] == "deductions" and len(w) == 1:
+                cur = ("deductions", None)
             elif w[0] == "place" and len(w) == 2:
                 k = check_key(w[1], where)
                 if k in case["places"]:
@@ -215,6 +255,11 @@ def read_file(f):
                 ev_open["words"] = (ev_open["words"] + " " + s).strip()
             else:
                 raise Bad(f"{where}: words before any @evidence")
+        elif kind == "deductions":
+            m = re.fullmatch(r"(" + KEY + r")\s*\+\s*(" + KEY + r")\s*->\s*(" + KEY + r")", s)
+            if not m:
+                raise Bad(f"{where}: a deduction is 'ev + ev -> label'")
+            case["deductions"].append({"a": m.group(1), "b": m.group(2), "label": m.group(3), "where": where})
         elif kind == "place":
             p = thing
             m = re.match(r"(name|pic|who):\s*(.+)$", s)
@@ -297,8 +342,10 @@ def targets(b):
     if v == "testimony":
         out = [(s[1], True) for s in b[3]] + [(s[3], False) for s in b[3] if s[3]]
         return out + ([(b[4], True)] if b[4] else [])
-    if v == "present":
+    if v in ("present", "knot"):
         return [(b[3], False)] + ([(b[4], True)] if b[4] else [])
+    if v == "point":
+        return [(b[4], False)] + ([(b[5], True)] if b[5] else [])
     if v == "choose":
         return [(a[1], False) for a in b[2] if a[1]] + ([(b[3], True)] if b[3] else [])
     return []
@@ -346,10 +393,15 @@ def check_case(c):
                     for e in s[2]:
                         if e not in E:
                             raise Bad(f"{at}: no evidence called {e}")
-            if v == "present":
+            if v in ("present", "knot"):
                 for e in b[2]:
                     if e not in E:
                         raise Bad(f"{at}: no evidence called {e}")
+            if v == "point":
+                if b[2] not in E:
+                    raise Bad(f"{at}: no evidence called {b[2]}")
+                if not E[b[2]]["icon"].startswith("photo_"):
+                    raise Bad(f"{at}: {b[2]} isn't a photo (its icon must be a photo_ one) to point at")
             if v == "choose":
                 if len(b[2]) < 2 or not any(a[1] for a in b[2]):
                     raise Bad(f"{at}: a choose needs answers, one of them right")
@@ -362,6 +414,18 @@ def check_case(c):
                 raise Bad(f"{p['where']}: no label called {x['label']}")
         if not p["name"] or not p["pic"]:
             raise Bad(f"{p['where']}: a place needs name: and pic:")
+    pairs = set()
+    for d in c["deductions"]:
+        for e in (d["a"], d["b"]):
+            if e not in E:
+                raise Bad(f"{d['where']}: no evidence called {e}")
+        if d["a"] == d["b"] or frozenset((d["a"], d["b"])) in pairs:
+            raise Bad(f"{d['where']}: a deduction is two different pieces of evidence, each pair once")
+        pairs.add(frozenset((d["a"], d["b"])))
+        if d["label"] not in L:
+            raise Bad(f"{d['where']}: no label called {d['label']}")
+
+    blocked = []        # knots met without their evidence yet: tried again as more is found
 
     def run(label, ev, flags, seen, places, court_ok):
         """Play a label in the investigation (and what it goes on to), gathering."""
@@ -373,7 +437,14 @@ def check_case(c):
             seen.add(lab)
             for b in L[lab]:
                 v = b[0]
-                if v == "get":
+                if v == "knot":
+                    if b[4]:
+                        seen.add(b[4])          # its reply, played when the knot holds
+                    if any(e in ev for e in b[2]):
+                        todo.append(b[3])
+                    else:
+                        blocked.append(b)
+                elif v == "get":
                     ev.add(b[1])
                 elif v == "set":
                     flags.add(b[1])
@@ -384,7 +455,7 @@ def check_case(c):
                 elif v == "court":
                     if not court_ok:
                         raise Bad(f"{b[-1]}: only the ready label (and what it goes on to) may start the trial")
-                elif v in WAITS + ("checkpoint", "verdict", "solved"):
+                elif v in ("testimony", "present", "choose", "point", "checkpoint", "verdict", "solved"):
                     raise Bad(f"{b[-1]}: > {v} belongs in the trial, not the investigation")
 
     # the investigation: everything tried until nothing new comes
@@ -402,8 +473,20 @@ def check_case(c):
                     continue
                 tried.add(id(x))
                 run(x["label"], ev, flags, seen, places, False)
-        if before == (len(ev), len(flags), len(places), len(tried)):
+        for n, d in enumerate(c["deductions"]):
+            if d["a"] in ev and d["b"] in ev:
+                tried.add(("deduction", n))
+                run(d["label"], ev, flags, seen, places, False)
+        for b in list(blocked):
+            if any(e in ev for e in b[2]):
+                blocked.remove(b)
+                run(b[3], ev, flags, seen, places, False)
+        if before == (len(ev), len(flags), len(places), len(tried)) and not any(
+                any(e in ev for e in b[2]) for b in blocked):
             break
+    # a knot still tied is the likelier mistake than the evidence it would have given: said first
+    if blocked:
+        raise Bad(f"{blocked[0][-1]}: this knot wants {', '.join(blocked[0][2])}, which the investigation never finds")
     for e in c["ready"]:
         if e not in ev:
             raise Bad(f"{where}: the investigation never finds {e}, which the trial is waiting for")
@@ -413,6 +496,9 @@ def check_case(c):
         for x in p["talks"]:
             if id(x) not in tried:
                 raise Bad(f"{p['where']}: the talk '{x['topic']}' needs {x['if']}, which is never set")
+    for n, d in enumerate(c["deductions"]):
+        if ("deduction", n) not in tried:
+            raise Bad(f"{d['where']}: the investigation never finds both {d['a']} and {d['b']}")
     if c["ready_label"]:
         run(c["ready_label"], ev, flags, seen, places, True)
         if not any(b[0] == "court" for b in L[c["ready_label"]]):
@@ -454,6 +540,12 @@ def check_case(c):
             if not any(e in have for e in b[2]):
                 raise Bad(f"{b[-1]}: none of {', '.join(b[2])} can be had by then")
             label, i = b[3], 0
+        elif v == "point":
+            if b[2] not in have:
+                raise Bad(f"{b[-1]}: the court is shown {b[2]}, which you can't have by then")
+            label, i = b[4], 0
+        elif v == "knot":
+            raise Bad(f"{b[-1]}: > knot belongs in the investigation (a witness at a place), not the trial")
         elif v == "choose":
             label, i = next(a[1] for a in b[2] if a[1]), 0
         else:
@@ -482,6 +574,20 @@ def check_case(c):
     return True
 
 
+def knots_in(L, label, seen=None):
+    """How many knots a talk passes through, following each knot's way on (and gotos)."""
+    seen = seen if seen is not None else set()
+    if label in seen:
+        return 0
+    seen.add(label)
+    for b in L[label]:
+        if b[0] == "knot":
+            return 1 + knots_in(L, b[3], seen)
+        if b[0] == "goto":
+            return knots_in(L, b[1], seen)
+    return 0
+
+
 def compiled(cases):
     """The CASES script the game reads (beats lose where they were written)."""
     out = {}
@@ -489,7 +595,9 @@ def compiled(cases):
         out[k] = {
             "key": k, "title": c["title"], "start": c["start"], "court": c["court"], "ready": c["ready"],
             "ready_label": c["ready_label"], "evidence": c["evidence"],
-            "places": {pk: {x: v for x, v in p.items() if x != "where"} for pk, p in c["places"].items()},
+            "deductions": [{x: v for x, v in d.items() if x != "where"} for d in c["deductions"]],
+            "places": {pk: {x: (v if x != "talks" else [dict(t, knots=knots_in(c["labels"], t["label"])) for t in v])
+                            for x, v in p.items() if x != "where"} for pk, p in c["places"].items()},
             "labels": {lk: [b[:-1] for b in beats] for lk, beats in c["labels"].items()},
         }
     return "# script: cases\n# Made by the build from cases/*.txt (check_case.py says how they're written).\nCASES = " + repr(out) + "\n"
@@ -500,7 +608,7 @@ def main(files=None):
         cases = read(files)
         for c in cases.values():
             check_case(c)
-        for k in GAME["CASE_ORDER"]:
+        for k in GAME["CASE_ORDER"] if files is None else []:      # given files: only those are checked
             if k not in cases:
                 raise Bad(f"CASE_ORDER names {k}, which no file in cases/ is")
     except Bad as e:

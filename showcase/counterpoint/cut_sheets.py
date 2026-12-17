@@ -28,22 +28,32 @@ exec((HERE / "game" / "_1rules.py").read_text(), GAME)
 PEOPLE, ICONS, SEATS = GAME["PEOPLE"], GAME["ICONS"], GAME["SEATS"]
 
 # raw/NN.jpeg for each sheet, in PROMPTS.md's order
-PEOPLE_SHEETS = {"juno": 1, "teo": 2, "judge": 3, "vance": 4, "milo": 5, "pell": 6, "dunn": 7, "odette": 8}
+PEOPLE_SHEETS = {"juno": 1, "teo": 2, "judge": 3, "vance": 4, "milo": 5, "pell": 6, "dunn": 7, "odette": 8,
+                 "rosa": 21, "hale": 22, "marisol": 23, "isla": 24, "felix": 25}
 COURT_SHEETS = {"defense": 9, "prosecution": 10, "witness": 11, "judge": 12}
 DESKS = 13                                  # defense, prosecution / witness, judge: two rows of two
-PLACE_SHEETS = {"office": 14, "detention": 15, "lobby": 16, "gallery": 17, "curator": 18}
-ICON_SHEET, TITLE = 19, 20
+PLACE_SHEETS = {"office": 14, "detention": 15, "lobby": 16, "gallery": 17, "curator": 18,
+                "trophy": 26, "dining": 27, "marina": 28, "kitchen": 29, "artgallery": 30, "studio": 31}
+ICON_SHEETS = {19: ICONS[0:12], 34: ICONS[12:24]}
+TITLE = 20
+# Phase 2's pictures (21-34) come later than phase 1's: one not here yet is skipped, and the build
+# draws its stand-in meanwhile.
 
 # How tall each person's tallest face is cut (the build stands them in a frame 480 × 520 at the
 # screen's bottom). Gemini drew some bigger and some smaller on their sheets; each is cut to a height
 # of its own so they stand at about the same size, the guard a little broader and the curator smaller.
-TALL = {"juno": 470, "teo": 470, "judge": 470, "vance": 480, "milo": 455, "pell": 480, "dunn": 465, "odette": 455}
+TALL = {"juno": 470, "teo": 470, "judge": 470, "vance": 480, "milo": 455, "pell": 480, "dunn": 465, "odette": 455,
+        "rosa": 455, "hale": 480, "marisol": 460, "isla": 455, "felix": 475}
 FRAME = (480, 520)
 SCREEN = (1024, 576)
 
 
+def raw_file(n):
+    return next((f for f in (RAW / f"{n:02d}.jpeg", RAW / f"{n:02d}.png") if f.exists()), None)
+
+
 def raw(n):
-    return Image.open(RAW / f"{n:02d}.jpeg").convert("RGB")
+    return Image.open(raw_file(n)).convert("RGB")
 
 
 def save(im, name):
@@ -85,36 +95,41 @@ def desks():
     print("  4 desks")
 
 
-def icons():
+def icons(sheet, names):
     """Four across and three down: each cell's own drawing (the footprints are several patches, so
     a cell is cut whole, not by patches)."""
-    im = GC.key_out(raw(ICON_SHEET))
+    im = GC.key_out(raw(sheet))
     a = np.asarray(im.getchannel("A")) > 128
     cols = np.flatnonzero(a.any(axis=0))
     rows = np.flatnonzero(a.any(axis=1))
     x0, x1, y0, y1 = cols[0], cols[-1] + 1, rows[0], rows[-1] + 1
     cw, ch = (x1 - x0) / 4, (y1 - y0) / 3
-    for k, name in enumerate(ICONS[:12]):
+    for k, name in enumerate(names):
         c, r = k % 4, k // 4
         cell = im.crop((round(x0 + c * cw), round(y0 + r * ch), round(x0 + (c + 1) * cw), round(y0 + (r + 1) * ch)))
         cell = main_drawing(cell)
         if name == "prints":
             cell = muddy(cell)
         save(cell.crop(cell.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()), f"icon_{name}")
-    print("  12 icons")
-    for name in ICONS[12:]:
-        photo(name)
+    print(f"  {len(names)} icons from sheet {sheet}")
 
 
-# Teo's photos: the place, and the part of its picture (x1 y1 x2 y2 of the 1024 × 576 screen) he took.
-PHOTOS = {"photo_boots": ("lobby", (330, 360, 560, 570))}
+# Teo's photos: the place, and the part of its picture (x1 y1 x2 y2 of the 1024 × 576 screen) he took,
+# or a picture of their own (its number): each makes the icon and big_<name>, what a > point shows.
+PHOTOS = {"photo_boots": ("lobby", (330, 360, 560, 570)), "photo_dinner": 32, "photo_painting": 33}
 PHOTO_TILT = -4.7       # the sheet's polaroid leans this many degrees (its picture's top edge, measured)
 
 
 def photo(name):
     """Gemini's polaroid (icon_photo) with its picture replaced: a piece of the place's own
     picture, turned to the polaroid's lean and laid in where its painted picture was."""
-    pic, (x1, y1, x2, y2) = PHOTOS[name]
+    if isinstance(PHOTOS[name], int):
+        whole = raw(PHOTOS[name]).resize(SCREEN, Image.LANCZOS).convert("RGBA")
+        save(whole.convert("RGB"), f"big_{name}")
+        pic, (x1, y1, x2, y2) = None, (0, 0) + SCREEN
+    else:
+        pic, (x1, y1, x2, y2) = PHOTOS[name]
+        whole = Image.open(ART / f"place_{pic}.png").convert("RGBA")
     frame = Image.open(ART / "icon_photo.png").convert("RGBA")
     f = np.asarray(frame).astype(int)
     white = (f[..., :3].min(axis=2) > 205) & (f[..., 3] > 128)
@@ -123,7 +138,7 @@ def photo(name):
     window = labels == 1 + int(np.argmax(ndimage.sum(inside, labels, range(1, n + 1))))
     window = ndimage.binary_fill_holes(window)
     ys, xs = np.nonzero(window)
-    place = Image.open(ART / f"place_{pic}.png").convert("RGBA")
+    place = whole
     k = place.width / 1024
     shot = place.crop((round(x1 * k), round(y1 * k), round(x2 * k), round(y2 * k)))
     w, h = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
@@ -165,16 +180,34 @@ def muddy(cell):
 
 def main():
     ART.mkdir(exist_ok=True)
+    waiting = []
     for who in PEOPLE:
-        person(who)
+        if raw_file(PEOPLE_SHEETS[who]):
+            person(who)
+        else:
+            waiting.append(PEOPLE_SHEETS[who])
     desks()
     # backdrops at the game's own size: Gemini's 2720-pixel pictures made art/ 75 MB
     for seat, n in COURT_SHEETS.items():
         save(raw(n).resize(SCREEN, Image.LANCZOS), f"court_{seat}")
     for pic, n in PLACE_SHEETS.items():
-        save(raw(n).resize(SCREEN, Image.LANCZOS), f"place_{pic}")
-    icons()
+        if raw_file(n):
+            save(raw(n).resize(SCREEN, Image.LANCZOS), f"place_{pic}")
+        else:
+            waiting.append(n)
+    for sheet, names in ICON_SHEETS.items():
+        if raw_file(sheet):
+            icons(sheet, names)
+        else:
+            waiting.append(sheet)
+    for name, made in PHOTOS.items():
+        if raw_file(made) if isinstance(made, int) else (ART / f"place_{made[0]}.png").exists():
+            photo(name)
+        else:
+            waiting.append(made if isinstance(made, int) else PLACE_SHEETS[made[0]])
     save(raw(TITLE).resize(SCREEN, Image.LANCZOS), "title_art")
+    if waiting:
+        print(f"not here yet (stand-ins meanwhile): {', '.join(f'{n:02d}' for n in sorted(set(waiting)))}")
     print(f"art/: {len(list(ART.glob('*.png')))} pictures")
 
 

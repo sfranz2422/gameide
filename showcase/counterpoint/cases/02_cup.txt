@@ -1,0 +1,418 @@
+// Case 2: The Regatta Cup. How a case is written is at the top of check_case.py.
+//
+// What really happened: Commodore Bertram Hale wanted his grandson Wesley to win
+// Sunday's Harbor Regatta, and only Rosa Quill, sixteen, ever beat him. At Friday's club
+// dinner, Hale's speech had thirty slides on a projector set to change them by itself,
+// one a minute. Once it was running, he slipped out of the dark dining room, took the
+// Regatta Cup from the trophy room, wrapped it in his own polishing cloth (it smells of
+// his cherry pipe tobacco), and hid it in Rosa's sail bag in the boathouse. He was back
+// before the lights came up. A thief can't race, so on Saturday morning he "found" it.
+// Marisol Vega, the club's cook, saw him in the back corridor, but she needs her job.
+//
+// The new tools this case teaches: deductions (combine two pieces of evidence in the
+// Court Record), knots (Marisol won't talk until shown the right things), and pointing
+// (the proof in Teo's photo).
+
+=== case cup
+title: The Regatta Cup
+start: intro
+court: court_open
+ready: report, program, logbook, dinner_photo, projector, slides_auto, cloth, tin, cloth_his, rosa_word, marisol_word
+ready_label: all_found
+
+=== evidence
+@report Police report | paper
+The Regatta Cup, solid silver, seventy years old, was taken from the trophy room's mantel during the Yacht Club dinner on Friday, between 8:00 and 8:30, while every guest was in the dining room for the Commodore's speech. Found Saturday at 7 a.m. in Rosa Quill's sail bag, wrapped in a cloth, by Commodore Hale.
+
+@program Dinner program | notice
+7:00 Dinner. 8:00 "Seventy Years of the Regatta": Commodore Hale's speech, with thirty slides. 8:30 Dessert and the Regatta draw.
+
+@logbook Boathouse logbook | logbook
+Everyone signs in and out of the boathouse. Friday: "R. Quill, out 8:15, back 8:25: checking Little Wren's lines in the wind." Nobody else signed it all evening.
+
+@dinner_photo Teo's photo of the speech | photo_dinner
+Teo took it at 8:20 by his camera's clock: the dining room dark, a slide of the 1955 winners on the screen, every guest watching it.
+
+@projector The projector | projector
+An old slide projector at the back of the dining room. Its dial is set to AUTO: it changes the slide by itself, once a minute. Nobody has to touch it.
+
+@slides_auto The slides ran themselves | statement
+Thirty slides, one a minute, from eight o'clock: the slideshow ran by itself for the whole half hour. Nobody had to stand at the podium, or click anything.
+
+@cloth Polishing cloth | cloth
+The cup was wrapped in it. A soft yellow cloth, smudged with silver polish, and it smells sweet, like cherries.
+
+@tin Tobacco tin | tin
+Found on the terrace bench outside the trophy room's back door. Captain's Cherry pipe tobacco, and a little brass plate on the lid: B.H.
+
+@cloth_his The cloth is the Commodore's | statement
+The polishing cloth smells of the same cherry pipe tobacco as the tin marked B.H. It came out of Bertram Hale's pocket.
+
+@rosa_word Rosa's account | statement
+At 8:15 Rosa went to check her dinghy's lines in the wind. On the way she saw Marisol, the club's cook, by the terrace with a bag of rubbish, and the trophy room's back door swinging open.
+
+@marisol_word Marisol's account | statement
+At 8:10 the Commodore came down the back corridor with something round wrapped in a yellow cloth, went out of the terrace door, and turned toward the boathouse.
+
+=== deductions
+program + projector -> deduce_slides
+cloth + tin -> deduce_cloth
+
+// ------------------------------------------------------------------ investigation
+
+=== label intro
+> bg office
+~: Monday morning. The office of Okafor & Reyes, Attorneys.
+juno: A week since the Merrow Light, and people still stop me in the street to say well done.
+juno think: It's nice. It's also not paying the rent.
+teo worried: Juno! It's Rosa. Rosa Quill. They've charged her!
+juno shock: Rosa? The kid who sails rings round everyone in the harbor?
+teo worried: The Regatta Cup went missing at the Yacht Club dinner on Friday. They found it in her sail bag!
+teo: I was there. The club hired me to take photos. Here's the one from the Commodore's speech.
+> get dinner_photo
+teo: And Detective Pell dropped this off. He said, and I quote, "Tell Reyes I'm not doing this every time."
+> get report
+juno think: The Regatta's on Sunday. If she's charged, she can't race.
+juno confident: Then the trial's tomorrow and we've got today. Let's go to the Yacht Club.
+teo happy: One thing, Juno. Sometimes two clues mean more together than apart.
+teo: If two things in the Court Record look like they belong together, pick one, press Combine, then pick the other.
+juno: I'll remember. Let's go.
+> place trophy
+
+=== place trophy
+name: The Trophy Room
+pic: trophy
+who: pell
+look 300 120 560 300 | The mantel -> look_mantel
+look 40 60 250 470 | The back door -> look_back_door
+look 600 40 760 250 | The photographs -> look_club_photos
+talk The cup -> pell_cup
+talk Rosa -> pell_rosa
+go dining, marina, kitchen, office
+
+=== label look_mantel
+juno: The mantel. There's a clean ring in the dust where the cup stood for seventy years.
+teo worried: It looks so empty without it.
+
+=== label look_back_door
+juno: A back door onto the terrace. The latch is loose. In a strong wind it would swing open on its own.
+juno think: And outside, on the terrace bench... a little tin.
+> get tin
+pell: Hey. That's... huh. We didn't bag that. Go on, write it down.
+
+=== label look_club_photos
+juno: Seventy years of Regatta winners. Lots of them are Hales.
+teo: The Commodore's grandson Wesley's in the race on Sunday. He came second to Rosa last year. And the year before.
+juno think: (Interesting.)
+
+=== label pell_cup
+pell: Commodore Hale found it Saturday morning in the girl's sail bag, wrapped up in this.
+> get cloth
+pell think: Smells like a candy store. Silver polish on it, too. Somebody was careful with that cup.
+juno think: (Careful... and they smell of cherries.)
+
+=== label pell_rosa
+pell: She was out of the dining room from 8:15 to 8:25. Signed the boathouse logbook herself.
+pell think: That's the only gap anybody had. The Commodore was talking the whole half hour.
+juno: Was he?
+pell: That's what a speech is, Counselor.
+
+=== place dining
+name: The Dining Room
+pic: dining
+who: hale
+look 60 150 300 460 | The podium -> look_podium
+look 380 60 760 300 | The screen -> look_screen
+look 800 280 980 470 | The projector -> look_projector
+look 420 330 640 470 | A dinner table -> look_table
+talk The speech -> hale_speech
+talk The cup -> hale_cup
+talk Rosa -> hale_rosa
+go trophy, kitchen
+
+=== label look_podium
+juno: The podium, where the Commodore gave his speech.
+juno think: The lamp on it was off. In the dark, who'd notice if nobody was standing behind it?
+
+=== label look_screen
+juno: The screen the slides were shown on.
+hale smug: Seventy years of Regatta history, Ms. Reyes. Thirty slides. I chose every one.
+
+=== label look_projector
+juno: An old slide projector, still set up from Friday. The dial says AUTO.
+teo think: Auto? Then it changes the slides by itself.
+> get projector
+
+=== label look_table
+juno: A dinner table, still set. Every place card has a copy of the program.
+> get program
+
+=== label hale_speech
+hale: I spoke from eight until half past, Ms. Reyes. It was very well received.
+hale smug: I stood at that podium and clicked through every slide myself.
+juno think: (Every slide himself?)
+
+=== label hale_cup
+hale angry: That cup has been in this club for seventy years. My father won it. I won it.
+hale: And on Saturday morning I found it in that girl's bag. I take no pleasure in it.
+juno: Why were you in the boathouse at seven in the morning?
+hale smug: I'm the Commodore. I'm everywhere at seven in the morning.
+
+=== label hale_rosa
+hale: A gifted sailor. A pity. Rules are rules, Ms. Reyes. A girl charged with theft cannot race.
+juno think: (That's the second time he's mentioned the race.)
+
+=== place marina
+name: The Boathouse
+pic: marina
+who: rosa
+look 60 220 300 440 | The logbook -> look_logbook
+look 330 300 640 470 | Rosa's dinghy -> look_dinghy
+look 700 60 960 300 | The harbor -> look_harbor
+talk Friday night -> rosa_friday
+talk The cup -> rosa_cup
+talk The Commodore -> rosa_hale
+go trophy
+
+=== label look_logbook
+juno: The boathouse logbook. Everyone signs in and out.
+> get logbook
+juno think: Rosa, out at 8:15, back at 8:25. Nobody else all evening. That doesn't look good.
+
+=== label look_dinghy
+juno: Little Wren. Rosa's dinghy.
+rosa: Dad built her. She's slow in a calm, but in a breeze nothing in this harbor can catch her.
+
+=== label look_harbor
+juno: The harbor, and the Regatta buoys already out for Sunday.
+teo worried: I hope she gets to race.
+
+=== label rosa_friday
+rosa worried: It was blowing hard, so at quarter past eight I ran down to check Little Wren's lines.
+rosa: On the way I passed Marisol, the cook, by the terrace with the rubbish. And the trophy room's back door was banging open in the wind.
+juno: Did you go into the trophy room?
+rosa defiant: No! I went to my boat and came straight back. Ten minutes. I signed the book!
+> get rosa_word
+
+=== label rosa_cup
+rosa defiant: I've never touched that cup. I want to WIN it, not steal it.
+rosa worried: Someone put it in my bag. I don't know why anyone would do that to me.
+
+=== label rosa_hale
+rosa: The Commodore? He's always been... polite. His grandson Wesley's my biggest rival.
+rosa worried: He said a girl with a criminal charge can't race on Sunday. He said it twice.
+
+=== place kitchen
+name: The Club Kitchen
+pic: kitchen
+who: marisol
+look 60 140 330 420 | The back corridor door -> look_corridor
+look 400 260 640 450 | The dessert tray -> look_dessert
+talk Friday night -> marisol_friday
+talk The Commodore -> marisol_hale
+go trophy, dining
+
+=== label look_corridor
+juno: The kitchen's door to the back corridor. From here, the corridor runs past the trophy room to the terrace.
+teo think: So someone in here could see who went down it.
+
+=== label look_dessert
+juno: Lemon tarts, made for the dessert at half past eight.
+marisol nervous: Please don't touch those. They're for the Regatta lunch.
+
+=== label marisol_friday
+marisol nervous: Friday? I was cooking. Here in my kitchen. All evening.
+> knot (She isn't telling us everything. What can I show her?) | ok rosa_word -> marisol_knot1 | wrong marisol_holds
+
+=== label marisol_knot1
+juno confident: Rosa saw you by the terrace at a quarter past eight, Marisol. With the rubbish.
+marisol sad: ...Fine. Yes. I took the rubbish out. That isn't a crime.
+juno: Did you see anyone in the back corridor?
+marisol nervous: I didn't see anyone. I didn't see anything at all.
+> knot (She saw something. Something she's scared of. What would she recognize?) | ok cloth, cloth_his -> marisol_knot2 | wrong marisol_holds
+
+=== label marisol_knot2
+juno: Marisol. Have you seen this cloth before?
+marisol sad: ...
+marisol sad: That yellow cloth. He polishes the cup with it every Friday.
+marisol brave: All right. At ten past eight the Commodore came down the corridor with something round wrapped in that cloth. He went out the terrace door, toward the boathouse.
+marisol sad: I said nothing. He runs this club. I've cooked here eleven years, and my son's in college.
+juno: You won't lose your job for telling the truth, Marisol. I'll make sure the court hears why you were afraid.
+marisol brave: Then I'll say it in court.
+> get marisol_word
+
+=== label marisol_holds
+marisol nervous: I don't know what you mean. I have tarts in the oven, Ms. Reyes.
+
+=== label marisol_hale
+marisol nervous: The Commodore is a very important man. That's all I'll say.
+
+=== place office
+name: Okafor & Reyes
+pic: office
+look 665 40 975 390 | The window -> look_office_window
+go trophy
+
+=== label look_office_window
+juno: The Regatta buoys are bobbing out past the harbor wall.
+teo: Sunday's forecast is perfect sailing. Rosa should be out there.
+
+=== label deduce_slides
+juno think: The program says thirty slides, from eight o'clock. And the projector changes them by itself, once a minute...
+juno confident: Thirty slides, one a minute: half an hour, all on its own! Nobody needed to stand at that podium at all.
+> get slides_auto
+
+=== label deduce_cloth
+juno think: The cloth smells sweet, like cherries. And the tin from the terrace: Captain's Cherry pipe tobacco, marked B.H.
+juno confident: Bertram Hale. The cup was wrapped in the Commodore's own cloth!
+> get cloth_his
+
+=== label all_found
+juno confident: That's everything. The trial's in the morning.
+teo: Rosa's lucky to have you, you know.
+juno: She's lucky she has the truth on her side. Let's make sure the court sees it.
+> court
+
+// ------------------------------------------------------------------ the trial
+
+=== label court_open
+> checkpoint
+> gavel
+judge: Court is in session for the trial of Rosa Quill, charged with the theft of the Regatta Cup.
+vance smug: Ms. Reyes. Back again. Did you enjoy your one win?
+juno: Very much. I'm hoping for two.
+judge: Mr. Vance, your case.
+vance: Simple, Your Honor. The cup vanished between eight and half past. Only one person left the dinner in that time, by her own hand in the boathouse logbook.
+vance smug: And the cup was found in her bag. I call Commodore Bertram Hale.
+hale smug: Commodore of the Port Merrow Yacht Club for twenty-two years, Your Honor.
+> checkpoint
+> goto hale_testify
+
+=== label hale_testify
+> testimony The Speech | hale
+- I gave my speech from eight until half past, just as the program says. | press hale_p1
+- Every guest was in the dining room, watching the slides. | press hale_p2
+- I stood at the podium the whole time, clicking through each slide myself. | press hale_p3 | object dinner_photo -> hale_photo
+- Only Miss Quill left the room. She signed the logbook herself. | press hale_p4
+
+=== label hale_p1
+juno: Did anything interrupt the speech?
+hale smug: Applause, Ms. Reyes. Several times.
+
+=== label hale_p2
+juno: Could anyone have slipped out without being seen?
+hale: The lights were down for the slides, I suppose. But everyone was facing the screen.
+juno think: (Facing the screen... not the podium.)
+
+=== label hale_p3
+juno: The whole time? Not a moment away?
+hale smug: Not a moment. A captain doesn't leave his post.
+
+=== label hale_p4
+juno: The logbook only covers the boathouse, Commodore. Not the trophy room.
+vance: And who signed the boathouse, Ms. Reyes? Your client.
+
+=== label hale_photo
+juno confident: Then explain this photo, Commodore! Teo took it at 8:20, in the middle of your speech.
+vance angry: A photo of a dark room proves nothing!
+judge stern: Ms. Reyes, show the court what this photo proves.
+> point Where in the photo is the proof? | dinner_photo | 60 150 320 470 -> hale_podium | wrong photo_wrong
+
+=== label photo_wrong
+vance smug: The ceiling? Fascinating.
+judge stern: That isn't it, Ms. Reyes.
+
+=== label hale_podium
+juno confident: The podium! At 8:20, the middle of your speech, there's nobody behind it!
+hale sweat: I... ah... the projector. It kept sticking. I went to the back of the room to click each slide by hand.
+judge: Then let the court hear about that, Commodore.
+> checkpoint
+> goto hale_projector
+
+=== label hale_projector
+> testimony The Projector | hale
+- That old projector needs someone to change every single slide. | press hale_q1 | object slides_auto, projector -> hale_auto
+- So I stood at the back, beside it, clicking, for the rest of the speech. | press hale_q2
+- I never left the dining room. | press hale_q3
+- I didn't go near the trophy room all evening. | press hale_q4
+
+=== label hale_q1
+juno: Every single slide?
+hale sweat: Every one. Thirty of them. It's an old machine.
+
+=== label hale_q2
+juno: Did anyone see you back there?
+hale: It was dark. That's rather the point of slides.
+
+=== label hale_q3
+juno: Not even for a moment?
+hale angry: I have said so, Ms. Reyes!
+
+=== label hale_q4
+juno: You're sure?
+hale smug: I haven't been in the trophy room since I polished the cup last week.
+
+=== label hale_auto
+juno confident: The projector's dial was set to AUTO, Commodore. It changes a slide every minute by itself.
+juno confident: Thirty slides, one a minute, from eight o'clock. Your slideshow ran itself for the whole half hour. You were free to go anywhere you liked!
+hale angry: I... I stepped out onto the terrace, if you must know. For my pipe.
+vance shock: Commodore?!
+hale sweat: A man can't smoke indoors. Ten minutes on the terrace, then back. Nothing more.
+judge: Tell the court about those ten minutes.
+> checkpoint
+> goto hale_pipe
+
+=== label hale_pipe
+> testimony The Terrace | hale
+- I went out to the terrace for a pipe of tobacco. Nothing more. | press hale_r1
+- The trophy room's door is right there, but I never went in. | press hale_r2
+- I never touched the cup that night. | press hale_r3 | object cloth_his -> hale_cloth
+- I'd never even seen that girl's sail bag until the morning. | press hale_r4
+
+=== label hale_r1
+juno: Cherry tobacco, Commodore?
+hale smug: Captain's Cherry. A gentleman's tobacco.
+
+=== label hale_r2
+juno: The door was swinging open in the wind. You didn't even look in?
+hale: Why would I?
+
+=== label hale_r3
+juno: Not even to check it?
+hale smug: Not once.
+
+=== label hale_r4
+juno: Then how did you know to look in her bag on Saturday?
+hale sweat: I... a hunch. A Commodore has hunches.
+
+=== label hale_cloth
+juno confident: The cup was found wrapped in this polishing cloth. It smells of cherries, Commodore. Captain's Cherry.
+juno confident: The same tobacco as the tin you left on the terrace bench, with your initials on the lid!
+hale sweat: Anyone can buy cherry tobacco!
+vance angry: A smell is not a witness, Ms. Reyes!
+judge: Mr. Vance has a point. Does the defense have a witness?
+> present Who saw the Commodore carry the cup? | ok marisol_word -> marisol_called | wrong nobody_saw
+
+=== label nobody_saw
+judge stern: That doesn't tell the court who saw anything, Ms. Reyes.
+
+=== label marisol_called
+juno: The defense calls Marisol Vega, the club's cook.
+marisol nervous: Your Honor. I... I've cooked at the club for eleven years.
+marisol brave: At ten past eight I saw the Commodore in the back corridor, carrying something round in that yellow cloth. He went out the terrace door, toward the boathouse.
+marisol sad: I said nothing on Saturday. I was afraid for my job. I'm sorry, Rosa.
+rosa happy: Marisol...
+hale broken: ...
+hale broken: Wesley has trained all year. Every year she beats him. Every single year.
+hale broken: I only wanted her out of one race. One. I was going to find the cup and be a hero.
+judge stern: Commodore Hale, you will remain in the courtroom.
+> gavel
+judge: The court has heard enough.
+> verdict
+judge: Rosa Quill, this court finds you NOT GUILTY. Go and race on Sunday.
+rosa happy: I will! Thank you, Ms. Reyes! Thank you, Marisol!
+teo happy: Two for two, Juno!
+vance: Hmph. Twice is a coincidence, Ms. Reyes. Nothing more.
+~: On Sunday, Little Wren crossed the line first by a full minute.
+~: Wesley Hale came second, shook Rosa's hand, and asked her to teach him how she sails in a breeze.
+> solved

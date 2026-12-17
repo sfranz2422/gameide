@@ -12,6 +12,15 @@
 #   cs["label"], cs["i"]   the beat being played (label None: investigating freely)
 #   cs["stack"]            where a pressed statement, a look or a talk goes back to
 #   cs["at"]               the statement of a testimony being looked at
+#   cs["talking"]          the topic being talked about ("talk:place:n"), for its knots
+#   cs["resume"]           a knotted topic: the label it carries on from, past its untied knots
+#   cs["untied"]           how many of a topic's knots are untied
+#
+# Three tools from case 2 on: DEDUCTIONS (two pieces of evidence combined in the Court
+# Record make something new), KNOTS (a witness who won't talk: a `knot` beat wants a piece
+# of evidence while investigating; a wrong one ends the talk, costing nothing, and the
+# knots untied stay untied), and POINTING (a `point` beat in court shows a photo big; the
+# player clicks where the proof is; a wrong place costs patience, like a wrong objection).
 
 DEFAULT_WRONG = [
     ["say", "vance", "smug", "And what, exactly, is that supposed to prove?"],
@@ -21,6 +30,14 @@ DEFAULT_WRONG_ANSWER = [
     ["say", "judge", "stern", "That doesn't follow at all, Ms. Reyes. Think it through."],
 ]
 NOTHING_THERE = [["say", "juno", "think", "Nothing special there."]]
+NO_LINK = [["say", "juno", "think", "I can't see how those two fit together."]]
+LINKED_ALREADY = [["say", "juno", "think", "I've already worked out what those two mean."]]
+KNOT_HOLDS = [["say", "juno", "sweat", "That didn't loosen anything. Maybe I should come back when I've got the right thing to show."]]
+LET_GO = [["say", "juno", "think", "I'll come back when I've got something to show."], ["leave"]]
+DEFAULT_WRONG_POINT = [
+    ["say", "vance", "smug", "Ms. Reyes is pointing at the furniture now. How thrilling."],
+    ["say", "judge", "stern", "I don't see anything there, Ms. Reyes. Look again."],
+]
 LOST = [
     ["gavel"],
     ["say", "judge", "stern", "That's enough, Ms. Reyes. The court has no patience left for guesses."],
@@ -28,7 +45,8 @@ LOST = [
     ["say", "~", None, "But a story has two endings. Go back to where the trial was last safe, and find the true one."],
     ["retry"],
 ]
-WAITING = ("say", "get", "shout", "gavel", "verdict", "testimony", "present", "choose")
+WAITING = ("say", "get", "shout", "gavel", "verdict", "testimony", "present", "choose", "knot", "point")
+ASKING = ("testimony", "present", "choose", "knot", "point")       # beats that wait for an answer, not a click
 
 
 def case_of(cs):
@@ -42,7 +60,16 @@ def new_case(key):
           "flags": [], "evidence": [], "seen": [], "patience": PATIENCE,
           "check": None, "at": 0, "ready_done": False, "witness": None,
           "speaker": None, "faces": {}, "solved": False, "wrongs": 0}
+    up_to_date(cs)
     settle(cs)
+    return cs
+
+
+def up_to_date(cs):
+    """A case saved before a field was added gets it, empty (a case 1 saved before knots)."""
+    cs.setdefault("talking", None)
+    cs.setdefault("resume", {})
+    cs.setdefault("untied", {})
     return cs
 
 
@@ -73,7 +100,7 @@ def _end_label(cs):
     if cs["stack"]:
         cs["label"], cs["i"] = cs["stack"].pop()
         return
-    cs["label"], cs["i"] = None, 0
+    cs["label"], cs["i"], cs["talking"] = None, 0, None
     c = case_of(cs)
     # the last piece of evidence found: the ready label plays, and it goes to court
     if cs["mode"] == "investigate" and c["ready_label"] and not cs["ready_done"] and \
@@ -125,6 +152,10 @@ def settle(cs):
             cs["label"], cs["i"], cs["evidence"], cs["flags"] = label, i, list(ev), list(flags)
             cs["inline"], cs["stack"], cs["at"] = [], [], 0
             cs["patience"] = PATIENCE
+        elif v == "leave":
+            # a talk given up (a knot that held, or Let it go): free to investigate again
+            cs["label"], cs["i"], cs["inline"], cs["stack"], cs["talking"] = None, 0, [], [], None
+            return
         elif v == "solved":
             cs["solved"] = True
             cs["label"], cs["i"], cs["inline"], cs["stack"] = None, 0, [], []
@@ -149,7 +180,7 @@ def _arrive(cs, b):
 def next_beat(cs):
     """The player has read this line (or seen this shout): on with the script."""
     b = beat(cs)
-    if b is None or b[0] in ("testimony", "present", "choose"):
+    if b is None or b[0] in ASKING:
         return False
     _consume(cs)
     settle(cs)
@@ -193,7 +224,7 @@ def _wrong(cs, label, default, shout):
 
 def can_present(cs):
     b = beat(cs)
-    return b is not None and b[0] in ("testimony", "present")
+    return b is not None and b[0] in ("testimony", "present", "knot")
 
 
 def present(cs, ev):
@@ -218,7 +249,94 @@ def present(cs, ev):
             return True
         _wrong(cs, b[4], DEFAULT_WRONG_ANSWER, True)
         return False
+    if b[0] == "knot":
+        return untie(cs, ev)
     return None
+
+
+# ---- knots: a witness who won't talk until shown the right thing
+
+def knots_left(cs, n):
+    """How many knots still tie up topic n here (0 for an ordinary topic)."""
+    p = place(cs)
+    t = p["talks"][n] if p and 0 <= n < len(p["talks"]) else None
+    if not t:
+        return 0
+    return max(0, t.get("knots", 0) - cs["untied"].get(f"talk:{cs['place']}:{n}", 0))
+
+
+def untie(cs, ev):
+    """Evidence shown at a knot: the right one loosens it (and the topic carries on from
+    there next time); a wrong one, and the witness clams up: the talk ends, nothing lost."""
+    b = beat(cs)
+    mark = cs["talking"]
+    if ev in b[2]:
+        if mark:
+            cs["untied"][mark] = cs["untied"].get(mark, 0) + 1
+            cs["resume"][mark] = b[3]
+        cs["inline"] = [["goto", b[3]]]
+        settle(cs)
+        return True
+    reply = [list(x) for x in case_of(cs)["labels"][b[4]]] if b[4] else [list(x) for x in KNOT_HOLDS]
+    cs["inline"] = reply + [["leave"]]
+    settle(cs)
+    return False
+
+
+def let_go(cs):
+    """Stop pressing a witness at a knot, without guessing."""
+    b = beat(cs)
+    if b is None or b[0] != "knot":
+        return False
+    cs["inline"] = [list(x) for x in LET_GO]
+    settle(cs)
+    return True
+
+
+# ---- pointing at the proof in a photo
+
+def point_at(cs, x, y):
+    """A click on the photo the court is looking at: on the proof, an objection and on;
+    anywhere else, the court's patience."""
+    b = beat(cs)
+    if b is None or b[0] != "point":
+        return None
+    x1, y1, x2, y2 = b[3]
+    if x1 <= x <= x2 and y1 <= y <= y2:
+        cs["inline"] = [["shout", "juno", "objection"], ["goto", b[4]]]
+        settle(cs)
+        return True
+    _wrong(cs, b[5], DEFAULT_WRONG_POINT, False)
+    return False
+
+
+# ---- deductions: two pieces of evidence that mean something together
+
+def deductions(cs):
+    """The case's deductions: (index, deduction, made yet)."""
+    return [(n, d, f"combine:{n}" in cs["seen"]) for n, d in enumerate(case_of(cs).get("deductions", []))]
+
+
+def can_combine(cs):
+    return cs["mode"] == "investigate" and free(cs)
+
+
+def combine(cs, a, b):
+    """Two pieces of evidence put together: a deduction's label plays (it usually adds what
+    was worked out to the Court Record); two that don't fit, Juno says so. Nothing is lost."""
+    if not can_combine(cs) or a == b or a not in cs["evidence"] or b not in cs["evidence"]:
+        return None
+    for n, d, made in deductions(cs):
+        if {a, b} == {d["a"], d["b"]}:
+            if made:
+                cs["inline"] = [list(x) for x in LINKED_ALREADY]
+                settle(cs)
+                return False
+            _call(cs, d["label"], f"combine:{n}")
+            return True
+    cs["inline"] = [list(x) for x in NO_LINK]
+    settle(cs)
+    return False
 
 
 def answers(cs):
@@ -269,7 +387,11 @@ def _call(cs, label, mark):
 def talk(cs, n):
     if not free(cs) or n not in [t[0] for t in talks(cs)]:
         return False
-    _call(cs, place(cs)["talks"][n]["label"], f"talk:{cs['place']}:{n}")
+    mark = f"talk:{cs['place']}:{n}"
+    # a knotted topic carries on past the knots already untied
+    label = cs["resume"].get(mark) or place(cs)["talks"][n]["label"]
+    _call(cs, label, mark)
+    cs["talking"] = mark if beat(cs) is not None else None
     return True
 
 

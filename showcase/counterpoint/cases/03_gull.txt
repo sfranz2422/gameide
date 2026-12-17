@@ -1,0 +1,333 @@
+// Case 3: The Gull at Dawn. How a case is written is at the top of check_case.py.
+//
+// What really happened: Felix Tarrant, who owns the Marsh Gallery, secretly sold his
+// aunt Isla Marsh's most famous painting, The Gull at Dawn, to a private buyer three
+// weeks ago, and hung a copy he had painted himself in its place. On Monday an expert
+// from the city museum was coming to see it before the auction, and would know the copy
+// at once. So on Friday night Felix took the copy down himself, unscrewed its brass name
+// tag, and slipped the tag into Teo's camera bag, which Teo had left in the gallery's back
+// room that afternoon while he photographed the painting for the auction catalog.
+// Felix copied the painting from memory, and got the gull flying the wrong way.
+// Isla suspected the painting on the wall wasn't hers, but Felix is her nephew.
+
+=== case gull
+title: The Gull at Dawn
+start: intro
+court: court_open
+ready: report, tag, teo_photo, postcard, copy, lock, paint, receipt
+ready_label: all_found
+
+=== evidence
+@report Police report | paper
+The Gull at Dawn, by Isla Marsh, was taken from the wall of the Marsh Gallery on Friday night. The owner, Felix Tarrant, locked up at six. Its brass name tag was found on Saturday in Teo Lind's camera bag.
+
+@tag Brass name tag | tag
+"The Gull at Dawn, Isla Marsh." It was unscrewed from the frame neatly, with a screwdriver, not pulled off. Found in Teo's camera bag.
+
+@teo_photo Teo's photo of the painting | photo_painting
+Teo took it on Friday at four o'clock, for the auction catalog: The Gull at Dawn on the gallery wall. A white gull flies to the right across a rose-pink dawn sky.
+
+@postcard Postcard of the painting | postcard
+From Isla's studio. Printed thirty years ago, when she painted it. A white gull flies to the left, toward the lighthouse, across the dawn.
+
+@copy The painting was a copy | statement
+In Isla's postcard the gull flies left. In Teo's photo of the painting on the wall, it flies right. The Gull at Dawn hanging in the gallery on Friday wasn't Isla's. It was a copy.
+
+@lock The gallery's back door | key
+The back door wasn't forced. It locks with a key, from either side, and Felix Tarrant says he has the only one.
+
+@paint Tube of paint | paint
+From the bin in the gallery's back room: "Dawn Rose" oil paint, squeezed almost empty. The same rose pink as the sky in Teo's photo.
+
+@receipt Sale receipt | receipt
+Dated three weeks ago: "The Gull at Dawn, the original, by Isla Marsh," sold to a private buyer in the city, for a great deal of money. Signed: F. Tarrant.
+
+=== deductions
+postcard + teo_photo -> deduce_copy
+
+// ------------------------------------------------------------------ investigation
+
+=== label intro
+> bg office
+~: Saturday afternoon. The office of Okafor & Reyes, Attorneys.
+juno: It's quiet without Teo bursting in with news.
+juno think: Where is he, anyway? He was meant to bring lunch an hour ago.
+pell: Ms. Reyes.
+juno shock: Detective Pell? In my office?
+pell: You'll want to sit down. We've arrested Teo Lind.
+juno shock: TEO?!
+pell: The Gull at Dawn. Isla Marsh's painting, the famous one, the one going to auction. It vanished from the Marsh Gallery last night.
+pell think: Its name tag turned up in his camera bag.
+> get report
+juno sweat: Teo wouldn't. Teo couldn't. He can't even keep a secret about a birthday present.
+pell: Maybe. That's for a court to say. The trial's on Monday.
+pell think: He's asking for you, by the way. He said, "Tell Juno I didn't do it, and that I'm sorry about lunch."
+juno confident: Then I'll go and see him. Thank you, Detective.
+pell: Don't thank me. Just don't make me look bad again.
+> place detention
+
+=== place detention
+name: Detention Center
+pic: detention
+who: teo
+look 190 25 395 190 | The window -> look_window
+talk Friday afternoon -> teo_friday
+talk The photos -> teo_photos
+talk The tag -> teo_tag
+go gallery, studio, office
+
+=== label look_window
+juno: The little barred window. The lighthouse is lit again, at least.
+teo worried: I can see it from my bench. It helps.
+
+=== label teo_friday
+teo worried: Felix hired me to photograph the painting for the auction catalog. I was there from four till half past.
+teo: I left my camera bag in the back room while I set up the lights. Felix was in and out of there the whole time.
+juno think: (In and out of the back room. Where the bag was.)
+
+=== label teo_photos
+teo: The photos! I sent you a copy of the good one, for luck. Check your phone.
+juno: ...Here it is. Teo, this is beautiful.
+teo happy: It is, isn't it? The way the light comes in from the left...
+> get teo_photo
+
+=== label teo_tag
+teo worried: I've never seen it before in my life, Juno. I don't even own a screwdriver.
+teo think: Someone must have put it in my bag. But why me?
+juno: Because you were there, and you'd be easy to blame. I'll find out who.
+
+=== place gallery
+name: The Marsh Gallery
+pic: artgallery
+who: felix
+look 300 70 600 330 | The empty frame -> look_frame
+look 40 80 220 470 | The back door -> look_gallery_door
+look 640 300 820 470 | The back room bin -> look_bin
+talk Friday -> felix_friday
+talk The painting -> felix_painting
+talk The key -> felix_key
+go detention, studio
+
+=== label look_frame
+juno: The empty frame, still on the wall. Four neat screw holes where the tag was.
+juno think: Whoever took the tag had a screwdriver and took their time.
+> get tag
+
+=== label look_gallery_door
+juno: The back door. Not a scratch on the lock.
+felix smug: Locked from inside at six, by me. I have the only key.
+> get lock
+
+=== label look_bin
+juno: The bin from the back room. Rags, a sandwich wrapper... and a tube of oil paint.
+juno think: "Dawn Rose." Squeezed almost empty. Why would a gallery that only sells paintings need paint?
+> get paint
+
+=== label felix_friday
+felix: The photographer came at four. I was busy in the back room, so he had the painting to himself for half an hour.
+felix smug: I locked up at six. Saturday morning: an empty frame. I called the police at once.
+
+=== label felix_painting
+felix: The Gull at Dawn. My aunt's masterpiece. The city museum was going to buy it on Monday.
+felix sweat: Their expert was coming to look at it first. Now there's nothing to look at. Tragic.
+juno think: (He doesn't look very sad about it.)
+
+=== label felix_key
+felix smug: The only key is on my key ring. I never lend it out.
+juno: Not even to your aunt?
+felix: Aunt Isla hasn't been in the gallery in months. She says her old paintings make her sad.
+
+=== place studio
+name: Isla's Studio
+pic: studio
+who: isla
+look 60 100 300 330 | The pinboard -> look_pinboard
+look 330 180 560 470 | The easel -> look_easel
+talk The Gull at Dawn -> isla_gull
+talk Felix -> isla_felix
+go gallery, detention
+
+=== label look_pinboard
+juno: Isla's pinboard: sketches, a ferry timetable, and an old postcard.
+juno: It's The Gull at Dawn, printed the year she painted it.
+> get postcard
+
+=== label look_easel
+juno: A painting of the harbor at dusk, half finished.
+isla: My hands are slower now. But the sea doesn't mind waiting.
+
+=== label isla_gull
+isla sad: I'd rather not talk about that painting, dear.
+> knot (She knows something about the painting. What can I show her?) | ok copy -> isla_knot1 | wrong isla_holds
+
+=== label isla_knot1
+juno: Ms. Marsh, the painting on the gallery wall on Friday wasn't yours. Its gull flies the wrong way.
+isla sad: ...You noticed. Of course. Anyone who really looked would.
+isla: I went to the gallery last week, the first time in months. I knew in a moment. It wasn't mine.
+juno: Then who painted it?
+isla sad: I can't say. I won't.
+> knot (She's protecting someone. Who in this town paints, and needs Dawn Rose?) | ok paint -> isla_knot2 | wrong isla_holds
+
+=== label isla_knot2
+juno: This was in the gallery's bin. Dawn Rose, nearly empty.
+isla sad: Dawn Rose. I never used it in my life. It was always Felix's favorite. He wanted to be a painter, you know, when he was a boy.
+isla sad: He came to see me three weeks ago, so pleased with himself. He left this on my table by mistake.
+> get receipt
+juno: A receipt. "The Gull at Dawn, the original." Sold three weeks ago.
+isla: My nephew sold my painting and hung his own copy in its place. And now your young friend is blamed for it.
+isla: Show the court, Ms. Reyes. Felix has to answer for this himself.
+
+=== label isla_holds
+isla: I'm an old woman, dear, and I'm tired. Perhaps another time.
+
+=== label isla_felix
+isla: My nephew. He runs the gallery. He's been very good to me, mostly.
+isla think: He's always loved painting. He was never very patient with it.
+
+=== place office
+name: Okafor & Reyes
+pic: office
+look 665 40 975 390 | The window -> look_office_window
+go detention
+
+=== label look_office_window
+juno: The harbor's gray today.
+juno think: It's strange, working without Teo. I keep turning round to tell him things.
+
+=== label deduce_copy
+juno think: Isla's postcard: the gull flies left, toward the lighthouse. Teo's photo of the painting on the wall...
+juno shock: The gull flies RIGHT! It's the wrong way round!
+juno confident: The painting on the gallery wall on Friday wasn't Isla's at all. It was a copy!
+> get copy
+
+=== label all_found
+juno confident: That's it. Hold on, Teo. Monday, you're coming home.
+> court
+
+// ------------------------------------------------------------------ the trial
+
+=== label court_open
+> checkpoint
+> gavel
+judge: Court is in session for the trial of Teo Lind, charged with the theft of The Gull at Dawn.
+vance smug: Your Honor, the defense attorney's closest friend. How cozy.
+judge stern: Ms. Reyes, is that a problem?
+juno: No, Your Honor. It just means I know he's innocent.
+vance: Then let's begin. The painting's tag was in his bag. I call the owner of the Marsh Gallery, Felix Tarrant.
+felix smug: Felix Tarrant. I represent the work of my aunt, Isla Marsh. Represented.
+> checkpoint
+> goto felix_testify
+
+=== label felix_testify
+> testimony Friday Evening | felix
+- The photographer was alone with the painting from four until half past. | press felix_p1
+- I locked the gallery at six. The painting was on the wall. | press felix_p2
+- On Saturday morning the frame was empty and the tag was gone. | press felix_p3
+- The back door wasn't forced, and nobody else has a key. | press felix_p4 | object lock -> felix_key_caught
+- The tag was in his camera bag. Thieves always keep a souvenir. | press felix_p5
+
+=== label felix_p1
+juno: Where were you?
+felix: In the back room. Working.
+juno think: (In the back room, with Teo's camera bag.)
+
+=== label felix_p2
+juno: You're sure it was on the wall at six?
+felix smug: Quite sure. I always say goodnight to it.
+
+=== label felix_p3
+juno: And nobody could have come in during the night?
+felix: The front door has an alarm. The back door is locked with a key.
+
+=== label felix_p4
+juno: Nobody at all?
+felix smug: The only key is on my key ring.
+
+=== label felix_p5
+juno: Teo was in the gallery at four. The painting was still on the wall at six, you said.
+vance: He could have come back, Ms. Reyes.
+
+=== label felix_key_caught
+juno confident: Hold on, Mr. Tarrant! You locked up at six with the painting on the wall. The back door wasn't forced.
+juno confident: And you have the only key. So the only person who could have taken anything from that gallery on Friday night is YOU!
+felix sweat: I... I misspoke! He took it in the afternoon, of course! While I was in the back!
+vance: Your Honor, the witness wishes to correct his testimony.
+judge stern: Then let him. Carefully, Mr. Tarrant.
+> checkpoint
+> goto felix_afternoon
+
+=== label felix_afternoon
+> testimony The Afternoon | felix
+- He had the painting to himself for half an hour. | press felix_q1
+- That painting is worth more than this courthouse. | press felix_q2
+- The painting in his photos is Isla Marsh's original, The Gull at Dawn. | press felix_q3 | object copy -> felix_copy
+- He must have taken it then, and hung something else up in its place! | press felix_q4
+
+=== label felix_q1
+juno: You didn't come out once?
+felix: Once or twice. I didn't watch him. I trust people. Foolishly.
+
+=== label felix_q2
+juno: Because it's the original?
+felix smug: Naturally.
+
+=== label felix_q3
+juno: You're certain?
+felix smug: I'd know my aunt's work anywhere.
+
+=== label felix_q4
+juno: Something else? Like what?
+felix sweat: I don't know! A... a print! Something!
+
+=== label felix_copy
+juno confident: You'd know your aunt's work anywhere? Then look at Teo's photo of what was on your wall!
+vance: It's the painting, Ms. Reyes. We can all see it's the painting.
+judge: Ms. Reyes. Show the court exactly what's wrong with it.
+> point What gives the copy away? | teo_photo | 380 110 640 300 -> felix_gull | wrong gull_wrong
+
+=== label gull_wrong
+vance smug: The frame? The frame is a very nice frame, Ms. Reyes.
+judge stern: That isn't it. Look again.
+
+=== label felix_gull
+juno confident: The gull! In Isla Marsh's painting it flies LEFT, toward the lighthouse. Her own postcard from thirty years ago shows it.
+juno confident: In the painting on your wall on Friday, it flies RIGHT. Whoever copied it got it backward!
+felix sweat: That's... the light! Photos flip things!
+judge surprised: Do they, Ms. Reyes?
+juno: No, Your Honor. The lighthouse in Teo's other photos is just where it is in real life.
+vance shock: A copy... Then what was stolen on Friday night wasn't the original at all?
+judge: Then where is the original, Mr. Tarrant? And who painted the copy?
+> present Who painted the copy? | ok paint -> felix_paint | wrong not_paint
+
+=== label not_paint
+judge stern: That doesn't tell us who painted anything.
+
+=== label felix_paint
+juno: This tube of oil paint was in the bin of the gallery's back room. Dawn Rose. The same pink as the sky in the copy.
+juno confident: A gallery that only sells paintings has no use for paint. Unless someone there was painting one.
+felix angry: Anyone could have dropped that in my bin! You've still no idea where the original is!
+juno confident: I do, Mr. Tarrant.
+> present Where is the original? | ok receipt -> felix_receipt | wrong not_receipt
+
+=== label not_receipt
+felix smug: Is that it? Is that your proof?
+judge stern: Ms. Reyes, that doesn't answer the question.
+
+=== label felix_receipt
+juno confident: You sold it! Three weeks ago, to a private buyer in the city. "The Gull at Dawn, the original." Signed, F. Tarrant!
+juno confident: On Monday the museum's expert would have seen the copy. So you took it down yourself, and put its tag in Teo's bag!
+felix broken: ...
+felix broken: My aunt's paintings sold for fortunes, and nobody ever looked twice at mine.
+felix broken: I only meant to copy it for a little while. Then the museum called.
+isla: Felix.
+felix broken: Aunt Isla. I'm sorry. I'll tell them who has it. I'll get it back.
+> gavel
+judge: The court has heard enough.
+> verdict
+judge: Teo Lind, this court finds you NOT GUILTY. And the court would like a copy of that photo.
+teo happy: JUNO! You did it!
+juno: We did it. You took the photo.
+vance: Hmph. Three. Very well, Ms. Reyes. I'll admit you're... persistent.
+~: A week later, The Gull at Dawn came home to Port Merrow, flying left, as it always had.
+~: Isla Marsh gave it to the town's museum, on one condition: that Teo Lind take the photo for its label.
+> solved

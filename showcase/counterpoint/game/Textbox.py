@@ -19,7 +19,7 @@ if b is not None:
         words = b[3]
     elif b[0] == "testimony":
         words = statement(cs)[0]
-    elif b[0] in ("present", "choose"):
+    elif b[0] in ("present", "choose", "knot", "point"):
         words = b[1]
     elif b[0] == "get":
         words = f"{case_of(cs)['evidence'][b[1]]['name']} added to the Court Record."
@@ -72,5 +72,10 @@ if cs is not None and global_vars.record is None and not cs["solved"]:
         title(VIEW_W / 2, 18, f"Cross-examination: {b[1]}", TESTIFY, 32, "center")
         text_box(b[2], b[3][cs["at"] % len(b[3])][0], self.shown, TESTIFY)
         text(BOX_X2 - 20, BOX_Y2 - 30, f"{n} of {of}", DIM, 14, "right")
-    elif b[0] in ("present", "choose"):
+    elif b[0] in ("present", "choose", "knot"):
         text_box(None, b[1], self.shown, GOLD)
+    elif b[0] == "point":
+        # a strip, as examining, so the whole photo shows
+        panel(BOX_X1, LOOK_BOTTOM + 6, BOX_X2, BOX_Y2, 0.9)
+        text(TEXT_X, LOOK_BOTTOM + 14, b[1] + "  (Click it, or move the glass with the arrows and press Space.)", GOLD,
+             17, "left", TEXT_W)

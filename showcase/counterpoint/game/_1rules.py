@@ -58,6 +58,23 @@ PEOPLE = {
     "odette": {"name": "Odette", "full": "Odette Crane",    "seat": "witness",
                "moods": ["normal", "worried"],
                "colours": ("#8a2f2f", "#4a4a5e", "#f0d0b8")},
+    # case 2: The Regatta Cup
+    "rosa":   {"name": "Rosa",   "full": "Rosa Quill",      "seat": "witness",
+               "moods": ["normal", "worried", "defiant", "happy"],
+               "colours": ("#c0602a", "#d8c24a", "#f2c8a8")},
+    "hale":   {"name": "Hale",   "full": "Commodore Bertram Hale", "seat": "witness",
+               "moods": ["normal", "smug", "sweat", "angry", "broken"],
+               "colours": ("#eeeeee", "#1d2c4e", "#efc4a4")},
+    "marisol": {"name": "Marisol", "full": "Marisol Vega",  "seat": "witness",
+               "moods": ["normal", "nervous", "sad", "brave"],
+               "colours": ("#2a1e1a", "#e8e2d4", "#c48a62")},
+    # case 3: The Gull at Dawn
+    "isla":   {"name": "Isla",   "full": "Isla Marsh",      "seat": "witness",
+               "moods": ["normal", "think", "sad", "happy"],
+               "colours": ("#dcdcdc", "#4e7a6a", "#f0d2bc")},
+    "felix":  {"name": "Felix",  "full": "Felix Tarrant",   "seat": "witness",
+               "moods": ["normal", "smug", "sweat", "angry", "broken"],
+               "colours": ("#3a2a20", "#6a3a6a", "#e8c2a2")},
 }
 NARRATOR = "~"              # a line nobody says: shown without a name
 # While investigating you see what Juno sees: she isn't drawn while someone else is there. (Teo was once here too,
@@ -69,11 +86,15 @@ SEATS = ["defense", "prosecution", "witness", "judge"]
 
 # What the evidence icons can be (stand-ins are drawn for each until Gemini's are cut in).
 ICONS = ["paper", "map", "photo", "case", "boots", "notice", "mop", "prints", "statement", "lens", "key", "badge",
-         "photo_boots"]
-# The first twelve are Gemini's icon sheet in its order; a "photo_" icon is Teo's photo of part of a place,
-# its picture cut out of the place itself (PHOTOS in cut_sheets.py): the sheet's own photo showed a
-# display case, and the boots' photo said boots.
+         "logbook", "projector", "cloth", "tin", "postcard", "paint", "receipt", "tag", "letter", "ticket", "watch",
+         "camera",
+         "photo_boots", "photo_dinner", "photo_painting"]
+# The first two dozen are Gemini's two icon sheets (12 each, in their order). A "photo_" icon is one of
+# Teo's photos (PHOTOS in cut_sheets.py): Gemini's polaroid with a picture in it, a piece of a place or a
+# whole picture of its own. Each also has a big picture, big_<icon>, which a `> point` shows: the
+# sheet's own photo showed a display case, and the boots' photo said boots.
+SHEET_ICONS = 24
 
 # The cases in the order they're played. A case past the last one built says it's coming.
-CASE_ORDER = ["lens"]
-COMING = ["The Second Case", "The Third Case"]
+CASE_ORDER = ["lens", "cup", "gull"]
+COMING = ["The Last Case"]

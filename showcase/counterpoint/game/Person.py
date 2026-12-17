@@ -9,6 +9,7 @@ self.who = None
 self.scene = None
 self.mood = None
 self.fade = 0.0
+self.hidden = False
 
 # === step
 cs = case_now()
@@ -26,10 +27,12 @@ aside = cs is not None and cs["mode"] != "court" and getattr(global_vars, "menu"
     not (b is not None and b[0] == "say" and b[1] == who)
 self.fade = max(0.0, self.fade - 0.15) if aside else min(1.0, self.fade + 0.12)
 self.mood = face(cs, who) if who else None
+# the court looking at a photo (> point): nobody stands in front of it, not even the desk
+self.hidden = b is not None and b[0] == "point"
 
 # === draw
 cs = case_now()
-if cs is not None:
+if cs is not None and not self.hidden:
     slide = (1 - self.fade) * 30
     if self.who is not None and self.fade > 0:
         draw_person(self.who, self.mood, self.fade, slide, 0, PERSON_X if cs["mode"] == "court" else PLACE_X)

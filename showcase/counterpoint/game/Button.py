@@ -18,6 +18,7 @@ self.order = 0
 self.hot = False        # the button that moves you on, drawn gold
 self.lit = False        # chosen (the evidence picked in the Court Record)
 self.ticked = False     # done already (a topic talked about): drawn dimmer
+self.knotted = False    # a topic a witness won't talk about yet: its words in coral
 self.icon = None        # an evidence icon instead of words
 
 # === step
@@ -46,7 +47,7 @@ if self.shown:
     if self.icon:
         icon(self.icon, self.x + 6, self.y + 6, self.wide - 12)
     else:
-        colour = "#4e5a6a" if self.off else (GOLD if self.hot else (DIM if self.ticked else INK))
+        colour = "#4e5a6a" if self.off else (GOLD if self.hot else (CORAL if self.knotted else (DIM if self.ticked else INK)))
         text(self.x + self.wide / 2, self.y + self.high / 2 - self.size * 0.68, self.words, colour, self.size, "center",
              None, NAME_FONT)
     draw_focus(self)

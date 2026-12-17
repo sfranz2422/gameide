@@ -196,7 +196,7 @@ teo: Locked now. Did someone come in this way?
 pell: It locks itself. Staff have a code to get in from outside.
 
 === label pell_scene
-pell: Detective Sam Pell. Don't touch anything, Counsellor.
+pell: Detective Sam Pell. Don't touch anything, Counselor.
 juno: Juno Reyes. I'm defending Milo Hart.
 pell think: Then you've got your work cut out. His mop was right there by the case.
 pell: Guard found the case empty at five past ten and called us. Open and shut.
@@ -297,7 +297,7 @@ juno think: (His name, sure. But was he using it?)
 
 === label pell_p4
 juno: Wet from what?
-pell: From mopping. That's what mops are for, Counsellor.
+pell: From mopping. That's what mops are for, Counselor.
 juno think: (Is that what the mop really looked like?)
 
 === label pell_p5

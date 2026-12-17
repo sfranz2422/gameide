@@ -160,3 +160,109 @@ look round; the things to examine are on the left and in the middle.
 > water, fishing boats, gulls, a white lighthouse on the rocks with its lamp just
 > lit, a courthouse with a clock tower among the roofs. Leave the top third quiet sky
 > (the game's name goes there).
+
+# Phase 2: the second and third cases (21-34)
+
+The same chat, the same style line. Save them as raw/21.png, 22 … in this order. Until one
+comes, the build draws its stand-in, so the cases already play.
+
+## The people (21-25)
+
+**21. Rosa Quill, the young sailor.** 4 faces.
+> [the style] ONE row of four pictures of the same girl, about 16, a dinghy sailor:
+> sun-browned skin, a long dark-auburn braid over one shoulder, a faded yellow sailing
+> jacket over a striped top. Waist up, facing us, the same size and pose in each. Left to
+> right: plain and open; worried, biting her lip; defiant, arms folded, chin up; happy,
+> a huge grin. Flat magenta (#FF00FF) background, clear space between them.
+
+**22. Commodore Bertram Hale.** 5 faces.
+> [the style] ONE row of five pictures of the same old yacht-club commodore, about 70:
+> pink-cheeked, a neat white beard, a white captain's cap, a navy blazer with brass
+> buttons and a club badge, a pipe in his breast pocket. Waist up, facing us, the same
+> size and pose in each. Left to right: dignified; smug, chin raised; sweating, tugging
+> his collar; angry, red-faced, a fist up; crumpled, head bowed, cap in his hands.
+> Flat magenta (#FF00FF) background.
+
+**23. Marisol Vega, the club's cook.** 4 faces.
+> [the style] ONE row of four pictures of the same cook, a woman about 45: black hair in
+> a bun under a white head-scarf, a white cook's jacket, a dish towel on her shoulder.
+> Waist up, facing us, the same size and pose in each. Left to right: busy and polite;
+> nervous, glancing aside; sad, eyes down; brave, standing tall, hand on her heart.
+> Flat magenta (#FF00FF) background.
+
+**24. Isla Marsh, the old painter.** 4 faces.
+> [the style] ONE row of four pictures of the same painter, a small woman about 80:
+> wild white hair pinned up with a paintbrush, round glasses, a paint-spotted smock over
+> a blue jumper. Waist up, facing us, the same size and pose in each. Left to right:
+> kind; thinking, brush to her lips; sad, looking down; happy, eyes crinkled.
+> Flat magenta (#FF00FF) background.
+
+**25. Felix Tarrant, the gallery owner.** 5 faces.
+> [the style] ONE row of five pictures of the same art-gallery owner, a thin man about
+> 35: swept-back black hair, a thin mustache, a black turtleneck under a mustard
+> velvet jacket, a silk scarf. Waist up, facing us, the same size and pose in each. Left
+> to right: smooth; smug, hand on his chest; sweating, eyes darting; angry, pointing;
+> crumpled, face in one hand. Flat magenta (#FF00FF) background.
+
+## The places (26-31)
+
+WIDE (16:9), no people, as before. **Where things are matters**: the game's spots to examine
+are boxes on the picture, measured once it comes.
+
+**26. The yacht club's trophy room.**
+> [the style] A small wood-panelled trophy room in a seaside yacht club: on the LEFT a
+> glass-panelled back door onto a terrace, ajar; in the middle a stone mantelpiece with an
+> EMPTY spot in the middle of its shelf, a ring in the dust where a big cup stood, small
+> trophies either side; on the right a wall of framed sailing photos. No people.
+
+**27. The yacht club's dining room.**
+> [the style] A yacht club dining room in the evening: on the LEFT a wooden podium with a
+> small lamp; in the middle at the back a big pull-down screen; on the RIGHT an old slide
+> projector on a trolley; round tables with white cloths and place cards. No people.
+
+**28. The boathouse.**
+> [the style] A wooden boathouse opening onto a harbor: on the LEFT a shelf by the door
+> with an open logbook and a pen on a string; in the middle a small yellow sailing dinghy
+> on a trolley; on the right the harbor with race buoys and a lighthouse. No people.
+
+**29. The club kitchen.**
+> [the style] A busy little restaurant kitchen: on the LEFT a door with a round window
+> into a back corridor; in the middle a steel counter with a tray of lemon tarts; pots,
+> ladles, a big stove on the right. No people.
+
+**30. The Marsh Gallery.**
+> [the style] A small white art gallery: on the LEFT a plain back door; in the middle on
+> the wall an ornate gold frame hanging EMPTY, four little screw holes below it where a
+> name plate was; paintings of the sea on the right wall; a waste bin by a doorway to a
+> back room on the right. No people.
+
+**31. Isla's studio.**
+> [the style] An old painter's studio in an attic: on the LEFT a cork pinboard covered in
+> sketches and an old postcard; in the middle an easel with a half-finished painting of
+> the harbor at dusk; a big skylight window on the right; jars of brushes. No people.
+
+## Teo's photos (32-33)
+
+WIDE (16:9). Students point at the proof in these, so keep it where it's asked for.
+
+**32. The photo of the speech.**
+> [the style] A photo taken from the back of a dark yacht-club dining room during a
+> slideshow: the backs of guests' heads along the bottom, a bright slide of an old
+> black-and-white sailing photo on a big screen in the middle, and on the LEFT, in the
+> lamp's glow, a wooden podium with NOBODY behind it. No faces.
+
+**33. The photo of the painting.**
+> [the style] A photo of a painting in an ornate gold frame on a white gallery wall, the
+> painting filling the middle of the picture: a rose-pink dawn sky over a calm sea, a
+> lighthouse on the LEFT, and one white gull in the upper middle flying to the RIGHT,
+> away from the lighthouse.
+
+## The second icon sheet (34)
+
+**34. Evidence icons.** SQUARE (1:1), MAGENTA.
+> [the style] Twelve small objects in a grid of four across and three down, each on
+> its own with clear space round it, seen a little from above: a boathouse logbook with
+> a pen; an old slide projector; a folded yellow polishing cloth; a round red tobacco
+> tin; a picture postcard of a white gull over a pink sea; a squeezed tube of rose-pink
+> oil paint; a paper sales receipt; a small brass name plate; a sealed letter; a ferry
+> ticket; a gold pocket watch; a camera. Flat magenta (#FF00FF) background.
