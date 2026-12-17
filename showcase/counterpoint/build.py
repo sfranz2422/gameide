@@ -61,7 +61,10 @@ S = 3                   # stand-ins are drawn 3 times bigger and shrunk, for smo
 
 class Counterpoint(_tw.Project):
     SMALL_PICTURES = True       # WebP where it looks the same (build.small_picture): Render's bandwidth
-    SEEN_QUALITIES = (90, 94, 97)   # judged by what shows: the people were 3.7 MB lossless, about 1.3 lossy
+    SEEN_QUALITIES = (75, 80, 85, 90, 94, 97)   # judged by what shows: the people were 3.7 MB lossless, about 1.3 lossy
+    # 33 dB, not 38 (2026-12-17, phase 2: 13 people and 11 places made it 6 MB at 38). Painted faces and
+    # backdrops at quality 75-85 can't be told from the originals at twice their size; 38 held most at 94-97.
+    SEEN_DB = 33
 
     def font(self, name, path):
         self.p["fonts"].append({"id": _tw.new_id(), "name": name, "asset": self.asset(path.read_bytes(), "woff2")})
@@ -297,8 +300,8 @@ def photo_stand_in(name):
         d = ImageDraw.Draw(im)
         d.rectangle((400, 70, 740, 290), fill=(200, 196, 170))                                # the slide
         d.text((470, 160), "1955", fill=(60, 60, 60))
-        d.rectangle((100, 230, 260, 470), fill=(90, 60, 38))                                  # the EMPTY podium
-        d.rectangle((90, 220, 270, 240), fill=(120, 84, 52))
+        d.rectangle((205, 250, 315, 420), fill=(90, 60, 38))                                  # the EMPTY podium
+        d.rectangle((195, 235, 325, 255), fill=(120, 84, 52))
         for k in range(7):                                                                     # guests' backs
             x = 320 + k * 95
             d.ellipse((x, 380, x + 70, 450), fill=(30, 30, 40))
@@ -309,8 +312,8 @@ def photo_stand_in(name):
         d = ImageDraw.Draw(im)
         d.rectangle((310, 80, 710, 340), fill=(240, 180, 170), outline=(190, 150, 70), width=14)
         d.rectangle((324, 250, 696, 326), fill=(70, 120, 150))                               # the sea
-        d.polygon((450, 200, 520, 170, 600, 160, 530, 190), fill=(255, 255, 255))           # the gull, flying RIGHT
-        d.polygon((600, 160, 620, 150, 606, 170), fill=(240, 180, 60))
+        d.polygon((435, 230, 470, 215, 515, 205, 480, 228), fill=(255, 255, 255))           # the gull, flying RIGHT
+        d.polygon((515, 205, 528, 200, 518, 214), fill=(240, 180, 60))
         return im.filter(ImageFilter.GaussianBlur(0.6))
     return place_stand_in(None)
 

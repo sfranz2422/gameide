@@ -266,8 +266,8 @@ describe.runIf(have)("Counterpoint", () => {
     expect(cup([["> present Who saw the Commodore carry the cup? | ok marisol_word -> marisol_called | wrong nobody_saw",
       "> knot Who saw the Commodore carry the cup? | ok marisol_word -> marisol_called | wrong nobody_saw"]])).toContain("belongs in the investigation");
     // only a photo can be pointed at, and the proof must be on it
-    expect(cup([["| dinner_photo | 60 150 320 470 ->", "| cloth | 60 150 320 470 ->"]])).toContain("isn't a photo");
-    expect(cup([["| dinner_photo | 60 150 320 470 ->", "| dinner_photo | 60 150 320 560 ->"]])).toContain("above the words' strip");
+    expect(cup([["| dinner_photo | 190 225 330 425 ->", "| cloth | 190 225 330 425 ->"]])).toContain("isn't a photo");
+    expect(cup([["| dinner_photo | 190 225 330 425 ->", "| dinner_photo | 190 225 330 560 ->"]])).toContain("above the words' strip");
   });
 
   it("plays the whole first case by clicking: investigate everything, then win the trial; the board counts it", async () => {
@@ -398,10 +398,10 @@ describe.runIf(have)("Counterpoint", () => {
     // the keys: move the glass onto the podium and press Space
     py(g, "global_vars.glass = [600, 300]");
     g.engine.input.keyDown(KEY_CODE.get("left")!);
-    step(g, 60);
+    for (let n = 0; n < 200 && py<number>(g, "global_vars.glass[0]") > 290; n++) step(g);
     g.engine.input.keyUp(KEY_CODE.get("left")!);
     step(g);
-    expect(py<number[]>(g, "global_vars.glass")[0]).toBeLessThan(320);
+    expect(py<number[]>(g, "global_vars.glass")[0]).toBeLessThan(300);
     press(g, "space");
     read(g);
     expect(cs(g, "label")).toBe("hale_projector");

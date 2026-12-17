@@ -31,7 +31,7 @@ The Regatta Cup, solid silver, seventy years old, was taken from the trophy room
 Everyone signs in and out of the boathouse. Friday: "R. Quill, out 8:15, back 8:25: checking Little Wren's lines in the wind." Nobody else signed it all evening.
 
 @dinner_photo Teo's photo of the speech | photo_dinner
-Teo took it at 8:20 by his camera's clock: the dining room dark, a slide of the 1955 winners on the screen, every guest watching it.
+Teo took it at 8:20 by his camera's clock: the dining room dark, a slide of an old schooner on the screen, every guest watching it.
 
 @projector The projector | projector
 An old slide projector at the back of the dining room. Its dial is set to AUTO: it changes the slide by itself, once a minute. Nobody has to touch it.
@@ -83,9 +83,9 @@ juno: I'll remember. Let's go.
 name: The Trophy Room
 pic: trophy
 who: pell
-look 300 120 560 300 | The mantel -> look_mantel
-look 40 60 250 470 | The back door -> look_back_door
-look 600 40 760 250 | The photographs -> look_club_photos
+look 340 205 690 320 | The mantel -> look_mantel
+look 95 110 300 495 | The back door -> look_back_door
+look 700 85 1024 345 | The photographs -> look_club_photos
 talk The cup -> pell_cup
 talk Rosa -> pell_rosa
 go dining, marina, kitchen, office
@@ -121,10 +121,10 @@ pell: That's what a speech is, Counselor.
 name: The Dining Room
 pic: dining
 who: hale
-look 60 150 300 460 | The podium -> look_podium
-look 380 60 760 300 | The screen -> look_screen
-look 800 280 980 470 | The projector -> look_projector
-look 420 330 640 470 | A dinner table -> look_table
+look 195 230 320 420 | The podium -> look_podium
+look 375 90 640 295 | The screen -> look_screen
+look 740 335 900 495 | The projector -> look_projector
+look 340 410 690 495 | A dinner table -> look_table
 talk The speech -> hale_speech
 talk The cup -> hale_cup
 talk Rosa -> hale_rosa
@@ -132,7 +132,7 @@ go trophy, kitchen
 
 === label look_podium
 juno: The podium, where the Commodore gave his speech.
-juno think: The lamp on it was off. In the dark, who'd notice if nobody was standing behind it?
+juno think: Its little lamp would light up whoever stood behind it, for the whole room to see.
 
 === label look_screen
 juno: The screen the slides were shown on.
@@ -166,9 +166,9 @@ juno think: (That's the second time he's mentioned the race.)
 name: The Boathouse
 pic: marina
 who: rosa
-look 60 220 300 440 | The logbook -> look_logbook
-look 330 300 640 470 | Rosa's dinghy -> look_dinghy
-look 700 60 960 300 | The harbor -> look_harbor
+look 30 330 215 420 | The logbook -> look_logbook
+look 350 255 690 495 | Rosa's dinghy -> look_dinghy
+look 695 120 940 360 | The harbor -> look_harbor
 talk Friday night -> rosa_friday
 talk The cup -> rosa_cup
 talk The Commodore -> rosa_hale
@@ -206,8 +206,8 @@ rosa worried: He said a girl with a criminal charge can't race on Sunday. He sai
 name: The Club Kitchen
 pic: kitchen
 who: marisol
-look 60 140 330 420 | The back corridor door -> look_corridor
-look 400 260 640 450 | The dessert tray -> look_dessert
+look 125 80 335 495 | The back corridor door -> look_corridor
+look 430 405 700 495 | The dessert tray -> look_dessert
 talk Friday night -> marisol_friday
 talk The Commodore -> marisol_hale
 go trophy, dining
@@ -316,10 +316,10 @@ vance: And who signed the boathouse, Ms. Reyes? Your client.
 juno confident: Then explain this photo, Commodore! Teo took it at 8:20, in the middle of your speech.
 vance angry: A photo of a dark room proves nothing!
 judge stern: Ms. Reyes, show the court what this photo proves.
-> point Where in the photo is the proof? | dinner_photo | 60 150 320 470 -> hale_podium | wrong photo_wrong
+> point Where in the photo is the proof? | dinner_photo | 190 225 330 425 -> hale_podium | wrong photo_wrong
 
 === label photo_wrong
-vance smug: The ceiling? Fascinating.
+vance smug: Is THAT the proof, Ms. Reyes? Fascinating.
 judge stern: That isn't it, Ms. Reyes.
 
 === label hale_podium

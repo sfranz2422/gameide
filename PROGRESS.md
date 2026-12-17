@@ -19,9 +19,10 @@
 - The checker follows all three: knots wait for their evidence (and say which they want), deductions run once
   both pieces are found, only a photo can be pointed at and its proof must be above the words, knots belong to
   the investigation and pointing to the trial.
-- **Pictures 21-34 are in PROMPTS.md** (5 people, 6 places, 2 photos, a second icon sheet). Until they come
-  the build draws stand-ins; `cut_sheets.py` skips any that aren't here yet. The photos' proof boxes and the
-  new places' spots must be measured once the pictures arrive.
+- **Pictures 21-34** (PROMPTS.md: 5 people, 6 places, Teo's 2 photos, a second icon sheet) came the same day and
+  are cut in; every new spot and both photos' proof boxes were measured on them. With 101 pictures the game
+  was 6 MB, so its pictures are judged "the same" at 33 dB, not 38 (`SEEN_DB`; quality 75-85 for most, which
+  can't be told apart at twice the size): 3.0 MB.
 - Tests: cases 2 and 3 played whole by clicking (combining, knots, pointing), each new tool on its own,
   the checker's new refusals; 15 sabotage cases.
 

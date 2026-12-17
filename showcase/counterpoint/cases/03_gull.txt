@@ -100,9 +100,9 @@ juno: Because you were there, and you'd be easy to blame. I'll find out who.
 name: The Marsh Gallery
 pic: artgallery
 who: felix
-look 300 70 600 330 | The empty frame -> look_frame
-look 40 80 220 470 | The back door -> look_gallery_door
-look 640 300 820 470 | The back room bin -> look_bin
+look 320 150 535 380 | The empty frame -> look_frame
+look 65 135 240 475 | The back door -> look_gallery_door
+look 725 100 930 500 | The back room -> look_bin
 talk Friday -> felix_friday
 talk The painting -> felix_painting
 talk The key -> felix_key
@@ -119,7 +119,7 @@ felix smug: Locked from inside at six, by me. I have the only key.
 > get lock
 
 === label look_bin
-juno: The bin from the back room. Rags, a sandwich wrapper... and a tube of oil paint.
+juno: The door to the back room, and a bin beside it. Rags, a sandwich wrapper... and a tube of oil paint.
 juno think: "Dawn Rose." Squeezed almost empty. Why would a gallery that only sells paintings need paint?
 > get paint
 
@@ -141,8 +141,8 @@ felix: Aunt Isla hasn't been in the gallery in months. She says her old painting
 name: Isla's Studio
 pic: studio
 who: isla
-look 60 100 300 330 | The pinboard -> look_pinboard
-look 330 180 560 470 | The easel -> look_easel
+look 80 110 375 335 | The pinboard -> look_pinboard
+look 390 140 640 495 | The easel -> look_easel
 talk The Gull at Dawn -> isla_gull
 talk Felix -> isla_felix
 go gallery, detention
@@ -283,10 +283,10 @@ felix sweat: I don't know! A... a print! Something!
 juno confident: You'd know your aunt's work anywhere? Then look at Teo's photo of what was on your wall!
 vance: It's the painting, Ms. Reyes. We can all see it's the painting.
 judge: Ms. Reyes. Show the court exactly what's wrong with it.
-> point What gives the copy away? | teo_photo | 380 110 640 300 -> felix_gull | wrong gull_wrong
+> point What gives the copy away? | teo_photo | 420 185 530 265 -> felix_gull | wrong gull_wrong
 
 === label gull_wrong
-vance smug: The frame? The frame is a very nice frame, Ms. Reyes.
+vance smug: Is THAT what gives it away? It's a very nice painting, Ms. Reyes.
 judge stern: That isn't it. Look again.
 
 === label felix_gull
