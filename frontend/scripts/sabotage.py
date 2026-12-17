@@ -2956,6 +2956,7 @@ CASES = [
  ('wickjack: no one chooses', _wj('_5acts'), 'room_goto("Pilgrims")', 'room_goto("Path")', 'plays a hand by keys', WICK),
  ('wickjack: old saves earn nothing', _wj('_2table'), '("pilgrim", "lamplighter"), ("earned", []),', '("pilgrim", "lamplighter"),', 'an old save from before the Peddler', WICK),
  ('wickjack: no way to the awards', _wj('Title'), '"awards", None, 16)', '"title", None, 16)', 'pilgrims: only the Lamplighter', WICK),
+ ('candlemate: no way on from a won match by mouse', _cm('_5acts'), '    if run["stage"] in ("over", "lost"):\n        words', '    elif run["stage"] in ("over", "lost"):\n        words', 'a match won by the mouse has a button on', CANDLE),
  ('candlemate: no castling', _cm('_2chess'), '    if not captures_only:\n        out += castling_moves(pos)', '    pass', 'knows every legal move', CANDLE),
  ('candlemate: castling through check', _cm('_2chess'), ' \\\n            and not attacked(b, sq(5, r), -me) and not attacked(b, sq(6, r), -me):', ':', 'castling, en passant and promotion', CANDLE),
  ('candlemate: en passant takes nothing', _cm('_2chess'), '            b[t - 10 * me] = 0\n', '', 'castling, en passant and promotion', CANDLE),

@@ -301,7 +301,9 @@ def set_buttons():
     if run["stage"] in ("play", "over"):
         for i in range(len(run["rites"])):
             make_button(14, RITE_Y + i * 30, PANEL_W - 28, 26, "", "rite", i, 13)
-    elif run["stage"] in ("over", "lost"):
+    # its own `if`, not an `elif`: a won or drawn match is "over" too, and as an elif of the rites'
+    # line above it never got here, so a match won by mouse had no way on (Enter still went on).
+    if run["stage"] in ("over", "lost"):
         words = "The candle goes out…" if run["stage"] == "lost" else "On, deeper"
         first = make_button(BX + 4 * SQ - 120, BY + 4 * SQ + 50, 240, 50, words, "on", None, 20)
         first.hot = True

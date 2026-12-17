@@ -438,6 +438,25 @@ for f in "abcdefgh":                           # eight moves of yours, none repe
     expect(run(g, '["gold"]')).toBe(py<number>(g, "START_GOLD") + 14);
   });
 
+  it("a match won by the mouse has a button on: mate, then click On, deeper (students found none)", async () => {
+    const g = await start();
+    await seat(g);
+    setFen(g, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
+    step(g, 3);
+    drag(g, "a1", "a8");                                    // Ra8, mate
+    step(g, 30);
+    expect([run(g, '["stage"]'), run(g, '["result"]')]).toEqual(["over", "won"]);
+    const on = py<[number, number] | null>(g, '([[b.x + b.wide / 2, b.y + b.high / 2] for b in instances("Button") if b.act == "on"] or [None])[0]') ?? null;
+    expect(on).not.toBe(null);
+    g.engine.input.mouseMove(...on!);
+    step(g);
+    g.engine.input.mouseDown(0);
+    step(g);
+    g.engine.input.mouseUp(0);
+    step(g, 4);
+    expect(room(g)).toBe("Peddler");
+  });
+
   it("the Peddler: the same wares after a reload; a recruit stands on your third rank from the next match", async () => {
     const g = await start();
     await seat(g, 'run["gold"] = 100');
