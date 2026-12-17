@@ -70,14 +70,16 @@ WEBP_GOOD_DB = 38
 PICTURE_CACHE = HERE / ".picture_cache"
 
 
-def small_picture(im):
+def small_picture(im, seen=None):
+    """`seen`: qualities to try in turn, judging what shows (see _small_picture); None, the old way."""
     im = im.convert("RGBA")
-    key = hashlib.sha256(b"%d %d %d " % (im.width, im.height, WEBP_GOOD_DB) + im.tobytes()).hexdigest()
+    tried = b"seen %s " % ",".join(map(str, seen)).encode() if seen else b""
+    key = hashlib.sha256(b"%d %d %d " % (im.width, im.height, WEBP_GOOD_DB) + tried + im.tobytes()).hexdigest()
     for ext in ("webp", "png"):
         hit = PICTURE_CACHE / f"{key}.{ext}"
         if hit.exists():
             return hit.read_bytes(), ext
-    data, ext = _small_picture(im)
+    data, ext = (_seen_picture(im, seen) if seen else None) or _small_picture(im)
     PICTURE_CACHE.mkdir(exist_ok=True)
     tmp = PICTURE_CACHE / f"{key}.{ext}.part"
     tmp.write_bytes(data)
@@ -115,6 +117,31 @@ def _small_picture(im):
     return (lossless, "webp") if len(lossless) < len(png) else (png, "png")
 
 
+def _seen_picture(im, qualities):
+    """A lossy WebP judged by what SHOWS: each pixel's colour error weighted by how opaque it
+    is, tried at each quality in turn until it looks the same (WEBP_GOOD_DB); None if none does.
+    Its alpha must come back exact, as in _small_picture. (2026-12-17, Counterpoint's people:
+    judged by colour alone, the faint edge pixels round a painted cut-out, which nobody can see,
+    kept every face lossless: 3.7 MB of a 5.5 MB game. At 94-97 they pass and are a third the size.)"""
+    import numpy as np            # here, not at the top: the old way never needed it
+    a = np.asarray(im).astype(np.float64)
+    shows = a[..., 3] > 0
+    if not shows.any():
+        return None
+    for q in qualities:
+        buf = io.BytesIO()
+        im.save(buf, "WEBP", quality=q, method=6)
+        data = buf.getvalue()
+        back = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")).astype(np.float64)
+        if not np.array_equal(back[..., 3], a[..., 3]):
+            return None
+        err = (a[..., :3] - back[..., :3]) * (a[..., 3:4] / 255)
+        rms = math.sqrt((err[shows] ** 2).mean())
+        if rms == 0 or 20 * math.log10(255 / rms) >= WEBP_GOOD_DB:
+            return data, "webp"
+    return None
+
+
 # ---------------------------------------------------------------- the project
 
 class Project:
@@ -122,11 +149,14 @@ class Project:
     #: game switched over has new file ids for every picture, so every student who played it
     #: downloads it once more (smaller) after its next Update. Switch a game on deliberately.
     SMALL_PICTURES = False
+    #: With SMALL_PICTURES, lossy qualities to try on a picture judged by what shows (_seen_picture)
+    #: before the usual test. None for every game made before it, so their pictures keep their ids.
+    SEEN_QUALITIES = None
 
     def picture(self, im):
         """A picture's asset id, in the format this game keeps its pictures in."""
         if self.SMALL_PICTURES:
-            return self.asset(*small_picture(im))
+            return self.asset(*small_picture(im, self.SEEN_QUALITIES))
         return self.asset(png_bytes(im), "png")
 
     def __init__(self, name):

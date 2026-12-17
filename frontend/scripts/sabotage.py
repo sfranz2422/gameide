@@ -3167,6 +3167,7 @@ CASES = [
  ('counterpoint: Teo never seen', _cp('_1rules'), 'UNSEEN = ["juno"]', 'UNSEEN = ["juno", "teo"]', 'plays from the keys', COUNTER),
  ('counterpoint: whoever Juno answers vanishes', _cp('_2case'), '        if last is not None:\n            return last', '        if False:\n            return last', 'plays from the keys', COUNTER),
  ('counterpoint: Juno alone is an empty room', _cp('_2case'), '        if b[0] == "say" and b[1] in UNSEEN and here is None:', '        if False:', 'plays from the keys', COUNTER),
+ ('counterpoint: the faces back to lossless', '../showcase/counterpoint/build.py', '    SEEN_QUALITIES = (90, 94, 97)', '    SEEN_QUALITIES = None', 'a first play downloads at most its budget: counterpoint', COUNTER),
  ('counterpoint checker: ready evidence never looked for', _CPCHECK, '        if e not in ev:\n            raise Bad(f"{where}: the investigation never finds', '        if False:\n            raise Bad(f"{where}: the investigation never finds', 'the checker refuses', COUNTER),
  ('counterpoint checker: a testimony with no lie', _CPCHECK, '                if not any(s[2] for s in b[3]):', '                if False:', 'the checker refuses', COUNTER),
  ('counterpoint checker: orphan labels', _CPCHECK, '        if name not in seen and name not in court_seen:', '        if False:', 'the checker refuses', COUNTER),
