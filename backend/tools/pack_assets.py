@@ -99,6 +99,20 @@ def main():
         would = gamestore.deleted_game_files(engine, delete=False)
         print(f"Deleting long-deleted games' files would free {mb(would['bytes'])} ({would['rows']} rows). "
               "Nothing deleted: run again with --delete-old-games to do it.")
+        # Whose games those are, before anyone decides: the same rules as
+        # deleted_game_files, by game, without the file-by-file pointer check.
+        with engine.connect() as c:
+            owners = c.execute(text(
+                "select u.email, count(distinct p.id), max(p.deleted_at) from gameide_projects p join users u on u.id = p.owner_id "
+                "where p.deleted_at < now() - interval '30 days' "
+                "and p.id not in (select starter_id from gameide_assignment_games) "
+                "and p.id not in (select project_id from gameide_assignment_work) "
+                "and p.id not in (select project_id from gameide_versions where kind in ('turned-in', 'graded')) "
+                "and exists (select 1 from gameide_assets a where a.project_id = p.id) "
+                "group by u.email order by 2 desc")).all()
+        print("  Their games, by owner:")
+        for email, n, last in owners:
+            print(f"    {email:36} {n:4} games, the latest deleted {last:%Y-%m-%d}")
 
     if "--vacuum" in args:
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
