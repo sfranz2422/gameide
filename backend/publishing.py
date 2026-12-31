@@ -33,7 +33,7 @@ import threading
 from collections import OrderedDict
 
 from flask import Blueprint, Response, abort, jsonify, make_response, request, session
-from sqlalchemy import func, insert, literal, or_, select
+from sqlalchemy import case, func, insert, literal, null, or_, select
 from sqlalchemy.exc import IntegrityError
 
 import accounts
@@ -367,10 +367,24 @@ def _copy_files(db, table, owner_column, owner_id, source):
     INSERT ... SELECT, so the bytes never pass through this process. Gloomwick's publish
     (2026-12-01: 170 files, 14 MB) read them all out and sent them back as one statement,
     and Render's Postgres dropped the connection mid-way ("SSL SYSCALL error: EOF
-    detected"): a 500 every time."""
+    detected"): a 500 every time.
+
+    And no bytes are copied at all now (GameAsset: each file stored once). From
+    a game's own files, every copy points at the row holding them. From a
+    published game's (a remix), a row that points keeps pointing, and one that
+    holds its own bytes (published before 2026-12-31 and never packed) gives
+    them to the new game's row, which becomes their holder — a published row
+    is never one."""
+    if "project_id" in source.c.keys():     # from a game's own files
+        data = null()
+        same_as = func.coalesce(source.c.same_as, source.c.id)
+    else:
+        data = case((source.c.same_as.is_(None), source.c.data), else_=null())
+        same_as = source.c.same_as
     db.execute(insert(table).from_select(
-        [owner_column.key, "asset_id", "content_type", "data", "size"],
-        select(literal(owner_id), source.c.asset_id, source.c.content_type, source.c.data, source.c.size)))
+        [owner_column.key, "asset_id", "content_type", "data", "size", "hash", "same_as"],
+        select(literal(owner_id), source.c.asset_id, source.c.content_type, data, source.c.size,
+               source.c.hash, same_as)))
 
 
 @bp.delete("/api/projects/<slug>/publish")
@@ -497,7 +511,7 @@ def play_asset(slug, asset_id):
             a = db.query(PublishedAsset).filter_by(published_id=pub.id, asset_id=asset_id).first()
             if a is None:
                 return err("That file isn't part of this game.", 404)
-            hit = (a.content_type, bytes(a.data))
+            hit = (a.content_type, gamestore.asset_bytes(db, a))
             SHARED_FILES.put(key, *hit)
         r = Response(hit[1], mimetype=hit[0])
         # Publishing again replaces the copies, but never under an id with

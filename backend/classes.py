@@ -210,13 +210,18 @@ def _user_bytes(db, user_id) -> int:
 
 def copy_project(db, src, owner, name, data_text=None):
     """A new project for `owner`: `src`'s game (or `data_text`, a snapshot
-    of it) and copies of its files, under a new id. Copies, never shared
-    rows — deleting or changing one can't touch the other. Checked against
+    of it) and copies of its files, under a new id. Rows of its own, never
+    shared — deleting one can't touch the other; the BYTES are shared (each
+    file is stored once, gamestore.GameAsset), which is safe because a file
+    never changes and its holder can't be deleted while pointed at. Checked against
     the owner's limits like any game of theirs, in words they can act on."""
     count = db.query(func.count(GameProject.id)).filter_by(owner_id=owner.id).filter(GameProject.deleted_at.is_(None)).scalar()
     if count >= gamestore.MAX_PROJECTS_PER_USER:
         fail(f"You have {count} games, which is the most one account can keep. Delete some you don't need.", 413)
-    assets = db.query(GameAsset).filter_by(project_id=src.id).all()
+    # Without the bytes: a copy points at the row holding them (GameAsset),
+    # which is what keeps a class of copies from storing every picture again.
+    assets = (db.query(GameAsset.id, GameAsset.asset_id, GameAsset.content_type, GameAsset.size,
+                       GameAsset.hash, GameAsset.same_as).filter_by(project_id=src.id).all())
     data = json.loads(data_text if data_text is not None else src.data)
     slug = _new_slug(db)
     data["id"] = slug
@@ -230,7 +235,8 @@ def copy_project(db, src, owner, name, data_text=None):
     db.add(p)
     db.flush()
     for a in assets:
-        db.add(GameAsset(project_id=p.id, asset_id=a.asset_id, content_type=a.content_type, data=a.data, size=a.size))
+        db.add(GameAsset(project_id=p.id, asset_id=a.asset_id, content_type=a.content_type, size=a.size,
+                         hash=a.hash, data=None, same_as=a.same_as or a.id))
     return p
 
 

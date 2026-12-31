@@ -615,13 +615,15 @@ def put_asset(slug, asset_id):
             return err(f"That {what} is too big ({_mb(len(data))}; the limit is {_mb(limit)}).", 413)
         existing = db.query(GameAsset).filter_by(project_id=p.id, asset_id=asset_id).first()
         if existing:
-            return jsonify(ok=True) if existing.data == data else err("That asset id is already used.", 409)
+            same = existing.hash == gamestore.file_hash(data) if existing.hash else gamestore.asset_bytes(db, existing) == data
+            return jsonify(ok=True) if same else err("That asset id is already used.", 409)
         used = db.query(func.coalesce(func.sum(GameAsset.size), 0)).filter_by(project_id=p.id).scalar()
         if used + len(data) > gamestore.MAX_PROJECT_ASSET_BYTES:
             return err(f"This game's pictures, sounds and fonts add up to more than {_mb(gamestore.MAX_PROJECT_ASSET_BYTES)}.", 413)
         if _user_bytes(db, user.id) + len(data) > gamestore.MAX_USER_BYTES:
             return err(f"Your account is full ({_mb(gamestore.MAX_USER_BYTES)}).", 413)
-        db.add(GameAsset(project_id=p.id, asset_id=asset_id, content_type=kind, data=data, size=len(data)))
+        db.add(GameAsset(project_id=p.id, asset_id=asset_id, content_type=kind, size=len(data),
+                         **gamestore.stored_fields(db, data)))
         db.commit()
         return jsonify(ok=True), 201
     finally:
@@ -637,7 +639,7 @@ def get_asset(slug, asset_id):
         a = db.query(GameAsset).filter_by(project_id=p.id, asset_id=asset_id).first()
         if a is None:
             return err("That asset isn't here.", 404)
-        r = Response(a.data, mimetype=a.content_type)
+        r = Response(gamestore.asset_bytes(db, a), mimetype=a.content_type)
         # Private: it is the student's. Immutable: an asset id never changes.
         r.headers["Cache-Control"] = "private, max-age=31536000, immutable"
         return r

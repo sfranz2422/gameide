@@ -419,6 +419,25 @@ also serves the built editor (`frontend/dist`). Deployed by `render.yaml`
 - **Pictures are bytes in Postgres** (`gameide_assets`), as PyIDE's
   `images` are: Render's disk is wiped on deploy. The user wants everything
   on Render. Limits are in gamestore.py and every one answers in words.
+- **Each file is stored once** (`GameAsset`, 2026-12-31: the shared database
+  reached 90% of its plan, 466 MB of game files that were 145 MB of distinct
+  ones, copied for every student of a class and again on every publish). A
+  row in `gameide_assets` or `gameide_published_assets` holds its bytes
+  (`data`) OR points (`same_as`) straight at the `gameide_assets` row that
+  does, never both, never neither, never at another pointer; `hash` is the
+  sha256. Read with `gamestore.asset_bytes`, make with
+  `gamestore.stored_fields`; copies (class copy, publish, remix) copy the
+  pointer, never the bytes. A published row is never a holder (they are
+  deleted on every publish). A holder can't be deleted while pointed at: the
+  foreign key refuses. Space limits still count every copy (`size`), so a
+  student's limit is unchanged. `backend/tools/pack_assets.py` moved the
+  rows from before onto one copy each, cleared the files of games deleted
+  over 30 days ago that nothing needs (`deleted_game_files`: not a starter,
+  not assignment work, no turned-in or graded version, holding nothing for
+  anyone; the project rows stay), and VACUUM FULLs, which is the only thing
+  that makes Render's storage figure drop. A local SQLite database from
+  before is rebuilt once at start-up (`_sqlite_data_nullable`): SQLite can't
+  drop NOT NULL.
 - **Every JSON body is packed** as `{"_packed": base64}` (`store/api.ts` ↔
   `PackedRequest`), because Render's firewall refuses bodies that look like
   attacks and a project is code. Go through `api()` for every request.
@@ -474,8 +493,9 @@ student), `Comment`.
 - **A turn-in is a frozen `GameVersion`** (kind "turned-in"; "graded" when a
   score froze work never turned in), and `Submission.snippet_slug` is
   `"v<id>"` — the shared column PyIDE points at a share snapshot. Only "auto"
-  versions are pruned, and assets are never deleted, so a turned-in version
-  always opens with its pictures.
+  versions are pruned, and a game with a turned-in version never loses its
+  files (only long-deleted games with none lose theirs, `deleted_game_files`),
+  so a turned-in version always opens with its pictures.
 - **The week's calendar** (`editor/ClassCalendar.tsx`, `calendarWeek.ts`;
   `save_calendar` in classes.py) is PyIDE's: the same shared
   `classes.calendar` column, the block of text the teacher pasted

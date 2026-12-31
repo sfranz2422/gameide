@@ -17,6 +17,7 @@ Pictures live in Postgres rather than on a disk for the reason PyIDE's
 `images` table does: Render's disk is wiped on every deploy, and a database
 row is backed up with everything else.
 """
+import hashlib
 import json
 
 from sqlalchemy import BigInteger, Column, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
@@ -131,7 +132,19 @@ class GameProject(Base):
 class GameAsset(Base):
     """One picture belonging to a project. Assets never change once
     uploaded (a new picture gets a new id), so they are served with a
-    year's cache and an asset id can't be overwritten."""
+    year's cache and an asset id can't be overwritten.
+
+    EACH DISTINCT FILE IS STORED ONCE (2026-12-31). A row has its bytes in
+    `data`, or `data` is NULL and `same_as` is the id of the gameide_assets
+    row that holds the same bytes — never both, never neither, and `same_as`
+    always points straight at a holder, never at another pointer. Copying a
+    game for each student of a class copied every picture with it, and
+    publishing copied them again: the database reached 90% of its plan with
+    310 MB of assets that were 145 MB of distinct files. `asset_bytes` is the
+    one way to read one; `stored_fields` the one way to make one.
+    A holder must never be deleted while anything points at it: the foreign
+    key refuses it, which is the point (a missed pointer would otherwise be
+    a picture that quietly stops loading)."""
     __tablename__ = "gameide_assets"
     __table_args__ = (UniqueConstraint("project_id", "asset_id", name="uq_gameide_asset"),)
 
@@ -139,9 +152,13 @@ class GameAsset(Base):
     project_id = Column(Integer, ForeignKey("gameide_projects.id"), index=True, nullable=False)
     asset_id = Column(String(32), nullable=False)
     content_type = Column(String(40), nullable=False)
-    data = Column(LargeBinary, nullable=False)
+    data = Column(LargeBinary, nullable=True)
     size = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, nullable=False, default=now)
+    #: sha256 of the bytes, hex. NULL only on a row from before 2026-12-31
+    #: that tools/pack_assets.py hasn't reached.
+    hash = Column(String(64), index=True, nullable=True)
+    same_as = Column(Integer, ForeignKey("gameide_assets.id"), index=True, nullable=True)
 
 
 class GameVersion(Base):
@@ -293,7 +310,10 @@ class CheckAnswer(Base):
 
 
 class PublishedAsset(Base):
-    """A copy of one of a published game's files (see Published)."""
+    """One of a published game's files (see Published). Like GameAsset's:
+    its own bytes, or `same_as` a gameide_assets row holding them. A
+    published row is never a holder for anything: these are deleted on every
+    publish and unpublish, so a pointer to one would break."""
     __tablename__ = "gameide_published_assets"
     __table_args__ = (UniqueConstraint("published_id", "asset_id", name="uq_gameide_published_asset"),)
 
@@ -301,8 +321,10 @@ class PublishedAsset(Base):
     published_id = Column(Integer, ForeignKey("gameide_published.id"), index=True, nullable=False)
     asset_id = Column(String(32), nullable=False)
     content_type = Column(String(40), nullable=False)
-    data = Column(LargeBinary, nullable=False)
+    data = Column(LargeBinary, nullable=True)
     size = Column(Integer, nullable=False, default=0)
+    hash = Column(String(64), nullable=True)
+    same_as = Column(Integer, ForeignKey("gameide_assets.id"), index=True, nullable=True)
 
 
 class Like(Base):
@@ -713,3 +735,165 @@ def create_all(engine):
     if "matching" not in {c["name"] for c in inspect(engine).get_columns("gameide_net_rooms")}:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE gameide_net_rooms ADD COLUMN matching INTEGER NOT NULL DEFAULT 0"))
+    # Each file stored once (GameAsset). Adding nullable columns and dropping
+    # NOT NULL are both instant in Postgres: no row is rewritten here. The
+    # bytes are moved by tools/pack_assets.py, run by hand, never at start-up:
+    # two workers would both try, and it reads hundreds of MB.
+    for table in ("gameide_assets", "gameide_published_assets"):
+        have = {c["name"] for c in inspect(engine).get_columns(table)}
+        # IF NOT EXISTS where Postgres has it: two processes starting at once
+        # would otherwise both add the column, and the second would fail to boot.
+        maybe = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
+        with engine.begin() as conn:
+            if "hash" not in have:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {maybe}hash VARCHAR(64)"))
+            if "same_as" not in have:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {maybe}same_as INTEGER REFERENCES gameide_assets(id)"))
+            if engine.dialect.name == "postgresql":
+                conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN data DROP NOT NULL"))
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_same_as ON {table} (same_as)"))
+        if table == "gameide_assets" and engine.dialect.name == "postgresql":
+            with engine.begin() as conn:
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_gameide_assets_hash ON gameide_assets (hash)"))
+    if engine.dialect.name == "sqlite":
+        _sqlite_data_nullable(engine)
+
+
+def _sqlite_data_nullable(engine):
+    """SQLite can't drop NOT NULL, so a local database from before 2026-12-31
+    has its two asset tables rebuilt once, rows and ids kept. Without it the
+    first pointer row (a file uploaded twice) fails there, and only there:
+    Render's Postgres drops the constraint in place above."""
+    from sqlalchemy import text
+    for model in (GameAsset, PublishedAsset):
+        t = model.__tablename__
+        with engine.connect() as conn:
+            if not any(r[1] == "data" and r[3] for r in conn.execute(text(f"PRAGMA table_info({t})"))):
+                continue
+        cols = ", ".join(c.name for c in model.__table__.columns)
+        with engine.begin() as conn:
+            # Keep other tables' references pointing at the name, not at the old
+            # copy being renamed away (SQLite rewrites them otherwise).
+            conn.execute(text("PRAGMA legacy_alter_table = ON"))
+            for (name,) in conn.execute(text("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = :t "
+                                             "AND sql IS NOT NULL"), {"t": t}).all():
+                conn.execute(text(f'DROP INDEX "{name}"'))
+            conn.execute(text(f"ALTER TABLE {t} RENAME TO {t}_before_once"))
+            model.__table__.create(conn)
+            conn.execute(text(f"INSERT INTO {t} ({cols}) SELECT {cols} FROM {t}_before_once"))
+            conn.execute(text(f"DROP TABLE {t}_before_once"))
+            conn.execute(text("PRAGMA legacy_alter_table = OFF"))
+
+
+def file_hash(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def stored_fields(db, data: bytes) -> dict:
+    """The columns for a new asset row holding `data`: a pointer to the row
+    that already holds these bytes, or the bytes themselves if none does."""
+    h = file_hash(data)
+    holder = (db.query(GameAsset.id).filter(GameAsset.hash == h, GameAsset.data.isnot(None))
+              .order_by(GameAsset.id).limit(1).scalar())
+    if holder is not None:
+        return {"hash": h, "data": None, "same_as": holder}
+    return {"hash": h, "data": data, "same_as": None}
+
+
+def asset_bytes(db, row) -> bytes:
+    """A GameAsset's or PublishedAsset's bytes, wherever they are kept."""
+    if row.same_as is None:
+        return bytes(row.data)
+    return bytes(db.query(GameAsset.data).filter(GameAsset.id == row.same_as).scalar())
+
+
+# ---------------------------------------------------------------- storing each file once
+# Moving the rows from before 2026-12-31 onto one copy of each file, and
+# clearing out the files of long-deleted games. Both run by hand from
+# tools/pack_assets.py against the real database; the tests run them on
+# SQLite. Neither ever adds bytes, so the database can't grow past its plan
+# while they work: copies only lose theirs.
+
+_HOLDER = ("(SELECT MIN(h.id) FROM gameide_assets h WHERE h.hash = {t}.hash AND h.data IS NOT NULL)")
+
+
+def pack_assets(engine) -> dict:
+    """Every row whose bytes another gameide_assets row already holds gives
+    them up and points there instead. Safe to run again (it does nothing the
+    second time) and while the site is up: a row is either holder or pointer
+    at every moment, and readers go through asset_bytes."""
+    from sqlalchemy import text
+    out = {}
+    with engine.begin() as conn:
+        # 1. Fingerprint every row with bytes. Postgres does it where the
+        #    bytes are; anything else (the tests' SQLite) in Python.
+        for t in ("gameide_assets", "gameide_published_assets"):
+            if engine.dialect.name == "postgresql":
+                conn.execute(text(f"UPDATE {t} SET hash = encode(sha256(data), 'hex') WHERE hash IS NULL AND data IS NOT NULL"))
+            else:
+                rows = conn.execute(text(f"SELECT id, data FROM {t} WHERE hash IS NULL AND data IS NOT NULL")).all()
+                for i, d in rows:
+                    conn.execute(text(f"UPDATE {t} SET hash = :h WHERE id = :i"), {"h": file_hash(bytes(d)), "i": i})
+        # 2. The lowest id holding each file keeps it; every other row with the
+        #    same bytes points at it. The holder is the lowest id because that
+        #    row is never itself changed by this statement, so every database
+        #    reads the same holder throughout.
+        holder = _HOLDER.format(t="gameide_assets")
+        out["assets"] = conn.execute(text(
+            f"UPDATE gameide_assets SET same_as = {holder}, data = NULL "
+            f"WHERE data IS NOT NULL AND hash IS NOT NULL AND id > {holder}")).rowcount
+        holder = _HOLDER.format(t="gameide_published_assets")
+        out["published"] = conn.execute(text(
+            f"UPDATE gameide_published_assets SET same_as = {holder}, data = NULL "
+            f"WHERE data IS NOT NULL AND hash IS NOT NULL AND {holder} IS NOT NULL")).rowcount
+        # 3. A holder made after the new code went up but before this ran (its
+        #    file matched an old row with no fingerprint yet) has just become a
+        #    pointer itself, and copies of it point at a pointer. Point them on.
+        for t in ("gameide_assets", "gameide_published_assets"):
+            conn.execute(text(
+                f"UPDATE {t} SET same_as = (SELECT s.same_as FROM gameide_assets s WHERE s.id = {t}.same_as) "
+                f"WHERE same_as IN (SELECT id FROM gameide_assets WHERE same_as IS NOT NULL)"))
+    return out
+
+
+def deleted_game_files(engine, days=30, delete=False, before_delete=None) -> dict:
+    """The files of games deleted from My Games more than `days` ago that
+    nothing needs: not an assignment's starter, not a student's assignment
+    work, no turned-in or graded version (a turn-in must always open with its
+    pictures), and not holding the bytes for any other row. With
+    delete=False it only counts. The project rows stay (a game can still be
+    brought back, without those files); only its files go. Returns rows and the bytes they hold."""
+    from datetime import timedelta
+    from sqlalchemy import text
+    cutoff = now() - timedelta(days=days)
+    gone = ("SELECT a.id, CASE WHEN a.data IS NULL THEN 0 ELSE a.size END AS held FROM gameide_assets a "
+            "JOIN gameide_projects p ON p.id = a.project_id "
+            "WHERE p.deleted_at IS NOT NULL AND p.deleted_at < :cutoff "
+            "AND p.id NOT IN (SELECT starter_id FROM gameide_assignment_games) "
+            "AND p.id NOT IN (SELECT project_id FROM gameide_assignment_work) "
+            "AND p.id NOT IN (SELECT project_id FROM gameide_versions WHERE kind IN ('turned-in', 'graded')) "
+            "AND a.id NOT IN (SELECT same_as FROM gameide_assets WHERE same_as IS NOT NULL) "
+            "AND a.id NOT IN (SELECT same_as FROM gameide_published_assets WHERE same_as IS NOT NULL)")
+    rows, held = 0, 0
+    with engine.connect() as conn:
+        trans = conn.begin()
+        # Rounds: a holder pointed at only by other deleted games' rows is
+        # free once those go. Counting does the same rounds inside a
+        # transaction it then rolls back, so the count is what delete frees.
+        while True:
+            found = conn.execute(text(gone), {"cutoff": cutoff}).all()
+            if not found:
+                break
+            rows += len(found)
+            held += sum(h for _, h in found)
+            ids = [i for i, _ in found]
+            for k in range(0, len(ids), 500):
+                chunk = ids[k:k + 500]
+                if delete and before_delete:
+                    before_delete(conn, chunk)     # tools/pack_assets.py keeps a copy first
+                conn.execute(text("DELETE FROM gameide_assets WHERE id IN (%s)" % ",".join(str(int(i)) for i in chunk)))
+        if delete:
+            trans.commit()
+        else:
+            trans.rollback()
+    return {"rows": rows, "bytes": held}

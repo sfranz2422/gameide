@@ -2587,6 +2587,155 @@ _ap(_ben, "create", {"words": [1, 2], "banner": 0})
 check("alliances: unpublishing takes them", _amy.delete("/api/projects/al1/publish").status_code == 200
       and server.SessionLocal().query(alliances.Alliance).count() == 0 and server.SessionLocal().query(alliances.AllianceMember).count() == 0)
 
+# ---------------------------------------------------------------- each file stored once
+# gamestore.GameAsset: a copy points at the row holding the bytes. The database
+# reached 90% of its plan on copies (2026-12-31): 310 MB of game files, 145 MB of them distinct.
+from datetime import timedelta as _td
+from sqlalchemy import text as _sql
+_GA, _GP = gamestore.GameAsset, gamestore.GameProject
+
+
+def _arow(slug, aid):
+    db = server.SessionLocal()
+    try:
+        r = (db.query(_GA).join(_GP, _GA.project_id == _GP.id).filter(_GP.slug == slug, _GA.asset_id == aid).one())
+        return {"id": r.id, "holds": r.data is not None, "same_as": r.same_as, "hash": r.hash}
+    finally:
+        db.close()
+
+
+def _invariant():
+    with server.engine.connect() as c:
+        return sum(c.execute(_sql(f"select count(*) from {t} where (data is null) = (same_as is null)")).scalar()
+                   for t in ("gameide_assets", "gameide_published_assets"))
+
+
+PNG_A, PNG_B, PNG_C, PNG_D = (PNG + b"\x00" + bytes([n]) * 40 for n in (1, 2, 3, 4))
+fred = client("fred@example.com")
+for _s in ("one1", "one2"):
+    put(fred, _s, project(_s, "Once " + _s, sprites=[{"frames": ["f1"]}]), 0)
+fred.put("/api/projects/one1/assets/f1", data=PNG_A)
+fred.put("/api/projects/one2/assets/f1", data=PNG_A)
+_h, _c = _arow("one1", "f1"), _arow("one2", "f1")
+check("store once: the first upload keeps the bytes", _h["holds"] and _h["same_as"] is None and _h["hash"])
+check("store once: the same file in a second game points at it instead", not _c["holds"] and _c["same_as"] == _h["id"], (_h, _c))
+check("store once: …and still comes back whole", fred.get("/api/projects/one2/assets/f1").data == PNG_A)
+check("store once: sending it again is still accepted", fred.put("/api/projects/one2/assets/f1", data=PNG_A).status_code == 200)
+check("store once: …and different bytes under its id still refused", fred.put("/api/projects/one2/assets/f1", data=PNG_B).status_code == 409)
+check("store once: the account's space still counts every copy", fred.get("/api/projects").get_json()["used"] >= 2 * len(PNG_A))
+
+_r = fred.post("/api/projects/one2/publish", json={"title": "Once", "visibility": "unlisted"})
+_ps = _r.get_json()["published"]["id"]
+with server.engine.connect() as _cx:
+    _prow = _cx.execute(_sql("select data is null, same_as from gameide_published_assets where asset_id = 'f1' and published_id = "
+                             "(select id from gameide_published where slug = :s)"), {"s": _ps}).one()
+check("store once: publishing copies no bytes", _prow[0] and _prow[1] == _h["id"], _prow)
+check("store once: …and the game plays with its file", client().get(f"/api/play/{_ps}/assets/f1").data == PNG_A)
+# And from the game that HOLDS the bytes (one1), not only from one whose row already points.
+_ps1 = fred.post("/api/projects/one1/publish", json={"title": "Holder", "visibility": "unlisted"}).get_json()["published"]["id"]
+with server.engine.connect() as _cx:
+    _prow1 = _cx.execute(_sql("select data is null, same_as from gameide_published_assets where asset_id = 'f1' and published_id = "
+                              "(select id from gameide_published where slug = :s)"), {"s": _ps1}).one()
+check("store once: publishing the game that holds the file points at its row", _prow1[0] and _prow1[1] == _h["id"], _prow1)
+check("store once: …and plays with it", client().get(f"/api/play/{_ps1}/assets/f1").data == PNG_A)
+_rm = bob.post(f"/api/play/{_ps}/remix").get_json()["slug"]
+check("store once: a remix copies no bytes", (lambda r: not r["holds"] and r["same_as"] == _h["id"])(_arow(_rm, "f1")))
+check("store once: …and opens with its file", bob.get(f"/api/projects/{_rm}/assets/f1").data == PNG_A)
+fred.delete("/api/projects/one2/publish")
+check("store once: unpublishing leaves the game's own file", fred.get("/api/projects/one2/assets/f1").data == PNG_A)
+import classes as _classes  # noqa: E402
+_db = server.SessionLocal()
+_src = _db.query(_GP).filter_by(slug="one2").one()
+_cp = _classes.copy_project(_db, _src, _db.query(accounts.User).filter_by(email="bob@example.com").one(), "Class copy")
+_db.commit()
+_cps = _cp.slug
+_db.close()
+check("store once: a class's copy of a game copies no bytes, even from a copy (straight to the holder)",
+      (lambda r: not r["holds"] and r["same_as"] == _h["id"])(_arow(_cps, "f1")))
+check("store once: …and opens with its file", bob.get(f"/api/projects/{_cps}/assets/f1").data == PNG_A)
+
+# Packing the rows from before: bytes in every copy, no fingerprints.
+for _s in ("old1", "old2", "old3"):
+    put(fred, _s, project(_s, "Old " + _s), 0)
+_db = server.SessionLocal()
+_pid = {p.slug: p.id for p in _db.query(_GP).filter(_GP.slug.in_(["old1", "old2", "old3", "one1"]))}
+for _s in ("old1", "old2"):
+    _db.add(_GA(project_id=_pid[_s], asset_id="leg", content_type="image/png", data=PNG_C, size=len(PNG_C)))
+_db.commit()
+_db.close()
+# A file uploaded after the new code went up, before packing: it can't match the
+# unfingerprinted old rows, so it holds its own bytes; then a copy of it points at it.
+fred.put("/api/projects/old3/assets/leg", data=PNG_C)
+_db = server.SessionLocal()
+_newh = _db.query(_GA).filter_by(project_id=_pid["old3"], asset_id="leg").one().id
+_db.add(_GA(project_id=_pid["one1"], asset_id="leg", content_type="image/png", size=len(PNG_C), data=None,
+            hash=gamestore.file_hash(PNG_C), same_as=_newh))
+_db.commit()
+_db.close()
+_r2 = fred.post("/api/projects/one1/publish", json={"title": "Pack", "visibility": "unlisted"})
+_ps2 = _r2.get_json()["published"]["id"]
+with server.engine.begin() as _cx:  # a published copy from before, with its own bytes
+    _cx.execute(_sql("insert into gameide_published_assets (published_id, asset_id, content_type, data, size) "
+                     "select id, 'oldpub', 'image/png', :d, :n from gameide_published where slug = :s"),
+                {"d": PNG_C, "n": len(PNG_C), "s": _ps2})
+    _cx.execute(_sql("insert into gameide_published_assets (published_id, asset_id, content_type, data, size) "
+                     "select id, 'lonely', 'image/png', :d, :n from gameide_published where slug = :s"),
+                {"d": PNG_D, "n": len(PNG_D), "s": _ps2})
+_out = gamestore.pack_assets(server.engine)
+_o1, _o2, _o3, _oc = _arow("old1", "leg"), _arow("old2", "leg"), _arow("old3", "leg"), _arow("one1", "leg")
+check("pack: the lowest old row keeps the bytes", _o1["holds"] and _o1["hash"] == gamestore.file_hash(PNG_C), _o1)
+check("pack: the other old copy points at it", not _o2["holds"] and _o2["same_as"] == _o1["id"], _o2)
+check("pack: a holder made before packing points at it too", not _o3["holds"] and _o3["same_as"] == _o1["id"], _o3)
+check("pack: …and its copy is pointed straight at the holder, never at a pointer", _oc["same_as"] == _o1["id"], _oc)
+with server.engine.connect() as _cx:
+    _pp = dict(_cx.execute(_sql("select asset_id, same_as from gameide_published_assets where asset_id in ('oldpub', 'lonely')")).all())
+check("pack: an old published copy points at the game's row", _pp.get("oldpub") == _o1["id"], _pp)
+check("pack: a published file no game has keeps its own bytes", _pp.get("lonely") is None, _pp)
+check("pack: every row holds its bytes or points, never both or neither", _invariant() == 0, _invariant())
+check("pack: every copy still opens whole", all(fred.get(f"/api/projects/{_s}/assets/leg").data == PNG_C for _s in ("old1", "old2", "old3", "one1"))
+      and client().get(f"/api/play/{_ps2}/assets/oldpub").data == PNG_C and client().get(f"/api/play/{_ps2}/assets/lonely").data == PNG_D)
+check("pack: running it again does nothing", gamestore.pack_assets(server.engine) == {"assets": 0, "published": 0})
+_refused = False
+try:
+    with server.engine.begin() as _cx:
+        _cx.execute(_sql("delete from gameide_assets where id = :i"), {"i": _o1["id"]})
+except Exception:  # the foreign key: IntegrityError
+    _refused = True
+check("pack: a holder can't be deleted while pointed at (the foreign key)", _refused and _arow("old1", "leg")["holds"])
+
+# Clearing out long-deleted games' files: only what nothing needs.
+_long, _soon = gamestore.now() - _td(days=40), gamestore.now() - _td(days=5)
+_files = {"del1": b"1", "del2": b"2", "del3": b"3", "del4": b"4"}
+for _s, _n in _files.items():
+    put(fred, _s, project(_s, "Deleted " + _s), 0)
+    fred.put(f"/api/projects/{_s}/assets/x", data=PNG + b"\x00del" + _n * 60)
+put(fred, "liv1", project("liv1", "Alive"), 0)
+fred.put("/api/projects/liv1/assets/x", data=PNG + b"\x00del" + b"2" * 60)   # the same file as del2's
+_db = server.SessionLocal()
+for _s in _files:
+    _db.query(_GP).filter_by(slug=_s).one().deleted_at = _soon if _s == "del3" else _long
+_db.add(gamestore.GameVersion(project_id=_db.query(_GP).filter_by(slug="del4").one().id, version=1, kind="turned-in", data="{}"))
+_db.commit()
+_db.close()
+_dry = gamestore.deleted_game_files(server.engine, delete=False)
+with server.engine.connect() as _cx:
+    _still = _cx.execute(_sql("select count(*) from gameide_assets a join gameide_projects p on p.id = a.project_id "
+                              "where p.slug = 'del1'")).scalar()
+check("clear out: counting deletes nothing", _still == 1, _still)
+_kept = []
+_done = gamestore.deleted_game_files(server.engine, delete=True, before_delete=lambda c, ids: _kept.extend(ids))
+check("clear out: the count was what deleting freed", _dry == _done and _done["rows"] >= 1, (_dry, _done))
+with server.engine.connect() as _cx:
+    _left = {s for (s,) in _cx.execute(_sql("select p.slug from gameide_assets a join gameide_projects p on p.id = a.project_id "
+                                            "where p.slug like 'del%'")).all()}
+check("clear out: a game deleted long ago loses its files", "del1" not in _left, _left)
+check("clear out: …but not a file another game points at", "del2" in _left, _left)
+check("clear out: …nor a game deleted only days ago", "del3" in _left, _left)
+check("clear out: …nor a game with a turned-in version", "del4" in _left, _left)
+check("clear out: the tool is shown every row before it goes (its backup)", len(_kept) == _done["rows"], (_kept, _done))
+check("clear out: the live game still opens with the shared file", fred.get("/api/projects/liv1/assets/x").data == PNG + b"\x00del" + b"2" * 60)
+check("clear out: the rows still hold or point", _invariant() == 0)
+
 print()
 if failures:
     print(f"FAILED: {len(failures)} — " + "; ".join(failures))
