@@ -838,21 +838,38 @@ def pack_assets(engine) -> dict:
         #    same bytes points at it. The holder is the lowest id because that
         #    row is never itself changed by this statement, so every database
         #    reads the same holder throughout.
-        holder = _HOLDER.format(t="gameide_assets")
-        out["assets"] = conn.execute(text(
-            f"UPDATE gameide_assets SET same_as = {holder}, data = NULL "
-            f"WHERE data IS NOT NULL AND hash IS NOT NULL AND id > {holder}")).rowcount
-        holder = _HOLDER.format(t="gameide_published_assets")
-        out["published"] = conn.execute(text(
-            f"UPDATE gameide_published_assets SET same_as = {holder}, data = NULL "
-            f"WHERE data IS NOT NULL AND hash IS NOT NULL AND {holder} IS NOT NULL")).rowcount
+        if engine.dialect.name == "postgresql":
+            # One pass, joined on a table of holders. The correlated form below
+            # ran a subquery per row, twice, and on the real 15,000 rows was
+            # still going after ten minutes (2026-12-31).
+            holders = ("(SELECT hash, MIN(id) AS id FROM gameide_assets "
+                       "WHERE data IS NOT NULL AND hash IS NOT NULL GROUP BY hash)")
+            out["assets"] = conn.execute(text(
+                f"UPDATE gameide_assets a SET same_as = h.id, data = NULL FROM {holders} h "
+                f"WHERE a.hash = h.hash AND a.id > h.id AND a.data IS NOT NULL")).rowcount
+            out["published"] = conn.execute(text(
+                f"UPDATE gameide_published_assets p SET same_as = h.id, data = NULL FROM {holders} h "
+                f"WHERE p.hash = h.hash AND p.data IS NOT NULL")).rowcount
+        else:
+            holder = _HOLDER.format(t="gameide_assets")
+            out["assets"] = conn.execute(text(
+                f"UPDATE gameide_assets SET same_as = {holder}, data = NULL "
+                f"WHERE data IS NOT NULL AND hash IS NOT NULL AND id > {holder}")).rowcount
+            holder = _HOLDER.format(t="gameide_published_assets")
+            out["published"] = conn.execute(text(
+                f"UPDATE gameide_published_assets SET same_as = {holder}, data = NULL "
+                f"WHERE data IS NOT NULL AND hash IS NOT NULL AND {holder} IS NOT NULL")).rowcount
         # 3. A holder made after the new code went up but before this ran (its
         #    file matched an old row with no fingerprint yet) has just become a
         #    pointer itself, and copies of it point at a pointer. Point them on.
         for t in ("gameide_assets", "gameide_published_assets"):
-            conn.execute(text(
-                f"UPDATE {t} SET same_as = (SELECT s.same_as FROM gameide_assets s WHERE s.id = {t}.same_as) "
-                f"WHERE same_as IN (SELECT id FROM gameide_assets WHERE same_as IS NOT NULL)"))
+            if engine.dialect.name == "postgresql":
+                conn.execute(text(f"UPDATE {t} x SET same_as = s.same_as FROM gameide_assets s "
+                                  f"WHERE s.id = x.same_as AND s.same_as IS NOT NULL"))
+            else:
+                conn.execute(text(
+                    f"UPDATE {t} SET same_as = (SELECT s.same_as FROM gameide_assets s WHERE s.id = {t}.same_as) "
+                    f"WHERE same_as IN (SELECT id FROM gameide_assets WHERE same_as IS NOT NULL)"))
     return out
 
 
