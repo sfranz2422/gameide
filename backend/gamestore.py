@@ -810,107 +810,119 @@ def asset_bytes(db, row) -> bytes:
 # ---------------------------------------------------------------- storing each file once
 # Moving the rows from before 2026-12-31 onto one copy of each file, and
 # clearing out the files of long-deleted games. Both run by hand from
-# tools/pack_assets.py against the real database; the tests run them on
-# SQLite. Neither ever adds bytes, so the database can't grow past its plan
-# while they work: copies only lose theirs.
+# tools/pack_assets.py against the real database; the tests run them on SQLite.
+#
+# IN SMALL BATCHES, EACH SAVED ON ITS OWN, deciding everything by reading
+# first. The first version did it in three statements in one transaction:
+# Postgres had to log every changed row and keep every old one until the
+# end, and on 2026-12-31 that filled Render's disk mid-way ("could not write
+# to file pg_wal/...: No space left on device") and took the database down
+# until its storage was raised. A batch is a few hundred rows; between
+# batches `between()` is called (the tool vacuums, so the space a batch
+# freed is reused by the next, checks the size against the disk, and
+# pauses), and the work can be stopped at any batch and run again.
 
-_HOLDER = ("(SELECT MIN(h.id) FROM gameide_assets h WHERE h.hash = {t}.hash AND h.data IS NOT NULL)")
+BATCH = 500
 
 
-def pack_assets(engine) -> dict:
-    """Every row whose bytes another gameide_assets row already holds gives
-    them up and points there instead. Safe to run again (it does nothing the
-    second time) and while the site is up: a row is either holder or pointer
-    at every moment, and readers go through asset_bytes."""
+def _fingerprints(conn, table, pg):
+    """(id, stored hash, real hash) of every row of `table` holding bytes.
+    Only reads: Postgres works the hash out where the bytes are."""
     from sqlalchemy import text
-    out = {}
-    with engine.begin() as conn:
-        # 1. Fingerprint every row with bytes. Postgres does it where the
-        #    bytes are; anything else (the tests' SQLite) in Python.
-        for t in ("gameide_assets", "gameide_published_assets"):
-            if engine.dialect.name == "postgresql":
-                conn.execute(text(f"UPDATE {t} SET hash = encode(sha256(data), 'hex') WHERE hash IS NULL AND data IS NOT NULL"))
-            else:
-                rows = conn.execute(text(f"SELECT id, data FROM {t} WHERE hash IS NULL AND data IS NOT NULL")).all()
-                for i, d in rows:
-                    conn.execute(text(f"UPDATE {t} SET hash = :h WHERE id = :i"), {"h": file_hash(bytes(d)), "i": i})
-        # 2. The lowest id holding each file keeps it; every other row with the
-        #    same bytes points at it. The holder is the lowest id because that
-        #    row is never itself changed by this statement, so every database
-        #    reads the same holder throughout.
-        if engine.dialect.name == "postgresql":
-            # One pass, joined on a table of holders. The correlated form below
-            # ran a subquery per row, twice, and on the real 15,000 rows was
-            # still going after ten minutes (2026-12-31).
-            holders = ("(SELECT hash, MIN(id) AS id FROM gameide_assets "
-                       "WHERE data IS NOT NULL AND hash IS NOT NULL GROUP BY hash)")
-            out["assets"] = conn.execute(text(
-                f"UPDATE gameide_assets a SET same_as = h.id, data = NULL FROM {holders} h "
-                f"WHERE a.hash = h.hash AND a.id > h.id AND a.data IS NOT NULL")).rowcount
-            out["published"] = conn.execute(text(
-                f"UPDATE gameide_published_assets p SET same_as = h.id, data = NULL FROM {holders} h "
-                f"WHERE p.hash = h.hash AND p.data IS NOT NULL")).rowcount
-        else:
-            holder = _HOLDER.format(t="gameide_assets")
-            out["assets"] = conn.execute(text(
-                f"UPDATE gameide_assets SET same_as = {holder}, data = NULL "
-                f"WHERE data IS NOT NULL AND hash IS NOT NULL AND id > {holder}")).rowcount
-            holder = _HOLDER.format(t="gameide_published_assets")
-            out["published"] = conn.execute(text(
-                f"UPDATE gameide_published_assets SET same_as = {holder}, data = NULL "
-                f"WHERE data IS NOT NULL AND hash IS NOT NULL AND {holder} IS NOT NULL")).rowcount
-        # 3. A holder made after the new code went up but before this ran (its
-        #    file matched an old row with no fingerprint yet) has just become a
-        #    pointer itself, and copies of it point at a pointer. Point them on.
-        for t in ("gameide_assets", "gameide_published_assets"):
-            if engine.dialect.name == "postgresql":
-                conn.execute(text(f"UPDATE {t} x SET same_as = s.same_as FROM gameide_assets s "
-                                  f"WHERE s.id = x.same_as AND s.same_as IS NOT NULL"))
-            else:
-                conn.execute(text(
-                    f"UPDATE {t} SET same_as = (SELECT s.same_as FROM gameide_assets s WHERE s.id = {t}.same_as) "
-                    f"WHERE same_as IN (SELECT id FROM gameide_assets WHERE same_as IS NOT NULL)"))
+    if pg:
+        return conn.execute(text(f"SELECT id, hash, encode(sha256(data), 'hex') FROM {table} "
+                                 "WHERE data IS NOT NULL ORDER BY id")).all()
+    rows = conn.execute(text(f"SELECT id, hash, data FROM {table} WHERE data IS NOT NULL ORDER BY id")).all()
+    return [(i, h, file_hash(bytes(d))) for i, h, d in rows]
+
+
+def _in_batches(engine, statement, params, between, size=BATCH):
+    from sqlalchemy import text
+    done = 0
+    for k in range(0, len(params), size):
+        chunk = params[k:k + size]
+        with engine.begin() as conn:
+            conn.execute(text(statement), chunk)
+        done += len(chunk)
+        if between:
+            between(statement.split()[1], done, len(params))
+    return done
+
+
+def pack_assets(engine, between=None, size=BATCH) -> dict:
+    """Every row whose bytes another gameide_assets row already holds gives
+    them up and points there instead. The lowest id holding each file keeps
+    it. Safe to stop at any batch and to run again (the second time it finds
+    nothing to do), and while the site is up: every row is holder or pointer
+    at every moment, and copies are pointed at a holder before the row they
+    pointed at stops holding."""
+    from sqlalchemy import text
+    pg = engine.dialect.name == "postgresql"
+    with engine.connect() as conn:
+        assets = _fingerprints(conn, "gameide_assets", pg)
+        published = _fingerprints(conn, "gameide_published_assets", pg)
+        pointing = {t: conn.execute(text(f"SELECT id, same_as FROM {t} WHERE same_as IS NOT NULL")).all()
+                    for t in ("gameide_assets", "gameide_published_assets")}
+    holder = {}
+    for i, _, h in assets:
+        holder.setdefault(h, i)
+    gives_up = {i: holder[h] for i, _, h in assets if holder[h] != i}
+    # 1. Copies that point at a row about to give its bytes up are pointed on
+    #    first, straight at the holder, while both still read the same.
+    for t, rows in pointing.items():
+        moves = [{"i": i, "s": gives_up[s]} for i, s in rows if s in gives_up]
+        _in_batches(engine, f"UPDATE {t} SET same_as = :s WHERE id = :i", moves, between, size)
+    # 2. Holders get their fingerprint (the lookup new uploads use).
+    _in_batches(engine, "UPDATE gameide_assets SET hash = :h WHERE id = :i",
+                [{"i": i, "h": h} for i, old, h in assets if holder[h] == i and old != h], between, size)
+    # 3. Every other copy gives its bytes up and points at its holder.
+    out = {"assets": _in_batches(engine, "UPDATE gameide_assets SET hash = :h, same_as = :s, data = NULL WHERE id = :i",
+                                 [{"i": i, "h": h, "s": holder[h]} for i, _, h in assets if holder[h] != i], between, size)}
+    _in_batches(engine, "UPDATE gameide_published_assets SET hash = :h WHERE id = :i",
+                [{"i": i, "h": h} for i, old, h in published if h not in holder and old != h], between, size)
+    out["published"] = _in_batches(
+        engine, "UPDATE gameide_published_assets SET hash = :h, same_as = :s, data = NULL WHERE id = :i",
+        [{"i": i, "h": h, "s": holder[h]} for i, _, h in published if h in holder], between, size)
     return out
 
 
-def deleted_game_files(engine, days=30, delete=False, before_delete=None) -> dict:
+def deleted_game_files(engine, days=30, delete=False, before_delete=None, between=None, size=BATCH) -> dict:
     """The files of games deleted from My Games more than `days` ago that
     nothing needs: not an assignment's starter, not a student's assignment
     work, no turned-in or graded version (a turn-in must always open with its
-    pictures), and not holding the bytes for any other row. With
-    delete=False it only counts. The project rows stay (a game can still be
-    brought back, without those files); only its files go. Returns rows and the bytes they hold."""
+    pictures), and not holding the bytes for any row that stays. The project
+    rows stay (a game can still be brought back, without those files). Worked
+    out by reading only; with delete=True those rows then go, in batches,
+    copies before the holders they point at. Returns rows and bytes held."""
     from datetime import timedelta
     from sqlalchemy import text
     cutoff = now() - timedelta(days=days)
-    gone = ("SELECT a.id, CASE WHEN a.data IS NULL THEN 0 ELSE a.size END AS held FROM gameide_assets a "
+    with engine.connect() as conn:
+        rows = conn.execute(text(
+            "SELECT a.id, a.same_as, CASE WHEN a.data IS NULL THEN 0 ELSE a.size END FROM gameide_assets a "
             "JOIN gameide_projects p ON p.id = a.project_id "
             "WHERE p.deleted_at IS NOT NULL AND p.deleted_at < :cutoff "
             "AND p.id NOT IN (SELECT starter_id FROM gameide_assignment_games) "
             "AND p.id NOT IN (SELECT project_id FROM gameide_assignment_work) "
-            "AND p.id NOT IN (SELECT project_id FROM gameide_versions WHERE kind IN ('turned-in', 'graded')) "
-            "AND a.id NOT IN (SELECT same_as FROM gameide_assets WHERE same_as IS NOT NULL) "
-            "AND a.id NOT IN (SELECT same_as FROM gameide_published_assets WHERE same_as IS NOT NULL)")
-    rows, held = 0, 0
-    with engine.connect() as conn:
-        trans = conn.begin()
-        # Rounds: a holder pointed at only by other deleted games' rows is
-        # free once those go. Counting does the same rounds inside a
-        # transaction it then rolls back, so the count is what delete frees.
-        while True:
-            found = conn.execute(text(gone), {"cutoff": cutoff}).all()
-            if not found:
-                break
-            rows += len(found)
-            held += sum(h for _, h in found)
-            ids = [i for i, _ in found]
-            for k in range(0, len(ids), 500):
-                chunk = ids[k:k + 500]
-                if delete and before_delete:
+            "AND p.id NOT IN (SELECT project_id FROM gameide_versions WHERE kind IN ('turned-in', 'graded'))"),
+            {"cutoff": cutoff}).all()
+        refs = [(t, i, s) for t in ("gameide_assets", "gameide_published_assets")
+                for i, s in conn.execute(text(f"SELECT id, same_as FROM {t} WHERE same_as IS NOT NULL")).all()]
+    go = {i for i, _, _ in rows}
+    while True:   # a holder stays if anything that stays points at it
+        needed = {s for t, i, s in refs if s in go and (t != "gameide_assets" or i not in go)}
+        if not needed:
+            break
+        go -= needed
+    held = sum(b for i, _, b in rows if i in go)
+    order = [i for i, s, _ in rows if i in go and s is not None] + [i for i, s, _ in rows if i in go and s is None]
+    if delete:
+        for k in range(0, len(order), size):
+            chunk = order[k:k + size]
+            with engine.begin() as conn:
+                if before_delete:
                     before_delete(conn, chunk)     # tools/pack_assets.py keeps a copy first
                 conn.execute(text("DELETE FROM gameide_assets WHERE id IN (%s)" % ",".join(str(int(i)) for i in chunk)))
-        if delete:
-            trans.commit()
-        else:
-            trans.rollback()
-    return {"rows": rows, "bytes": held}
+            if between:
+                between("gameide_assets", min(k + size, len(order)), len(order))
+    return {"rows": len(go), "bytes": held}

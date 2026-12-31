@@ -435,7 +435,11 @@ also serves the built editor (`frontend/dist`). Deployed by `render.yaml`
   over 30 days ago that nothing needs (`deleted_game_files`: not a starter,
   not assignment work, no turned-in or graded version, holding nothing for
   anyone; the project rows stay), and VACUUM FULLs, which is the only thing
-  that makes Render's storage figure drop. A local SQLite database from
+  that makes Render's storage figure drop. **In small batches, decided by
+  reading first** (`--disk-gb`, stopping at 80%): its first version did it
+  in one transaction and filled Render's disk mid-way (WAL), which took the
+  database down until its storage was raised. A big write to the shared
+  database is never one statement. A local SQLite database from
   before is rebuilt once at start-up (`_sqlite_data_nullable`): SQLite can't
   drop NOT NULL.
 - **Every JSON body is packed** as `{"_packed": base64}` (`store/api.ts` ↔

@@ -2681,7 +2681,24 @@ with server.engine.begin() as _cx:  # a published copy from before, with its own
     _cx.execute(_sql("insert into gameide_published_assets (published_id, asset_id, content_type, data, size) "
                      "select id, 'lonely', 'image/png', :d, :n from gameide_published where slug = :s"),
                 {"d": PNG_D, "n": len(PNG_D), "s": _ps2})
-_out = gamestore.pack_assets(server.engine)
+_mid = {"batches": 0, "broken": []}
+
+
+def _readable(*_):
+    """Between batches: every row holds its bytes or points at a row that does."""
+    _mid["batches"] += 1
+    with server.engine.connect() as _c:
+        for _t in ("gameide_assets", "gameide_published_assets"):
+            _bad = _c.execute(_sql(f"select count(*) from {_t} x left join gameide_assets h on h.id = x.same_as "
+                                   "where (x.data is null) = (x.same_as is null) "
+                                   "or (x.same_as is not null and (h.data is null or h.id is null))")).scalar()
+            if _bad:
+                _mid["broken"].append((_mid["batches"], _t, _bad))
+
+
+_out = gamestore.pack_assets(server.engine, between=_readable, size=1)
+check("pack: it works a batch at a time (here one row a batch)", _mid["batches"] >= 4, _mid)
+check("pack: after every batch, every file can still be read", not _mid["broken"], _mid["broken"])
 _o1, _o2, _o3, _oc = _arow("old1", "leg"), _arow("old2", "leg"), _arow("old3", "leg"), _arow("one1", "leg")
 check("pack: the lowest old row keeps the bytes", _o1["holds"] and _o1["hash"] == gamestore.file_hash(PNG_C), _o1)
 check("pack: the other old copy points at it", not _o2["holds"] and _o2["same_as"] == _o1["id"], _o2)
@@ -2723,7 +2740,10 @@ with server.engine.connect() as _cx:
                               "where p.slug = 'del1'")).scalar()
 check("clear out: counting deletes nothing", _still == 1, _still)
 _kept = []
-_done = gamestore.deleted_game_files(server.engine, delete=True, before_delete=lambda c, ids: _kept.extend(ids))
+_mid = {"batches": 0, "broken": []}
+_done = gamestore.deleted_game_files(server.engine, delete=True, before_delete=lambda c, ids: _kept.extend(ids),
+                                     between=_readable, size=1)
+check("clear out: deleting goes a batch at a time, every file readable after each", _mid["batches"] == _done["rows"] and not _mid["broken"], _mid)
 check("clear out: the count was what deleting freed", _dry == _done and _done["rows"] >= 1, (_dry, _done))
 with server.engine.connect() as _cx:
     _left = {s for (s,) in _cx.execute(_sql("select p.slug from gameide_assets a join gameide_projects p on p.id = a.project_id "
